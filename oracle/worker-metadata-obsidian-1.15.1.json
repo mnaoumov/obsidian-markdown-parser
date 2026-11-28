@@ -138771,6 +138771,2694 @@
       },
       "set": "remark-obsidian",
       "text": "# Heading\n\nSome text."
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 19, "offset": 19 } }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 21 },
+              "end": { "line": 2, "col": 21, "offset": 42 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 44 },
+              "end": { "line": 4, "col": 11, "offset": 55 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 6, "col": 0, "offset": 57 },
+              "end": { "line": 6, "col": 12, "offset": 69 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 8, "col": 0, "offset": 71 },
+              "end": { "line": 8, "col": 15, "offset": 86 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "\\%%not a comment\\%%\n\n\\==not a highlight\\==\n\n\\#not-a-tag\n\n\\$not math\\$\n\n\\[[not a link]]\n"
+    },
+    {
+      "metadata": {
+        "headings": [
+          {
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 2, "offset": 10 } },
+            "heading": "Heading",
+            "level": 1
+          }
+        ],
+        "sections": [
+          {
+            "type": "heading",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 2, "offset": 10 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "Heading\n==\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 32, "offset": 32 } }
+          },
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 2, "col": 0, "offset": 34 }, "end": { "line": 2, "col": 9, "offset": 43 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "`%%code%%` and %%`comment`%% end\n\n*[[a*b]]*\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 38, "offset": 38 } }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 40 },
+              "end": { "line": 2, "col": 26, "offset": 66 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "**Bold text and _nested italic_ text**\n\n***Bold and italic text***\n"
+    },
+    {
+      "metadata": {
+        "headings": [
+          {
+            "position": {
+              "start": { "line": 5, "col": 0, "offset": 44 },
+              "end": { "line": 5, "col": 9, "offset": 53 }
+            },
+            "heading": "Heading",
+            "level": 1
+          }
+        ],
+        "sections": [
+          {
+            "type": "yaml",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 4, "col": 3, "offset": 43 } }
+          },
+          {
+            "type": "heading",
+            "position": { "start": { "line": 5, "col": 0, "offset": 44 }, "end": { "line": 5, "col": 9, "offset": 53 } }
+          }
+        ],
+        "v": 1,
+        "frontmatter": { "title": "A New Hope", "tags": ["journal"] },
+        "frontmatterPosition": {
+          "start": { "line": 0, "col": 0, "offset": 0 },
+          "end": { "line": 4, "col": 3, "offset": 43 }
+        },
+        "frontmatterLinks": []
+      },
+      "set": "obsidian-markdown",
+      "text": "---\ntitle: A New Hope\ntags:\n  - journal\n---\n# Heading\n"
+    },
+    {
+      "metadata": {
+        "headings": [
+          {
+            "position": { "start": { "line": 2, "col": 0, "offset": 5 }, "end": { "line": 3, "col": 3, "offset": 32 } },
+            "heading": "title: not front matter",
+            "level": 2
+          }
+        ],
+        "sections": [
+          {
+            "type": "thematicBreak",
+            "position": { "start": { "line": 1, "col": 0, "offset": 1 }, "end": { "line": 1, "col": 3, "offset": 4 } }
+          },
+          {
+            "type": "heading",
+            "position": { "start": { "line": 2, "col": 0, "offset": 5 }, "end": { "line": 3, "col": 3, "offset": 32 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "\n---\ntitle: not front matter\n---\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "code",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 2, "col": 3, "offset": 68 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "```js\nconst a = \"**not bold** [[not a link]] %%not a comment%%\";\n```\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "code",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 3, "col": 3, "offset": 45 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "```mermaid\ngraph TD\nBiology --> Chemistry\n```\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "math",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 4, "col": 2, "offset": 54 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "$$\n\\begin{vmatrix}a & b\\\\\nc & d\n\\end{vmatrix}=ad-bc\n$$\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 6, "offset": 6 } }
+          },
+          {
+            "type": "comment",
+            "position": { "start": { "line": 2, "col": 0, "offset": 8 }, "end": { "line": 8, "col": 2, "offset": 69 } }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 10, "col": 0, "offset": 71 },
+              "end": { "line": 10, "col": 5, "offset": 76 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "Before\n\n%%\nThis is a block comment.\n\n# Not a heading\n\n- not a list\n%%\n\nAfter\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "comment",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 2, "col": 2, "offset": 12 } }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 2, "col": 2, "offset": 12 },
+              "end": { "line": 2, "col": 11, "offset": 21 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "%%\nhidden\n%% _italic_\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 7, "offset": 7 } }
+          },
+          {
+            "type": "comment",
+            "position": { "start": { "line": 2, "col": 0, "offset": 9 }, "end": { "line": 6, "col": 0, "offset": 32 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "Visible\n\n%%\nHidden\n\nAlso hidden\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "table",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 2, "col": 26, "offset": 80 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "| First name | Last name |\n| ---------- | --------- |\n| Max        | Planck    |\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "table",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 2, "col": 9, "offset": 48 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "Left | Center | Right\n:-- | :--: | --:\na | b | c\n"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 14 },
+              "end": { "line": 2, "col": 15, "offset": 29 }
+            },
+            "link": "Note",
+            "original": "[[Note\\|Alias]]",
+            "displayText": "Alias"
+          }
+        ],
+        "embeds": [
+          {
+            "position": {
+              "start": { "line": 2, "col": 18, "offset": 32 },
+              "end": { "line": 2, "col": 35, "offset": 49 }
+            },
+            "link": "pic.png",
+            "original": "![[pic.png\\|200]]",
+            "displayText": "200"
+          }
+        ],
+        "sections": [
+          {
+            "type": "table",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 2, "col": 35, "offset": 49 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "a | b\n-- | --\n[[Note\\|Alias]] | ![[pic.png\\|200]]\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "table",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 2, "col": 18, "offset": 31 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "| a |\n| -- |\n| [[Note|Alias]] |\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "html",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 2, "col": 6, "offset": 39 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "<div>\nThis **will not** be bold.\n</div>\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 58, "offset": 58 }
+            },
+            "id": "37066d"
+          }
+        ],
+        "blocks": {
+          "37066d": {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 58, "offset": 58 }
+            },
+            "id": "37066d"
+          }
+        },
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "The quick purple gem dashes through the paragraph. ^37066d\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 16, "offset": 16 } }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 18 },
+              "end": { "line": 2, "col": 22, "offset": 40 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "not-a-marker^abc\n\n^abc is not at the end\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 4, "offset": 14 } },
+            "id": "abc"
+          }
+        ],
+        "blocks": {
+          "abc": {
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 4, "offset": 14 } },
+            "id": "abc"
+          }
+        },
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "Some text\n^abc\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "list",
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 1, "col": 13, "offset": 27 }
+            },
+            "id": "my-list-id"
+          }
+        ],
+        "listItems": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 13, "offset": 13 }
+            },
+            "parent": -1
+          },
+          {
+            "position": {
+              "start": { "line": 1, "col": 0, "offset": 14 },
+              "end": { "line": 1, "col": 13, "offset": 27 }
+            },
+            "parent": -1
+          }
+        ],
+        "blocks": {
+          "my-list-id": {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 1, "col": 13, "offset": 27 }
+            },
+            "id": "my-list-id"
+          }
+        },
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "- list item 1\n- list item 2\n\n^my-list-id\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "blockquote",
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 14, "offset": 14 }
+            },
+            "id": "37066f"
+          },
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 4, "col": 0, "offset": 25 }, "end": { "line": 4, "col": 5, "offset": 30 } }
+          }
+        ],
+        "blocks": {
+          "37066f": {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 14, "offset": 14 }
+            },
+            "id": "37066f"
+          }
+        },
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "> A quotation.\n\n^37066f\n\nNext.\n"
+    },
+    { "metadata": { "v": 1 }, "set": "obsidian-markdown", "text": "^abc\n" },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "list",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 21, "offset": 37 } }
+          }
+        ],
+        "listItems": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 15, "offset": 15 }
+            },
+            "parent": -1,
+            "id": "item-1"
+          },
+          {
+            "position": {
+              "start": { "line": 1, "col": 0, "offset": 16 },
+              "end": { "line": 1, "col": 21, "offset": 37 }
+            },
+            "parent": -1
+          }
+        ],
+        "blocks": {
+          "item-1": {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 15, "offset": 15 }
+            },
+            "id": "item-1"
+          }
+        },
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "- Gemmy ^item-1\n- Unhelpful assistant\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "list",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 2, "col": 21, "offset": 41 } }
+          }
+        ],
+        "listItems": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 1, "col": 11, "offset": 19 }
+            },
+            "parent": -1,
+            "id": "37006f"
+          },
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 20 },
+              "end": { "line": 2, "col": 21, "offset": 41 }
+            },
+            "parent": -1
+          }
+        ],
+        "blocks": {
+          "37006f": {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 1, "col": 11, "offset": 19 }
+            },
+            "id": "37006f"
+          }
+        },
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "- Gemmy\n    ^37006f\n- Unhelpful assistant\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "callout",
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 2, "col": 11, "offset": 31 }
+            },
+            "id": "my-callout"
+          }
+        ],
+        "blocks": {
+          "my-callout": {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 2, "col": 11, "offset": 31 }
+            },
+            "id": "my-callout"
+          }
+        },
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "> [!tip] Tip\n> Body\n^my-callout\n"
+    },
+    {
+      "metadata": {
+        "headings": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 14, "offset": 14 }
+            },
+            "heading": "Heading ^abc",
+            "level": 1
+          }
+        ],
+        "sections": [
+          {
+            "type": "heading",
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 14, "offset": 14 }
+            },
+            "id": "abc"
+          }
+        ],
+        "blocks": {
+          "abc": {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 14, "offset": 14 }
+            },
+            "id": "abc"
+          }
+        },
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "# Heading ^abc\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "callout",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 25, "offset": 58 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "> [!info] Here's a callout title\n> Here's a callout block.\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "callout",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 10, "offset": 23 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "> [!WARNING]\n> Careful.\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "callout",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 27, "offset": 27 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "> [!tip] Title-only callout\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "callout",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 6, "offset": 39 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "> [!faq]- Are callouts foldable?\n> Yes!\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "callout",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 27, "offset": 65 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "> [!question] Can callouts be nested?\n> > [!todo] Yes!, they can.\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "blockquote",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 18, "offset": 18 } }
+          },
+          {
+            "type": "blockquote",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 20 },
+              "end": { "line": 2, "col": 16, "offset": 36 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "> See [!info] here\n\n> [!info]nospace\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "list",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 3, "col": 15, "offset": 56 } }
+          }
+        ],
+        "listItems": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 10, "offset": 10 }
+            },
+            "parent": -1,
+            "task": "x"
+          },
+          {
+            "position": {
+              "start": { "line": 1, "col": 0, "offset": 11 },
+              "end": { "line": 1, "col": 14, "offset": 25 }
+            },
+            "parent": -1,
+            "task": " "
+          },
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 26 },
+              "end": { "line": 2, "col": 14, "offset": 40 }
+            },
+            "parent": -1,
+            "task": "?"
+          },
+          {
+            "position": {
+              "start": { "line": 3, "col": 0, "offset": 41 },
+              "end": { "line": 3, "col": 15, "offset": 56 }
+            },
+            "parent": -1,
+            "task": "-"
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "- [x] Done\n- [ ] Not done\n- [?] Question\n- [-] Cancelled\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "list",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 3, "col": 15, "offset": 56 } }
+          }
+        ],
+        "listItems": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 10, "offset": 10 }
+            },
+            "parent": -1,
+            "task": "x"
+          },
+          {
+            "position": {
+              "start": { "line": 1, "col": 0, "offset": 11 },
+              "end": { "line": 1, "col": 14, "offset": 25 }
+            },
+            "parent": -1,
+            "task": " "
+          },
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 26 },
+              "end": { "line": 2, "col": 14, "offset": 40 }
+            },
+            "parent": -1,
+            "task": "?"
+          },
+          {
+            "position": {
+              "start": { "line": 3, "col": 0, "offset": 41 },
+              "end": { "line": 3, "col": 15, "offset": 56 }
+            },
+            "parent": -1,
+            "task": "-"
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "- [x] Done\n- [ ] Not done\n- [?] Question\n- [-] Cancelled\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "list",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 10, "offset": 21 } }
+          }
+        ],
+        "listItems": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 10, "offset": 10 }
+            },
+            "parent": -1
+          },
+          {
+            "position": {
+              "start": { "line": 1, "col": 0, "offset": 11 },
+              "end": { "line": 1, "col": 10, "offset": 21 }
+            },
+            "parent": -1
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "- [] empty\n- [ab] two\n"
+    },
+    {
+      "metadata": {
+        "footnotes": [
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 30 },
+              "end": { "line": 3, "col": 17, "offset": 64 }
+            },
+            "id": "1"
+          },
+          {
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 65 },
+              "end": { "line": 4, "col": 43, "offset": 108 }
+            },
+            "id": "note"
+          }
+        ],
+        "footnoteRefs": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 6, "offset": 6 },
+              "end": { "line": 0, "col": 10, "offset": 10 }
+            },
+            "id": "1"
+          },
+          {
+            "position": {
+              "start": { "line": 0, "col": 20, "offset": 20 },
+              "end": { "line": 0, "col": 27, "offset": 27 }
+            },
+            "id": "note"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 28, "offset": 28 } }
+          },
+          {
+            "type": "footnoteDefinition",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 30 },
+              "end": { "line": 3, "col": 17, "offset": 64 }
+            }
+          },
+          {
+            "type": "footnoteDefinition",
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 65 },
+              "end": { "line": 4, "col": 43, "offset": 108 }
+            }
+          },
+          {
+            "type": "text",
+            "position": {
+              "start": { "line": 5, "col": 0, "offset": 108 },
+              "end": { "line": 5, "col": 0, "offset": 108 }
+            }
+          },
+          {
+            "type": "element",
+            "position": {
+              "start": { "line": 5, "col": 0, "offset": 108 },
+              "end": { "line": 5, "col": 0, "offset": 108 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "Simple[^1] and named[^note].\n\n[^1]: The first.\n  It spans lines.\n[^note]: Named footnotes appear as numbers.\n"
+    },
+    {
+      "metadata": {
+        "footnotes": [
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 30 },
+              "end": { "line": 3, "col": 17, "offset": 64 }
+            },
+            "id": "1"
+          },
+          {
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 65 },
+              "end": { "line": 4, "col": 43, "offset": 108 }
+            },
+            "id": "note"
+          }
+        ],
+        "footnoteRefs": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 6, "offset": 6 },
+              "end": { "line": 0, "col": 10, "offset": 10 }
+            },
+            "id": "1"
+          },
+          {
+            "position": {
+              "start": { "line": 0, "col": 20, "offset": 20 },
+              "end": { "line": 0, "col": 27, "offset": 27 }
+            },
+            "id": "note"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 28, "offset": 28 } }
+          },
+          {
+            "type": "footnoteDefinition",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 30 },
+              "end": { "line": 3, "col": 17, "offset": 64 }
+            }
+          },
+          {
+            "type": "footnoteDefinition",
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 65 },
+              "end": { "line": 4, "col": 43, "offset": 108 }
+            }
+          },
+          {
+            "type": "text",
+            "position": {
+              "start": { "line": 5, "col": 0, "offset": 108 },
+              "end": { "line": 5, "col": 0, "offset": 108 }
+            }
+          },
+          {
+            "type": "element",
+            "position": {
+              "start": { "line": 5, "col": 0, "offset": 108 },
+              "end": { "line": 5, "col": 0, "offset": 108 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "Simple[^1] and named[^note].\n\n[^1]: The first.\n  It spans lines.\n[^note]: Named footnotes appear as numbers.\n"
+    },
+    {
+      "metadata": {
+        "footnotes": [
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 11 },
+              "end": { "line": 4, "col": 21, "offset": 56 }
+            },
+            "id": "1"
+          }
+        ],
+        "footnoteRefs": [
+          {
+            "position": { "start": { "line": 0, "col": 4, "offset": 4 }, "end": { "line": 0, "col": 8, "offset": 8 } },
+            "id": "1"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 9, "offset": 9 } }
+          },
+          {
+            "type": "footnoteDefinition",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 11 },
+              "end": { "line": 4, "col": 21, "offset": 56 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 6, "col": 0, "offset": 58 },
+              "end": { "line": 6, "col": 23, "offset": 81 }
+            }
+          },
+          {
+            "type": "text",
+            "position": { "start": { "line": 7, "col": 0, "offset": 81 }, "end": { "line": 7, "col": 0, "offset": 81 } }
+          },
+          {
+            "type": "element",
+            "position": { "start": { "line": 7, "col": 0, "offset": 81 }, "end": { "line": 7, "col": 0, "offset": 81 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "Text[^1].\n\n[^1]: First paragraph.\n\n    Second paragraph.\n\n  Not part of the note.\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 8, "offset": 17 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "line one\nline two\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 24, "offset": 24 } }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 26 },
+              "end": { "line": 2, "col": 22, "offset": 48 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "==Highlighted **text**==\n\n**==Bold highlight==**\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 11, "offset": 11 } }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 13 },
+              "end": { "line": 2, "col": 11, "offset": 24 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 26 },
+              "end": { "line": 4, "col": 12, "offset": 38 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "a == b == c\n\n===three===\n\n== spaced ==\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 15, "offset": 15 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "==🔴Important==\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 37, "offset": 37 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "~~Striked out text~~ and ~not struck~\n"
+    },
+    {
+      "metadata": {
+        "headings": [
+          {
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 58 },
+              "end": { "line": 4, "col": 20, "offset": 78 }
+            },
+            "heading": "Heading %%hidden%%",
+            "level": 1
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 30, "offset": 30 } }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 32 },
+              "end": { "line": 2, "col": 24, "offset": 56 }
+            }
+          },
+          {
+            "type": "heading",
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 58 },
+              "end": { "line": 4, "col": 20, "offset": 78 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "This is an %%inline%% comment.\n\n**Bold %%hidden%% text**\n\n# Heading %%hidden%%\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 22, "offset": 22 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "Discount of 10%% today\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 20, "offset": 20 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "%%comment%% _italic_\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 18, "offset": 18 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "%%only a comment%%\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 28, "offset": 28 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "Inline $e^{2i\\pi} = 1$ math.\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 28, "offset": 28 } }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 30 },
+              "end": { "line": 2, "col": 20, "offset": 50 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "It costs $ 5 or $5 and more.\n\nEscaped \\$5 and \\$6.\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 9, "offset": 9 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "$100/$200\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 7, "offset": 7 } }
+          },
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 2, "col": 0, "offset": 9 }, "end": { "line": 2, "col": 18, "offset": 27 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "$$x^2$$\n\nBefore $$y$$ after\n"
+    },
+    {
+      "metadata": {
+        "tags": [
+          {
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 8, "offset": 8 } },
+            "tag": "#meeting"
+          },
+          {
+            "position": {
+              "start": { "line": 0, "col": 9, "offset": 9 },
+              "end": { "line": 0, "col": 23, "offset": 23 }
+            },
+            "tag": "#inbox/to-read"
+          },
+          {
+            "position": {
+              "start": { "line": 0, "col": 24, "offset": 24 },
+              "end": { "line": 0, "col": 35, "offset": 35 }
+            },
+            "tag": "#snake_case"
+          },
+          {
+            "position": {
+              "start": { "line": 0, "col": 36, "offset": 36 },
+              "end": { "line": 0, "col": 47, "offset": 47 }
+            },
+            "tag": "#kebab-case"
+          },
+          {
+            "position": {
+              "start": { "line": 0, "col": 48, "offset": 48 },
+              "end": { "line": 0, "col": 54, "offset": 54 }
+            },
+            "tag": "#y1984"
+          },
+          {
+            "position": {
+              "start": { "line": 0, "col": 55, "offset": 55 },
+              "end": { "line": 0, "col": 59, "offset": 59 }
+            },
+            "tag": "#日本語"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 59, "offset": 59 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "#meeting #inbox/to-read #snake_case #kebab-case #y1984 #日本語\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 5, "offset": 5 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "#1984\n"
+    },
+    {
+      "metadata": {
+        "tags": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 21, "offset": 21 },
+              "end": { "line": 0, "col": 25, "offset": 25 }
+            },
+            "tag": "#tag"
+          },
+          {
+            "position": {
+              "start": { "line": 0, "col": 31, "offset": 31 },
+              "end": { "line": 0, "col": 35, "offset": 35 }
+            },
+            "tag": "#bob"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 38, "offset": 38 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "Ends at punctuation: #tag. And #bob's.\n"
+    },
+    {
+      "metadata": {
+        "tags": [
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 23 },
+              "end": { "line": 2, "col": 4, "offset": 27 }
+            },
+            "tag": "#Bob"
+          },
+          {
+            "position": {
+              "start": { "line": 2, "col": 4, "offset": 27 },
+              "end": { "line": 2, "col": 10, "offset": 33 }
+            },
+            "tag": "#Alice"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 21, "offset": 21 } }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 23 },
+              "end": { "line": 2, "col": 18, "offset": 41 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "abc#def is not a tag.\n\n#Bob#Alice is two.\n"
+    },
+    {
+      "metadata": {
+        "tags": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 11, "offset": 11 }
+            },
+            "tag": "#notheading"
+          },
+          {
+            "position": {
+              "start": { "line": 2, "col": 10, "offset": 23 },
+              "end": { "line": 2, "col": 17, "offset": 30 }
+            },
+            "tag": "#tagged"
+          }
+        ],
+        "headings": [
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 13 },
+              "end": { "line": 2, "col": 17, "offset": 30 }
+            },
+            "heading": "heading #tagged",
+            "level": 1
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 11, "offset": 11 } }
+          },
+          {
+            "type": "heading",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 13 },
+              "end": { "line": 2, "col": 17, "offset": 30 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "#notheading\n\n# heading #tagged\n"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 24, "offset": 24 }
+            },
+            "link": "Three laws of motion",
+            "original": "[[Three laws of motion]]",
+            "displayText": "Three laws of motion"
+          },
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 26 },
+              "end": { "line": 2, "col": 27, "offset": 53 }
+            },
+            "link": "Three laws of motion.md",
+            "original": "[[Three laws of motion.md]]",
+            "displayText": "Three laws of motion.md"
+          },
+          {
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 55 },
+              "end": { "line": 4, "col": 33, "offset": 88 }
+            },
+            "link": "Projects/Three laws of motion",
+            "original": "[[Projects/Three laws of motion]]",
+            "displayText": "Projects/Three laws of motion"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 24, "offset": 24 } }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 26 },
+              "end": { "line": 2, "col": 27, "offset": 53 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 55 },
+              "end": { "line": 4, "col": 33, "offset": 88 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "[[Three laws of motion]]\n\n[[Three laws of motion.md]]\n\n[[Projects/Three laws of motion]]\n"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 23, "offset": 23 }
+            },
+            "link": "Example",
+            "original": "[[Example|Custom name]]",
+            "displayText": "Custom name"
+          },
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 25 },
+              "end": { "line": 2, "col": 32, "offset": 57 }
+            },
+            "link": "Example#Details",
+            "original": "[[Example#Details|Section name]]",
+            "displayText": "Section name"
+          },
+          {
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 59 },
+              "end": { "line": 4, "col": 25, "offset": 84 }
+            },
+            "link": "#Heading in this note",
+            "original": "[[#Heading in this note]]",
+            "displayText": "Heading in this note"
+          },
+          {
+            "position": {
+              "start": { "line": 6, "col": 0, "offset": 86 },
+              "end": { "line": 6, "col": 27, "offset": 113 }
+            },
+            "link": "Note#Heading#Subheading",
+            "original": "[[Note#Heading#Subheading]]",
+            "displayText": "Note > Heading > Subheading"
+          },
+          {
+            "position": {
+              "start": { "line": 8, "col": 0, "offset": 115 },
+              "end": { "line": 8, "col": 22, "offset": 137 }
+            },
+            "link": "2023-01-01#^37066d",
+            "original": "[[2023-01-01#^37066d]]",
+            "displayText": "2023-01-01 > ^37066d"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 23, "offset": 23 } }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 25 },
+              "end": { "line": 2, "col": 32, "offset": 57 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 59 },
+              "end": { "line": 4, "col": 25, "offset": 84 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 6, "col": 0, "offset": 86 },
+              "end": { "line": 6, "col": 27, "offset": 113 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 8, "col": 0, "offset": 115 },
+              "end": { "line": 8, "col": 22, "offset": 137 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "[[Example|Custom name]]\n\n[[Example#Details|Section name]]\n\n[[#Heading in this note]]\n\n[[Note#Heading#Subheading]]\n\n[[2023-01-01#^37066d]]\n"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 23, "offset": 23 }
+            },
+            "link": "Note",
+            "original": "[[Note|*not emphasis*]]",
+            "displayText": "*not emphasis*"
+          },
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 25 },
+              "end": { "line": 2, "col": 12, "offset": 37 }
+            },
+            "link": "Note",
+            "original": "[[Note|a|b]]",
+            "displayText": "a|b"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 23, "offset": 23 } }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 25 },
+              "end": { "line": 2, "col": 12, "offset": 37 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "[[Note|*not emphasis*]]\n\n[[Note|a|b]]\n"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
+            "position": { "start": { "line": 2, "col": 0, "offset": 6 }, "end": { "line": 2, "col": 5, "offset": 11 } },
+            "link": "",
+            "original": "[[ ]]",
+            "displayText": ""
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 4, "offset": 4 } }
+          },
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 2, "col": 0, "offset": 6 }, "end": { "line": 2, "col": 5, "offset": 11 } }
+          },
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 4, "col": 0, "offset": 13 }, "end": { "line": 5, "col": 7, "offset": 26 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "[[]]\n\n[[ ]]\n\n[[two\nlines]]\n"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 7, "offset": 7 } },
+            "link": "foo",
+            "original": "[[foo]]",
+            "displayText": "foo"
+          }
+        ],
+        "referenceLinks": [
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 14 },
+              "end": { "line": 2, "col": 11, "offset": 25 }
+            },
+            "id": "foo",
+            "link": "/url"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 12, "offset": 12 } }
+          },
+          {
+            "type": "definition",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 14 },
+              "end": { "line": 2, "col": 11, "offset": 25 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "[[foo]](bar)\n\n[foo]: /url\n"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 14, "offset": 14 }
+            },
+            "link": "d",
+            "original": "[a [[b]] c](d)",
+            "displayText": "a b c"
+          },
+          {
+            "position": { "start": { "line": 0, "col": 3, "offset": 3 }, "end": { "line": 0, "col": 8, "offset": 8 } },
+            "link": "b",
+            "original": "[[b]]",
+            "displayText": "b"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 14, "offset": 14 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "[a [[b]] c](d)\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 10, "offset": 10 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "`[[Note]]`\n"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 2, "offset": 2 },
+              "end": { "line": 0, "col": 10, "offset": 10 }
+            },
+            "link": "Note",
+            "original": "[[Note]]",
+            "displayText": "Note"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 10, "offset": 10 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "\\![[Note]]\n"
+    },
+    {
+      "metadata": {
+        "embeds": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 19, "offset": 19 }
+            },
+            "link": "Internal links",
+            "original": "![[Internal links]]",
+            "displayText": "Internal links"
+          },
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 21 },
+              "end": { "line": 2, "col": 27, "offset": 48 }
+            },
+            "link": "Internal links#^b15695",
+            "original": "![[Internal links#^b15695]]",
+            "displayText": "Internal links > ^b15695"
+          },
+          {
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 50 },
+              "end": { "line": 4, "col": 35, "offset": 85 }
+            },
+            "link": "Document.pdf#page=3&height=400",
+            "original": "![[Document.pdf#page=3&height=400]]",
+            "displayText": "Document.pdf > page=3&height=400"
+          },
+          {
+            "position": {
+              "start": { "line": 6, "col": 0, "offset": 87 },
+              "end": { "line": 6, "col": 21, "offset": 108 }
+            },
+            "link": "My canvas.canvas",
+            "original": "![[My canvas.canvas]]",
+            "displayText": "My canvas.canvas"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 19, "offset": 19 } }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 21 },
+              "end": { "line": 2, "col": 27, "offset": 48 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 50 },
+              "end": { "line": 4, "col": 35, "offset": 85 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 6, "col": 0, "offset": 87 },
+              "end": { "line": 6, "col": 21, "offset": 108 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "![[Internal links]]\n\n![[Internal links#^b15695]]\n\n![[Document.pdf#page=3&height=400]]\n\n![[My canvas.canvas]]\n"
+    },
+    {
+      "metadata": {
+        "embeds": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 18, "offset": 18 }
+            },
+            "link": "Engelbart.jpg",
+            "original": "![[Engelbart.jpg]]",
+            "displayText": "Engelbart.jpg"
+          },
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 20 },
+              "end": { "line": 2, "col": 22, "offset": 42 }
+            },
+            "link": "Engelbart.jpg",
+            "original": "![[Engelbart.jpg|100]]",
+            "displayText": "100"
+          },
+          {
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 44 },
+              "end": { "line": 4, "col": 26, "offset": 70 }
+            },
+            "link": "Engelbart.jpg",
+            "original": "![[Engelbart.jpg|100x145]]",
+            "displayText": "100x145"
+          },
+          {
+            "position": {
+              "start": { "line": 6, "col": 0, "offset": 72 },
+              "end": { "line": 6, "col": 29, "offset": 101 }
+            },
+            "link": "Engelbart.jpg",
+            "original": "![[Engelbart.jpg|A portrait]]",
+            "displayText": "A portrait"
+          },
+          {
+            "position": {
+              "start": { "line": 8, "col": 0, "offset": 103 },
+              "end": { "line": 8, "col": 37, "offset": 140 }
+            },
+            "link": "Engelbart.jpg",
+            "original": "![[Engelbart.jpg|A portrait|100x145]]",
+            "displayText": "A portrait|100x145"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 18, "offset": 18 } }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 20 },
+              "end": { "line": 2, "col": 22, "offset": 42 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 44 },
+              "end": { "line": 4, "col": 26, "offset": 70 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 6, "col": 0, "offset": 72 },
+              "end": { "line": 6, "col": 29, "offset": 101 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 8, "col": 0, "offset": 103 },
+              "end": { "line": 8, "col": 37, "offset": 140 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "![[Engelbart.jpg]]\n\n![[Engelbart.jpg|100]]\n\n![[Engelbart.jpg|100x145]]\n\n![[Engelbart.jpg|A portrait]]\n\n![[Engelbart.jpg|A portrait|100x145]]\n"
+    },
+    {
+      "metadata": {
+        "embeds": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 18, "offset": 18 }
+            },
+            "link": "Engelbart.jpg",
+            "original": "![[Engelbart.jpg]]",
+            "displayText": "Engelbart.jpg"
+          },
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 20 },
+              "end": { "line": 2, "col": 22, "offset": 42 }
+            },
+            "link": "Engelbart.jpg",
+            "original": "![[Engelbart.jpg|100]]",
+            "displayText": "100"
+          },
+          {
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 44 },
+              "end": { "line": 4, "col": 26, "offset": 70 }
+            },
+            "link": "Engelbart.jpg",
+            "original": "![[Engelbart.jpg|100x145]]",
+            "displayText": "100x145"
+          },
+          {
+            "position": {
+              "start": { "line": 6, "col": 0, "offset": 72 },
+              "end": { "line": 6, "col": 29, "offset": 101 }
+            },
+            "link": "Engelbart.jpg",
+            "original": "![[Engelbart.jpg|A portrait]]",
+            "displayText": "A portrait"
+          },
+          {
+            "position": {
+              "start": { "line": 8, "col": 0, "offset": 103 },
+              "end": { "line": 8, "col": 37, "offset": 140 }
+            },
+            "link": "Engelbart.jpg",
+            "original": "![[Engelbart.jpg|A portrait|100x145]]",
+            "displayText": "A portrait|100x145"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 18, "offset": 18 } }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 20 },
+              "end": { "line": 2, "col": 22, "offset": 42 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 44 },
+              "end": { "line": 4, "col": 26, "offset": 70 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 6, "col": 0, "offset": 72 },
+              "end": { "line": 6, "col": 29, "offset": 101 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 8, "col": 0, "offset": 103 },
+              "end": { "line": 8, "col": 37, "offset": 140 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "![[Engelbart.jpg]]\n\n![[Engelbart.jpg|100]]\n\n![[Engelbart.jpg|100x145]]\n\n![[Engelbart.jpg|A portrait]]\n\n![[Engelbart.jpg|A portrait|100x145]]\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 47, "offset": 47 } }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 49 },
+              "end": { "line": 2, "col": 43, "offset": 92 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 94 },
+              "end": { "line": 4, "col": 33, "offset": 127 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 6, "col": 0, "offset": 129 },
+              "end": { "line": 6, "col": 39, "offset": 168 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "![Engelbart|100x145](https://example.com/e.jpg)\n\n![Engelbart|100](https://example.com/e.jpg)\n\n![250](https://example.com/e.jpg)\n\n![Engelbart](https://example.com/e.jpg)\n"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 43, "offset": 43 }
+            },
+            "link": "Three laws of motion.md",
+            "original": "[Three laws](Three%20laws%20of%20motion.md)",
+            "displayText": "Three laws"
+          },
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 45 },
+              "end": { "line": 2, "col": 29, "offset": 74 }
+            },
+            "link": "Example.md#Details",
+            "original": "[Section](Example.md#Details)",
+            "displayText": "Section"
+          },
+          {
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 76 },
+              "end": { "line": 4, "col": 27, "offset": 103 }
+            },
+            "link": "My Note.md",
+            "original": "[With spaces](<My Note.md>)",
+            "displayText": "With spaces"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 43, "offset": 43 } }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 45 },
+              "end": { "line": 2, "col": 29, "offset": 74 }
+            }
+          },
+          {
+            "type": "paragraph",
+            "position": {
+              "start": { "line": 4, "col": 0, "offset": 76 },
+              "end": { "line": 4, "col": 27, "offset": 103 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "[Three laws](Three%20laws%20of%20motion.md)\n\n[Section](Example.md#Details)\n\n[With spaces](<My Note.md>)\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 23, "offset": 23 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "No such note[^missing].\n"
+    },
+    {
+      "metadata": {
+        "footnotes": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 7, "offset": 7 },
+              "end": { "line": 0, "col": 24, "offset": 24 }
+            },
+            "id": "[inline0"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 26, "offset": 26 } }
+          },
+          {
+            "type": "text",
+            "position": { "start": { "line": 1, "col": 0, "offset": 26 }, "end": { "line": 1, "col": 0, "offset": 26 } }
+          },
+          {
+            "type": "element",
+            "position": { "start": { "line": 1, "col": 0, "offset": 26 }, "end": { "line": 1, "col": 0, "offset": 26 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "Text ^[An *inline* note.].\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 43, "offset": 43 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "See https://example.com/#fragment for more.\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 40, "offset": 40 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "<u>Example</u> and <span>**bold**</span>\n"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 13, "offset": 13 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "See README.md"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 15, "offset": 15 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "www.example.com"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 14, "offset": 14 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "me@example.com"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 12, "offset": 12 }
+            },
+            "link": "Note.md",
+            "original": "[x](Note.md)",
+            "displayText": "x"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 12, "offset": 12 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "[x](Note.md)"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 20, "offset": 20 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "[x](obsidian://open)"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "callout",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 3, "offset": 13 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "> [!tip]+\n> a"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 1, "offset": 3 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "a\nb"
+    },
+    {
+      "metadata": {
+        "footnotes": [
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 10 },
+              "end": { "line": 2, "col": 10, "offset": 20 }
+            },
+            "id": "note"
+          }
+        ],
+        "footnoteRefs": [
+          {
+            "position": { "start": { "line": 0, "col": 1, "offset": 1 }, "end": { "line": 0, "col": 8, "offset": 8 } },
+            "id": "note"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 8, "offset": 8 } }
+          },
+          {
+            "type": "footnoteDefinition",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 10 },
+              "end": { "line": 2, "col": 10, "offset": 20 }
+            }
+          },
+          {
+            "type": "text",
+            "position": { "start": { "line": 3, "col": 0, "offset": 20 }, "end": { "line": 3, "col": 0, "offset": 20 } }
+          },
+          {
+            "type": "element",
+            "position": { "start": { "line": 3, "col": 0, "offset": 20 }, "end": { "line": 3, "col": 0, "offset": 20 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "x[^Note]\n\n[^note]: y"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "html",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 21, "offset": 21 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "<img src=x onerror=y>"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "html",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 18, "offset": 18 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "<script>x</script>"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 20, "offset": 20 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "a <b onclick=x>c</b>"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 23, "offset": 23 }
+            },
+            "link": "javascript:alert(1)",
+            "original": "[[javascript:alert(1)]]",
+            "displayText": "javascript:alert(1)"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 23, "offset": 23 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "[[javascript:alert(1)]]"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 24, "offset": 24 }
+            },
+            "link": "java\tscript:alert(1)",
+            "original": "[[java\tscript:alert(1)]]",
+            "displayText": "java\tscript:alert(1)"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 24, "offset": 24 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "[[java\tscript:alert(1)]]"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 24, "offset": 24 }
+            },
+            "link": "\u0001javascript:alert(1)",
+            "original": "[[\u0001javascript:alert(1)]]",
+            "displayText": "\u0001javascript:alert(1)"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 24, "offset": 24 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "[[\u0001javascript:alert(1)]]"
+    },
+    {
+      "metadata": {
+        "embeds": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 21, "offset": 21 }
+            },
+            "link": "javascript:x.png",
+            "original": "![[javascript:x.png]]",
+            "displayText": "javascript:x.png"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 21, "offset": 21 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "![[javascript:x.png]]"
+    },
+    {
+      "metadata": {
+        "embeds": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 22, "offset": 22 }
+            },
+            "link": "java\tscript:x.png",
+            "original": "![[java\tscript:x.png]]",
+            "displayText": "java\tscript:x.png"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 22, "offset": 22 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "![[java\tscript:x.png]]"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 25, "offset": 25 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "![a](<java\tscript:x.png>)"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 22, "offset": 22 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "![a](javascript:x.png)"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "callout",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 6, "offset": 19 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "> [!My Type]\n> Body"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "list",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 9, "offset": 13 } }
+          }
+        ],
+        "listItems": [
+          {
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 3, "offset": 3 } },
+            "parent": -1
+          },
+          {
+            "position": { "start": { "line": 1, "col": 2, "offset": 6 }, "end": { "line": 1, "col": 9, "offset": 13 } },
+            "parent": 0,
+            "task": " "
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "- a\n  - [ ] b"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "list",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 3, "offset": 3 } }
+          }
+        ],
+        "listItems": [
+          {
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 3, "offset": 3 } },
+            "parent": -1
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "- a"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "list",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 2, "col": 3, "offset": 8 } }
+          }
+        ],
+        "listItems": [
+          {
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 0, "offset": 4 } },
+            "parent": -1
+          },
+          {
+            "position": { "start": { "line": 2, "col": 0, "offset": 5 }, "end": { "line": 2, "col": 3, "offset": 8 } },
+            "parent": -1
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "- a\n\n- b"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "list",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 4, "offset": 4 } }
+          }
+        ],
+        "listItems": [
+          {
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 4, "offset": 4 } },
+            "parent": -1
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "1. a"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "list",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 7, "offset": 7 } }
+          }
+        ],
+        "listItems": [
+          {
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 7, "offset": 7 } },
+            "parent": -1,
+            "task": " "
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "- [ ] a"
+    },
+    {
+      "metadata": {
+        "embeds": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 21, "offset": 21 }
+            },
+            "link": "my pic.png",
+            "original": "![A|80](my%20pic.png)",
+            "displayText": "A|80"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 21, "offset": 21 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "![A|80](my%20pic.png)"
+    },
+    {
+      "metadata": {
+        "embeds": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 15, "offset": 15 }
+            },
+            "link": "pic.png",
+            "original": "![[pic.png|80]]",
+            "displayText": "80"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 15, "offset": 15 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "![[pic.png|80]]"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 31, "offset": 31 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "![A](https://example.com/a.png)"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "callout",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 3, "offset": 15 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "> [!faq]- Q\n> A"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "callout",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 3, "offset": 15 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "obsidian-markdown",
+      "text": "> [!faq]+ Q\n> A"
     }
   ],
   "meta": { "appVersion": "1.15.1", "perSet": 400, "seed": 12345 }

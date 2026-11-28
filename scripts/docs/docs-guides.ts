@@ -58,6 +58,7 @@ const GUIDE_ORDER = [
   'link-cases',
   'special-names',
   'remark-obsidian',
+  'obsidian-markdown',
   'provenance'
 ] as const;
 
