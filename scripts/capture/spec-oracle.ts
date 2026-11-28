@@ -12,7 +12,11 @@
  *
  * `src/oracle/spec/spec-quirks.ts` compares them with the spec.
  *
- * Usage: `jiti scripts/capture/spec-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]`.
+ * With `--examples obsidian-markdown` it reads the examples and test inputs of the `obsidian-markdown` spec instead
+ * (`src/oracle/obsidian-markdown/cases.ts`), into `oracle/obsidian-markdown-obsidian-<version>.json`, which
+ * `src/oracle/obsidian-markdown/obsidian-markdown.ts` compares with that spec.
+ *
+ * Usage: `jiti scripts/capture/spec-oracle.ts [--examples obsidian-markdown] [--obsidian-version <version>] [--out-dir <directory>]`.
  */
 
 /// <reference lib="dom.iterable" />
@@ -35,11 +39,22 @@ import {
 } from 'node:url';
 import { parseArgs } from 'node:util';
 
+import type { ObsidianMarkdownSuite } from '../../src/oracle/obsidian-markdown/oracle-file.ts';
 import type {
   SpecOracleExample,
   SpecOracleFile,
-  SpecOracleRead
+  SpecOracleRead,
+  SpecSuite
 } from '../../src/oracle/spec/spec-oracle-file.ts';
+
+import {
+  OBSIDIAN_MARKDOWN_SPEC_EXAMPLES,
+  OBSIDIAN_MARKDOWN_TEST_INPUTS
+} from '../../src/oracle/obsidian-markdown/cases.ts';
+import {
+  obsidianMarkdownOracleFileName,
+  specOracleFileName
+} from '../../src/oracle/oracle-location.ts';
 
 interface AbstractFile {
   readonly path: string;
@@ -196,16 +211,21 @@ interface Workspace {
   readonly getMostRecentLeaf: () => Leaf | null;
 }
 
-// Small enough that one eval stays well under the 30-second cap of an eval, on a busy machine too.
-const BATCH_SIZE = 10;
-const here = join(dirname(fileURLToPath(import.meta.url)), '..');
-
 const { values } = parseArgs({
   options: {
+    'examples': { type: 'string' },
     'obsidian-version': { type: 'string' },
     'out-dir': { type: 'string' }
   }
 });
+const isObsidianMarkdown = values.examples === 'obsidian-markdown';
+if (!isObsidianMarkdown && values.examples !== undefined) {
+  throw new Error(`Unknown --examples ${values.examples}: pass obsidian-markdown, or leave it out for the CommonMark and GFM specs.`);
+}
+
+// Small enough that one eval stays well under the 30-second cap of an eval, on a busy machine too.
+const BATCH_SIZE = 10;
+const here = join(dirname(fileURLToPath(import.meta.url)), '..');
 const obsidianVersion = values['obsidian-version'];
 
 function readExamples(suite: SpecOracleExample['suite'], fileName: string): SpecOracleExample[] {
@@ -215,7 +235,29 @@ function readExamples(suite: SpecOracleExample['suite'], fileName: string): Spec
     .map((example) => ({ example: example.example, html: example.html, markdown: example.markdown, section: example.section, suite }));
 }
 
-const examples = [...readExamples('commonmark', 'commonmark-0.31.2.json'), ...readExamples('gfm', 'gfm-0.29.0.gfm.13.json')];
+// The examples and test inputs of the `obsidian-markdown` spec; a test input has no expected HTML.
+function readObsidianMarkdownExamples(): SpecOracleExample<ObsidianMarkdownSuite>[] {
+  return [
+    ...OBSIDIAN_MARKDOWN_SPEC_EXAMPLES.map((example) => ({
+      example: example.example,
+      html: example.html,
+      markdown: example.markdown,
+      section: example.section,
+      suite: 'obsidian-markdown-spec' as const
+    })),
+    ...OBSIDIAN_MARKDOWN_TEST_INPUTS.map((input, index) => ({
+      example: index + 1,
+      html: '',
+      markdown: input.markdown,
+      section: input.test,
+      suite: 'obsidian-markdown-test' as const
+    }))
+  ];
+}
+
+const examples: SpecOracleExample<ObsidianMarkdownSuite | SpecSuite>[] = isObsidianMarkdown
+  ? readObsidianMarkdownExamples()
+  : [...readExamples('commonmark', 'commonmark-0.31.2.json'), ...readExamples('gfm', 'gfm-0.29.0.gfm.13.json')];
 
 const oitPath = join(execSync('npm root -g').toString().trim(), 'obsidian-integration-testing/dist/lib/esm/index.mjs');
 // eslint-disable-next-line no-restricted-syntax -- obsidian-integration-testing is installed globally, so its path is only known at run time.
@@ -242,7 +284,26 @@ try {
     }
   });
 
-  const results: SpecOracleRead[] = [];
+  /*
+   * Fenced languages load lazily, and the settle loop below stops as soon as two reads agree, which a fresh instance can
+   * reach before the language arrives. So every example's text is put in the editor once first, and given time to load.
+   */
+  await conn.evalInObsidian({
+    callback: async ({ app, text }) => {
+      const WARM_UP_MS = 3000;
+      const file = app.vault.getAbstractFileByPath('oracle.md');
+      const leaf = app.workspace.getMostRecentLeaf() ?? app.workspace.getLeaf(true);
+      await leaf.setViewState({ state: { file: (file as AbstractFile).path, mode: 'source', source: true }, type: 'markdown' });
+      leaf.view.editor.setValue(text);
+      await new Promise((resolve) => {
+        globalThis.setTimeout(resolve, WARM_UP_MS);
+      });
+      leaf.view.editor.setValue('');
+    },
+    input: { text: examples.map((example) => example.markdown).join('\n\n') }
+  });
+
+  const results: SpecOracleRead<ObsidianMarkdownSuite | SpecSuite>[] = [];
   for (let start = 0; start < examples.length; start += BATCH_SIZE) {
     const batch = examples.slice(start, start + BATCH_SIZE);
     const out = await conn.evalInObsidian({
@@ -416,8 +477,8 @@ try {
   const outDirectory = values['out-dir'] ?? join(here, '..', 'oracle');
   mkdirSync(outDirectory, { recursive: true });
   const version = meta.appVersion ?? 'unknown';
-  const outFile = join(outDirectory, `spec-obsidian-${version}.json`);
-  const oracleFile: SpecOracleFile = { examples: results, meta };
+  const outFile = join(outDirectory, isObsidianMarkdown ? obsidianMarkdownOracleFileName(version) : specOracleFileName(version));
+  const oracleFile: SpecOracleFile<ObsidianMarkdownSuite | SpecSuite> = { examples: results, meta };
   writeFileSync(outFile, `${JSON.stringify(oracleFile)}\n`);
   // The repository's dprint check covers `oracle/`, and its layout is not `JSON.stringify`'s.
   await format({ paths: [outFile] });

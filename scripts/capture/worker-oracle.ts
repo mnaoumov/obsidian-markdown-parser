@@ -41,6 +41,10 @@ import type {
   WorkerMetadataOracleFile
 } from '../../src/oracle/spec/worker-metadata.ts';
 
+import {
+  OBSIDIAN_MARKDOWN_SPEC_EXAMPLES,
+  OBSIDIAN_MARKDOWN_TEST_INPUTS
+} from '../../src/oracle/obsidian-markdown/cases.ts';
 import { REMARK_OBSIDIAN_CASES } from '../../src/oracle/remark-obsidian/cases.ts';
 import { CONFORMANCE_CASES } from '../../src/syntax/conformance.ts';
 
@@ -262,6 +266,11 @@ for (const text of PINNED) {
 // The inputs of another markdown parser's test suites, imported by `scripts/oracles/import-remark-obsidian.ts`.
 for (const { markdown } of REMARK_OBSIDIAN_CASES) {
   docs.push({ metadata: runWorker(markdown), set: 'remark-obsidian', text: markdown });
+}
+
+// The examples and test inputs of the `obsidian-markdown` spec, imported by `scripts/oracles/import-obsidian-markdown.ts`.
+for (const { markdown } of [...OBSIDIAN_MARKDOWN_SPEC_EXAMPLES, ...OBSIDIAN_MARKDOWN_TEST_INPUTS]) {
+  docs.push({ metadata: runWorker(markdown), set: 'obsidian-markdown', text: markdown });
 }
 
 const oracleFile: WorkerMetadataOracleFile = { docs, meta: { appVersion, perSet, seed } };

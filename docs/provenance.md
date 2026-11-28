@@ -24,6 +24,7 @@ Where every part of this repository comes from: what is ported from open-source 
 | `CachedMetadata` projection (`src/metadata/`) | Re-expressed from behaviour; front matter parsed with `yaml` 2 from npm | Yes |
 | Spec suites (`spec/`) | The CommonMark 0.31.2 and GFM 0.29 spec examples, CC-BY-SA 4.0 | No |
 | Imported test inputs (`src/oracle/remark-obsidian/cases.ts`) | The markdown inputs of `@quartz-community/remark-obsidian`'s test suites, MIT ([remark-obsidian.md](remark-obsidian.md)) | No; measured against the metadata worker |
+| Imported spec examples and test inputs (`src/oracle/obsidian-markdown/cases.ts`) | The examples of `obsidian-markdown`'s `SPEC.md` and the markdown inputs of its test suite, MIT ([obsidian-markdown.md](obsidian-markdown.md)) | No; measured against the metadata worker, the live editor and the reading view |
 
 ## What was read
 

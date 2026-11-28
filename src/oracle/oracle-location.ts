@@ -129,6 +129,16 @@ export function liveSurfacesOracleFileName(version = oracleObsidianVersion()): s
 }
 
 /**
+ * The name of the oracle file of the `obsidian-markdown` spec's examples and test inputs.
+ *
+ * @param version - The Obsidian version.
+ * @returns The file name.
+ */
+export function obsidianMarkdownOracleFileName(version = oracleObsidianVersion()): string {
+  return `obsidian-markdown-obsidian-${version}.json`;
+}
+
+/**
  * The directory the suites read their oracles from.
  *
  * @returns The directory.

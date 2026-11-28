@@ -9,7 +9,7 @@ import type { OracleNode } from '../oracle-file.ts';
 /**
  * One spec example.
  */
-export interface SpecOracleExample extends SpecOracleExampleSource {
+export interface SpecOracleExample<Suite extends string = SpecSuite> extends SpecOracleExampleSource<Suite> {
   /**
    * The HTML the spec renders it to.
    */
@@ -19,7 +19,7 @@ export interface SpecOracleExample extends SpecOracleExampleSource {
 /**
  * Where a spec example comes from, and its markdown.
  */
-export interface SpecOracleExampleSource {
+export interface SpecOracleExampleSource<Suite extends string = SpecSuite> {
   /**
    * The example number in its spec.
    */
@@ -36,19 +36,19 @@ export interface SpecOracleExampleSource {
   readonly section: string;
 
   /**
-   * The suite: the CommonMark spec, or the GFM spec's extension examples.
+   * The suite: the CommonMark spec, or the GFM spec's extension examples, unless the file names others.
    */
-  readonly suite: 'commonmark' | 'gfm';
+  readonly suite: Suite;
 }
 
 /**
  * A spec oracle file.
  */
-export interface SpecOracleFile {
+export interface SpecOracleFile<Suite extends string = SpecSuite> {
   /**
    * The examples, as Obsidian read them.
    */
-  readonly examples: readonly SpecOracleRead[];
+  readonly examples: readonly SpecOracleRead<Suite>[];
 
   /**
    * Where the oracle was read.
@@ -74,7 +74,7 @@ export interface SpecOracleMeta {
 /**
  * One spec example as Obsidian read it.
  */
-export interface SpecOracleRead extends SpecOracleExampleSource {
+export interface SpecOracleRead<Suite extends string = SpecSuite> extends SpecOracleExampleSource<Suite> {
   /**
    * The editor's tree, in pre-order, without the root.
    */
@@ -111,3 +111,8 @@ export interface SpecOracleRead extends SpecOracleExampleSource {
    */
   readonly specHtml: string;
 }
+
+/**
+ * The suites of the spec oracle: the CommonMark spec, and the GFM spec's extension examples.
+ */
+export type SpecSuite = 'commonmark' | 'gfm';
