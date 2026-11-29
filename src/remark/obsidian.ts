@@ -426,8 +426,8 @@ function commentInline(parser: RemarkParser, eat: Eat, value: string, isSilent: 
   }
   const content = match.groups?.['content'] ?? '';
   const start = shifted(eat, DELIMITER_LENGTH);
-  const add = eat(match[0]);
-  return add({ children: parser.tokenizeInline(content, start), type: 'obsidianComment', value: content });
+  // The children are read before the eat, as in `highlight`.
+  return eat.add(match[0], { children: parser.tokenizeInline(content, start), type: 'obsidianComment', value: content });
 }
 
 // A `[^label]:` line is a footnote definition, never a link reference definition.
@@ -655,9 +655,9 @@ function highlight(parser: RemarkParser, eat: Eat, value: string, isSilent: bool
   const color = HIGHLIGHT_COLORS[marker] ?? null;
   const markerLength = color ? marker.length : 0;
   const start = shifted(eat, DELIMITER_LENGTH + markerLength);
-  const add = eat(`==${content}==`);
+  // The children are read before the eat, which `eat.add` needs: no inline tokenizer reads what the eat changes.
   const node: RemarkHighlight = { children: parser.tokenizeInline(content.slice(markerLength), start), color, type: 'highlight' };
-  return add(node);
+  return eat.add(`==${content}==`, node);
 }
 
 /*
@@ -750,9 +750,9 @@ function inlineFootnote(parser: RemarkParser, eat: Eat, value: string, isSilent:
   }
 
   const start = shifted(eat, DELIMITER_LENGTH);
-  const add = eat(value.slice(0, index));
   parser.hasFootnoteOrBlockId = true;
-  return add({ children: parser.tokenizeInline(value.slice(DELIMITER_LENGTH, contentEnd), start), type: 'inlineFootnote' });
+  // The children are read before the eat, as in `highlight`.
+  return eat.add(value.slice(0, index), { children: parser.tokenizeInline(value.slice(DELIMITER_LENGTH, contentEnd), start), type: 'inlineFootnote' });
 }
 
 function inlineMath(_parser: RemarkParser, eat: Eat, value: string, isSilent: boolean): TokenizerResult {

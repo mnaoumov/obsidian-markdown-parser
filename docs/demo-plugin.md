@@ -189,3 +189,26 @@ Measured on 2026-11-25 with other bulk jobs holding the machine, so these are no
 | Quote nested 600 deep | 0.28 ms | 0.29 ms | 0.28 ms | 1.00 to 1.18 |
 
 The vault note's minimum fell by about 40%, and the time spent in garbage collection fell from 19% to 15% of its CPU profile. The CPU time per parse, counted over all threads, stayed at about 60 ms, so under this load the gain shows in the best runs rather than in the average. The vault note and the backtick runs are still slower than the worker by minimum. The wikilinks and the nested quote are now within the noise of these runs. These rows still need a run on an idle machine.
+
+### After the fourth round
+
+The fourth round went after the bytes the third left, measured the same way. The changes:
+
+1. `parseMetadata` asks `parseRemarkTree` for a read-only tree (`isReadOnly`). Its positions may then share their objects: a point equal to the last one its `tokenize` call made is that point, so a node ends on the same object the next one starts on, and every position on one line shares one frozen empty indent. The metadata projection copies every point it reads, so nothing it gives out is shared. `parseRemark` and the default `parseRemarkTree` still give every position objects of its own, as upstream does.
+2. `eat.now()` always gives a point of its own, since tokenizers move it. The ATX and setext heading tokenizers took it before they knew they matched, at every block start and every paragraph line. Now they take it once they match.
+3. Paragraphs, headings, emphasis, strong, deletion, highlights, inline comments and inline footnotes now read their children before they eat, and eat with `eat.add`. No inline tokenizer reads what the eat changes. The eat sets whether the document has started, and only front matter, a block tokenizer, reads that flag. So the order does not matter, and the function `eat(subvalue)` made for each of them is gone.
+4. Links, autolinks and ATX headings slice each run they read once it ends. Upstream adds every character to a string.
+
+| Text | Before: per parse | After: per parse | Worker 1.15.1 |
+| :--- | ----------------: | ---------------: | ------------: |
+| Vault notes, 10,000 lines | 23.7 MB | 19.3 MB | 21.9 MB |
+| 10,000 unclosed backtick runs | 1.36 MB | 0.99 MB | 1.20 MB |
+
+`parseMetadata` now allocates less than the worker on both rows. In two CPU profiles of 60 parses each, run alternately with `main` on 2026-11-28, garbage collection took 9% and 10% of the vault note's profile on the branch, against 15% and 17% on `main`. The machine was loaded by other bulk jobs, so the times are noisy. Branch, `main` and the 1.15.1 worker were therefore timed back to back, in shuffled order, as one triple at a time, and each time was divided by the worker's in the same triple. The median of those ratios was:
+
+| Text | Triples | `main` / worker | Branch / worker |
+| :--- | ------: | --------------: | --------------: |
+| Vault notes, 10,000 lines | 150 | 1.00 (0.67 to 1.35) | 0.84 (0.57 to 1.30) |
+| 10,000 unclosed backtick runs | 3,000 | 1.45 (0.82 to 3.95) | 1.46 (0.91 to 3.49) |
+
+The quartiles are in brackets. The vault note's median ratio fell by about a sixth. The backtick runs did not move. Their gap is not in allocation, since the parser now allocates less than the worker there. It lies in the work done per inline node. Both rows still need a run on an idle machine.

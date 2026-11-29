@@ -447,7 +447,7 @@ function metadataOrFailure(markdown: string, options: ParseMetadataOptions): Cac
   // The worker is handed the note as UTF-8 and decodes it, which replaces each lone surrogate and drops a leading byte
   // order mark. A well-formed note without one comes back unchanged, so only another note makes the trip.
   const text = markdown.isWellFormed() && markdown.codePointAt(0) !== BYTE_ORDER_MARK_CODE ? markdown : new TextDecoder().decode(new TextEncoder().encode(markdown));
-  const { hasFootnoteOrBlockId, root } = parseRemarkTree(text, { shouldReadSoftLineBreaksAsHard: true });
+  const { hasFootnoteOrBlockId, root } = parseRemarkTree(text, { isReadOnly: true, shouldReadSoftLineBreaksAsHard: true });
   return metadataOf(text, root, hasFootnoteOrBlockId, workerReleaseOf(options.obsidianVersion));
 }
 

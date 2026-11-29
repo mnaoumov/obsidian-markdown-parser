@@ -6,10 +6,29 @@ import {
 
 import type { RemarkNode } from './types.ts';
 
-import { parseRemark } from './parse.ts';
+import {
+  parseRemark,
+  parseRemarkTree
+} from './parse.ts';
+
+// Documents whose positions take every path of the eat: text merged across lines and containers, escapes, references,
+// links, emphasis, headings, lists, quotes, tables, code, footnotes and CRLF line endings.
+const READ_ONLY_DOCUMENTS = [
+  'a\nb\nc &amp; d *e\nf* **g** ~~h~~ ==i== [j](k "l") <http://m> n@o.p `q`',
+  '# A *b*\n\nC\n===\n\n- d\n  e\n  - f\n\n> g\n> h\n>\n> - i\n\n| a | b |\n| - | - |\n| c | d |',
+  '```js\ncode\n```\n\n    indented\n\n[^1] and ^[inline *note*]\n\n[^1]: Note\n    more\n\nText ^block-id',
+  'a\r\nb\r\n\r\n> c\r\n> d',
+  '---\ntitle: x\n---\n%%comment%%\n\n$$\nmath\n$$\n\n[[link|alias]] ![[embed]] #tag'
+];
 
 function blocksOf(markdown: string): unknown[] {
   return parseRemark(markdown).children.map((node) => withoutPositions(node));
+}
+
+// The inline nodes of `a *b*`, from a read-only tree or a default one.
+function inlineNodesOf(isReadOnly: boolean): RemarkNode[] {
+  const [paragraph] = parseRemarkTree('a *b*', { isReadOnly }).root.children;
+  return paragraph && 'children' in paragraph ? paragraph.children : [];
 }
 
 function withoutPositions(node: RemarkNode): Record<string, unknown> {
@@ -31,6 +50,17 @@ describe('parseRemark', () => {
     const [paragraph] = parseRemark('\u{FEFF}a\r\nb').children;
     expect(paragraph?.position?.start).toEqual({ column: 2, line: 1, offset: 1 });
     expect(paragraph?.position?.end).toEqual({ column: 2, line: 2, offset: 5 });
+  });
+
+  it('gives a read-only tree the same positions, sharing a point between a node\'s end and the next one\'s start', () => {
+    for (const markdown of READ_ONLY_DOCUMENTS) {
+      const readOnly = parseRemarkTree(markdown, { isReadOnly: true });
+      expect(JSON.stringify(readOnly.root)).toBe(JSON.stringify(parseRemarkTree(markdown).root));
+    }
+    const [text, emphasis] = inlineNodesOf(true);
+    expect(text?.position?.end).toBe(emphasis?.position?.start);
+    const [ownText, ownEmphasis] = inlineNodesOf(false);
+    expect(ownText?.position?.end).not.toBe(ownEmphasis?.position?.start);
   });
 
   it('gives an empty document an empty root', () => {

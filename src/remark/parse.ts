@@ -64,9 +64,17 @@ export interface ParseRemarkOptions {
 }
 
 /**
- * The options of {@link parseRemarkTree}, those of {@link parseRemark}.
+ * The options of {@link parseRemarkTree}: those of {@link parseRemark}, and whether the tree is only read.
  */
-export type ParseRemarkTreeOptions = ParseRemarkOptions;
+export interface ParseRemarkTreeOptions extends ParseRemarkOptions {
+  /**
+   * Whether the caller only reads the tree and never changes a position in place. Its nodes may then share their point
+   * objects, as one node's end and the next one's start, and one empty indent array, so a change to one would show in
+   * the others. A long note makes several points per node, and they were a fifth of its parse's allocations. Defaults to
+   * `false`, a tree whose every position is its own, as upstream's is.
+   */
+  readonly isReadOnly?: boolean;
+}
 
 const MARKDOWN_TOKENIZERS: RemarkTokenizers = {
   block: BLOCK_TOKENIZERS,
@@ -114,7 +122,7 @@ export function parseRemarkTree(markdown: string, options?: ParseRemarkTreeOptio
     }
     tokenizers = withHardBreaks;
   }
-  const parser = new RemarkParser(markdown, tokenizers);
+  const parser = new RemarkParser(markdown, tokenizers, options?.isReadOnly ?? false);
   const root = parser.parse();
   // The transforms act on footnotes and block ids alone, so a tree with none is left as it is without a walk.
   if (shouldReadObsidianSyntax && parser.hasFootnoteOrBlockId) {
