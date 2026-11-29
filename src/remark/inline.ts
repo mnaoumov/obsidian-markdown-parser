@@ -88,7 +88,6 @@ function autoLink(parser: RemarkParser, eat: Eat, value: string, silent: boolean
   let subvalue = '';
   const length = value.length;
   let index = 0;
-  let queue = '';
   let hasAtCharacter = false;
   let linkValue = '';
   let character = '';
@@ -100,6 +99,8 @@ function autoLink(parser: RemarkParser, eat: Eat, value: string, silent: boolean
   index++;
   subvalue = '<';
 
+  // Each run is sliced once it ends: one string added to per character was most of what an HTML tag's `<` cost here.
+  let start = index;
   while (index < length) {
     character = value.charAt(index);
 
@@ -112,16 +113,14 @@ function autoLink(parser: RemarkParser, eat: Eat, value: string, silent: boolean
       break;
     }
 
-    queue += character;
     index++;
   }
 
-  if (!queue) {
+  if (index === start) {
     return;
   }
 
-  linkValue += queue;
-  queue = '';
+  linkValue += value.slice(start, index);
 
   character = value.charAt(index);
   linkValue += character;
@@ -138,6 +137,7 @@ function autoLink(parser: RemarkParser, eat: Eat, value: string, silent: boolean
     index++;
   }
 
+  start = index;
   while (index < length) {
     character = value.charAt(index);
 
@@ -145,10 +145,10 @@ function autoLink(parser: RemarkParser, eat: Eat, value: string, silent: boolean
       break;
     }
 
-    queue += character;
     index++;
   }
 
+  const queue = value.slice(start, index);
   character = value.charAt(index);
 
   if (!queue || character !== '>') {
@@ -282,7 +282,8 @@ function emphasis(parser: RemarkParser, eat: Eat, value: string, silent: boolean
   now.column++;
   now.offset++;
 
-  return eat(value.slice(0, close + 1))({
+  // The children are read before the eat, which `eat.add` needs: no inline tokenizer reads what the eat changes.
+  return eat.add(value.slice(0, close + 1), {
     children: parser.tokenizeInline(queue, now),
     type: 'emphasis'
   });
@@ -573,7 +574,6 @@ function link(parser: RemarkParser, eat: Eat, value: string, silent: boolean): T
   let closed = false;
   let opening = 0;
   let isImage = false;
-  let subqueue = '';
   let title = '';
   let marker = '';
   let url = '';
@@ -603,24 +603,25 @@ function link(parser: RemarkParser, eat: Eat, value: string, silent: boolean): T
   let queue = '';
   index++;
 
-  // Eat the content.
+  // Eat the content. Every run read below is one slice of `value`, taken once it ends, where upstream added each
+  // character to a string.
   const length = value.length;
   const now = eat.now();
   let depth = 0;
+  const contentStart = index;
+  let contentEnd = index;
 
   now.column += index;
   now.offset += index;
 
   while (index < length) {
     character = value.charAt(index);
-    subqueue = character;
 
     if (character === '`') {
       // Inline code in the link content.
       let count = 1;
 
       while (value.charAt(index + 1) === '`') {
-        subqueue += character;
         index++;
         count++;
       }
@@ -633,7 +634,6 @@ function link(parser: RemarkParser, eat: Eat, value: string, silent: boolean): T
     } else if (character === '\\') {
       // Brackets can be escaped.
       index++;
-      subqueue += value.charAt(index);
     } else if (character === '[') {
       // In `gfm` mode, brackets in code still count.
       depth++;
@@ -645,7 +645,7 @@ function link(parser: RemarkParser, eat: Eat, value: string, silent: boolean): T
           return;
         }
 
-        subqueue += '(';
+        contentEnd = index;
         closed = true;
         index++;
 
@@ -653,8 +653,6 @@ function link(parser: RemarkParser, eat: Eat, value: string, silent: boolean): T
       }
     }
 
-    queue += subqueue;
-    subqueue = '';
     index++;
   }
 
@@ -663,8 +661,8 @@ function link(parser: RemarkParser, eat: Eat, value: string, silent: boolean): T
     return;
   }
 
-  const content = queue;
-  subvalue += queue + subqueue;
+  const content = value.slice(contentStart, contentEnd);
+  subvalue += `${content}](`;
   index++;
 
   // Eat white space.
@@ -711,15 +709,12 @@ function link(parser: RemarkParser, eat: Eat, value: string, silent: boolean): T
     url = queue;
     index++;
   } else {
-    character = '';
-    subqueue = '';
+    // Upstream's check for a title marker right after a run of white space here never holds: the white space ends the
+    // URL first.
+    const urlStart = index;
 
     while (index < length) {
       character = value.charAt(index);
-
-      if (subqueue && (character === '"' || character === '\'' || character === '(')) {
-        break;
-      }
 
       if (isWhitespaceCharacter(character)) {
         break;
@@ -735,19 +730,15 @@ function link(parser: RemarkParser, eat: Eat, value: string, silent: boolean): T
         depth--;
       }
 
-      queue += subqueue;
-      subqueue = '';
-
+      // An escaped character is read with its backslash.
       if (character === '\\') {
-        queue += '\\';
-        character = value.charAt(++index);
+        index++;
       }
-
-      queue += character;
 
       index++;
     }
 
+    queue = value.slice(urlStart, index);
     subvalue += queue;
     url = queue;
     index = subvalue.length;
@@ -1352,7 +1343,8 @@ function strikethrough(parser: RemarkParser, eat: Eat, value: string, silent: bo
         return true;
       }
 
-      return eat(`~~${subvalue}~~`)({
+      // The children are read before the eat, as in `emphasis`.
+      return eat.add(`~~${subvalue}~~`, {
         children: parser.tokenizeInline(subvalue, now),
         type: 'delete'
       });
@@ -1400,7 +1392,8 @@ function strong(parser: RemarkParser, eat: Eat, value: string, silent: boolean):
         now.column += 2;
         now.offset += 2;
 
-        return eat(subvalue + queue + subvalue)({
+        // The children are read before the eat, as in `emphasis`.
+        return eat.add(subvalue + queue + subvalue, {
           children: parser.tokenizeInline(queue, now),
           type: 'strong'
         });

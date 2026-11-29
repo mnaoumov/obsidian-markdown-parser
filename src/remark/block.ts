@@ -249,7 +249,6 @@ function appendLines(target: string[], emptyLines: readonly string[], line: stri
 function atxHeading(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], value: string, silent: boolean): TokenizerResult {
   let length = value.length + 1;
   let index = -1;
-  const now = eat.now();
   let subvalue = '';
   let content = '';
   let character = '';
@@ -314,10 +313,18 @@ function atxHeading(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], va
     return true;
   }
 
-  // Eat content.
+  // Taken once the line is known to be a heading: the tokenizer is asked at every block start, and nothing is eaten
+  // before it returns.
+  const now = eat.now();
+
+  /*
+   * Eat content. The content and the closing sequence held back after it, upstream's `content` and `queue`, are
+   * contiguous: they are the text from `contentStart` to `contentEnd` and from there to the end of the line. Upstream
+   * added each character to one of the two strings.
+   */
   subvalue += queue;
-  queue = '';
-  content = '';
+  const contentStart = index + 1;
+  let contentEnd = contentStart;
 
   while (++index < length) {
     character = value.charAt(index);
@@ -327,40 +334,39 @@ function atxHeading(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], va
     }
 
     if (character !== ' ' && character !== '\t' && character !== '#') {
-      content += queue + character;
-      queue = '';
+      contentEnd = index + 1;
+      continue;
+    }
+
+    // A `#` right after the content, with nothing held back before it, is part of the content.
+    if (contentEnd > contentStart && contentEnd === index && character === '#') {
+      contentEnd = index + 1;
       continue;
     }
 
     while (character === ' ' || character === '\t') {
-      queue += character;
       character = value.charAt(++index);
-    }
-
-    // A `#` without a queue is part of the content.
-    if (content && !queue && character === '#') {
-      content += character;
-      continue;
     }
 
     while (character === '#') {
-      queue += character;
       character = value.charAt(++index);
     }
 
     while (character === ' ' || character === '\t') {
-      queue += character;
       character = value.charAt(++index);
     }
 
     index--;
   }
 
+  content = value.slice(contentStart, contentEnd);
+  queue = value.slice(contentEnd, index);
   now.column += subvalue.length;
   now.offset += subvalue.length;
   subvalue += content + queue;
 
-  return eat(subvalue)({
+  // The children are read before the eat, which `eat.add` needs: no inline tokenizer reads what the eat changes.
+  return eat.add(subvalue, {
     children: parser.tokenizeInline(content, now),
     depth,
     type: 'heading'
@@ -1592,7 +1598,8 @@ function paragraph(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], val
   const now = eat.now();
   subvalue = withoutTrailingLineFeeds(subvalue);
 
-  return eat(subvalue)({
+  // The children are read before the eat, as in `atxHeading`.
+  return eat.add(subvalue, {
     children: parser.tokenizeInline(subvalue, now),
     type: 'paragraph'
   });
@@ -1634,7 +1641,6 @@ function removeIndentation(values: string[], maximum: number): string[] {
 }
 
 function setextHeading(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], value: string, silent: boolean): TokenizerResult {
-  const now = eat.now();
   const length = value.length;
   let index = -1;
   let subvalue = '';
@@ -1673,6 +1679,8 @@ function setextHeading(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1],
   const content = line.slice(0, contentEnd);
   let queue = line.slice(contentEnd);
 
+  // Taken once a marker line follows, as in `atxHeading`: the paragraph tokenizer asks at every line.
+  const now = eat.now();
   now.column += subvalue.length;
   now.offset += subvalue.length;
   subvalue += `${content}${queue}\n`;
@@ -1701,7 +1709,8 @@ function setextHeading(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1],
     return true;
   }
 
-  return eat(subvalue + queue)({
+  // The children are read before the eat, as in `atxHeading`.
+  return eat.add(subvalue + queue, {
     children: parser.tokenizeInline(content, now),
     depth,
     type: 'heading'

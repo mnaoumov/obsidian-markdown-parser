@@ -320,6 +320,9 @@ const ESCAPES = '\\`*{}[]()#+-.!_>~|\n"$%&\',/:;<=?@^';
 const LINE_BREAKS_RE = /\r\n|\r/gu;
 const BYTE_ORDER_MARK = 0xFE_FF;
 
+// The empty indent every position of a read-only tree shares, frozen so that extending it throws.
+const NO_INDENT = frozenEmptyIndent();
+
 /**
  * Whether the scans keep {@link TokenizeScope} memos, and whether a tokenizer is skipped at a character it cannot start
  * at. Only the differential test turns them off, to check that a parse with them gives the tree a parse without them does.
@@ -383,6 +386,9 @@ class TokenizeFrame {
   public column: number;
 
   public line: number;
+
+  // The point last made at this frame's place, shared by the next position there when the tree is read-only.
+  public point: RemarkPoint | undefined;
 
   public constructor(public value: string, location: RemarkPoint, public readonly tokens: RemarkNode[], public readonly scope: TokenizeScope) {
     this.column = location.column;
@@ -530,8 +536,9 @@ export class RemarkParser {
    *
    * @param text - The document.
    * @param tokenizers - The tokenizers.
+   * @param isReadOnly - Whether the tree is only read, so its positions may share points and empty indents.
    */
-  public constructor(private readonly text: string, public readonly tokenizers: RemarkTokenizers) {
+  public constructor(private readonly text: string, public readonly tokenizers: RemarkTokenizers, private readonly isReadOnly = false) {
     // The set itself, never changed: a copy would be a new key, and build its list and dispatch again for every parser.
     this.inlineTokenizers = tokenizers.inline;
     this.lineStarts = [];
@@ -553,7 +560,8 @@ export class RemarkParser {
     const eatSubvalue = (subvalue: string): EatApply => this.eatSubvalue(this.currentFrame(), subvalue);
     this.eat = Object.assign(eatSubvalue, {
       add: <Node extends RemarkNode>(subvalue: string, node: Node, parent?: RemarkParent): Node => this.eatAndAdd(this.currentFrame(), subvalue, node, parent),
-      now: (): RemarkPoint => this.pointOf(this.currentFrame()),
+      // Always a point of its own: the tokenizers move the point `now` gives them.
+      now: (): RemarkPoint => this.newPointOf(this.currentFrame()),
       reset: <Node extends RemarkNode>(subvalue: string, node: Node, parent?: RemarkParent): Node => this.eatAndReset(this.currentFrame(), subvalue, node, parent),
       test: (subvalue: string): RemarkPosition => this.eatAndTest(this.currentFrame(), subvalue)
     });
@@ -995,11 +1003,15 @@ export class RemarkParser {
     // Upstream made `reset` and `test` closures for every eat, and only a few tokenizers ever call them. An anonymous
     // arrow, since a bundler keeping names wraps every named function expression it creates in a call.
     // The function may be called more than once, so each call gets its own copy of the indentation.
-    return <Node extends RemarkNode>(node: Node, parent?: RemarkParent): Node => this.applyEaten(frame, current, [...indentation], node, parent);
+    return <Node extends RemarkNode>(node: Node, parent?: RemarkParent): Node => this.applyEaten(frame, current, indentation === NO_INDENT ? NO_INDENT : [...indentation], node, parent);
   }
 
   // The indentation of each line after `firstLine` up to `lastLine`: those an eaten text covers after its first.
   private indentationAfter(firstLine: number, lastLine: number): number[] {
+    // Most eaten texts end on the line they start on.
+    if (firstLine >= lastLine) {
+      return this.noIndent();
+    }
     const indentation: number[] = [];
     for (let next = firstLine + 1; next <= lastLine; next++) {
       indentation.push((this.offset.get(next) ?? 0) + 1);
@@ -1018,6 +1030,16 @@ export class RemarkParser {
     return result;
   }
 
+  // Upstream's `now`, made anew.
+  private newPointOf(frame: TokenizeFrame): RemarkPoint {
+    return { column: frame.column, line: frame.line, offset: this.toOffset(frame.line, frame.column) };
+  }
+
+  // The empty indent of a position, one array for all of a read-only tree.
+  private noIndent(): number[] {
+    return this.isReadOnly ? NO_INDENT : [];
+  }
+
   // Upstream's `position()` made this a closure over `before` for every eat.
   private place<Carrier extends PositionCarrier>(frame: TokenizeFrame, node: Carrier, before: RemarkPoint, indent?: number[]): Carrier {
     const previous = node.position;
@@ -1028,7 +1050,8 @@ export class RemarkParser {
     // copies the node's indent and the new one into a new array; the node's own indent, which nothing else holds, is
     // extended in place instead.
     if (previous && nodeIndent && previous.indent) {
-      const combined = previous.indent;
+      // The shared empty indent of a read-only tree is never extended: the node takes an array of its own first.
+      const combined = previous.indent === NO_INDENT ? [] : previous.indent;
       let n = previous.end.line;
       const l = before.line;
 
@@ -1047,14 +1070,25 @@ export class RemarkParser {
       nodeIndent = combined;
     }
 
-    node.position = { end: this.pointOf(frame), indent: nodeIndent ?? [], start };
+    node.position = { end: this.pointOf(frame), indent: nodeIndent ?? this.noIndent(), start };
 
     return node;
   }
 
-  // Upstream's `now`.
+  /*
+   * The point of a position. In a read-only tree, a point equal to the last one its frame made is that one: a node ends
+   * where the next one starts. Kept per frame, since the content a node reads before its eat makes points of its own.
+   */
   private pointOf(frame: TokenizeFrame): RemarkPoint {
-    return { column: frame.column, line: frame.line, offset: this.toOffset(frame.line, frame.column) };
+    const last = frame.point;
+    if (last?.line === frame.line && last.column === frame.column) {
+      return last;
+    }
+    const point = this.newPointOf(frame);
+    if (this.isReadOnly) {
+      frame.point = point;
+    }
+    return point;
   }
 
   /*
@@ -1356,6 +1390,13 @@ function dispatchOf(methods: readonly TokenizeMethod[]): TokenizeDispatch {
   }
 
   return { byCode, ungated };
+}
+
+// An empty indent that cannot be extended, typed as the indent a position holds.
+function frozenEmptyIndent(): number[] {
+  const indent: number[] = [];
+  Object.freeze(indent);
+  return indent;
 }
 
 function isMergeable(node: RemarkNode): boolean {
