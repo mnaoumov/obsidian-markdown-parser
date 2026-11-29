@@ -153,7 +153,11 @@ interface EnterModeOptions {
  */
 export function createObsidianMode(): ObsidianMode {
   const rawMode = createMarkdownMode({
-    editor: { inlineHook: (stream, state) => enterMath(stream, state as ObsidianState) },
+    editor: {
+      inlineHook: (stream, state) => enterMath(stream, state as ObsidianState),
+      // The footnote check at the start of the line has already ended a definition this line does not continue.
+      isContinuingBlock: (state) => (state as ObsidianState).hmdFootnote
+    },
     getCodeMode,
     html: { isInText: isHtmlInText, mode: HTML_MODE }
   });
@@ -342,11 +346,14 @@ export function createObsidianMode(): ObsidianMode {
     }
     let ans = '';
     let temporary: null | RegExpMatchArray;
-    // Obsidian: a line after a footnote definition indented by a whole number of tab stops continues it.
+    /*
+     * Obsidian: a line after a footnote definition indented by a whole number of tab stops continues it, even after a
+     * blank line and whatever block it would open, and is read as inline markdown.
+     */
     if (isBol && state.hmdFootnote) {
       const leading = /^\s*/u.exec(stream.string)?.[0] ?? '';
       const indentation = leading.length + (leading.length - leading.replaceAll('\t', '').length) * (TAB_WIDTH - 1);
-      if (indentation > 0 && indentation % TAB_WIDTH === 0 && /\S/u.test(stream.string) && !LIST_RE.test(stream.string.trimStart())) {
+      if (indentation > 0 && indentation % TAB_WIDTH === 0 && /\S/u.test(stream.string)) {
         ans += ' line-HyperMD-footnote';
       } else {
         state.hmdFootnote = false;
@@ -856,14 +863,23 @@ function createSimpleInnerModeExitChecker(endTag: string, returnValueInfo: ExitI
 }
 
 /**
- * Whether math opens at the cursor: `$$`, or a `$` before a non-space that a later `$` after a non-space closes.
+ * Whether math opens at the cursor: `$$`, or a `$` before a non-space whose next `$` on the line that no backslash
+ * escapes closes it. That `$` closes only after a non-space and not before a digit, so `$a $b$` and `$100/$200` open
+ * no math at their first `$`.
  *
  * @param stream - The cursor, at a `$`.
  * @returns `true` when math opens.
  */
 function isMathAt(stream: Stream): boolean {
   const rest = stream.string.slice(stream.pos);
-  return rest.startsWith('$$') || (/^\$[^\s$]/u.test(rest) && /[^\s\\]\$/u.test(rest.slice(1)));
+  if (rest.startsWith('$$')) {
+    return true;
+  }
+  if (!/^\$[^\s$]/u.test(rest)) {
+    return false;
+  }
+  const close = /(?<!\\)\$/u.exec(rest.slice(1));
+  return close !== null && !/\s/u.test(rest.charAt(close.index)) && !/\d/u.test(rest.charAt(close.index + 2));
 }
 
 /*

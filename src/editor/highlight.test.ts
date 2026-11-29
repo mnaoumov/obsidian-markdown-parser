@@ -129,6 +129,45 @@ describe('highlight', () => {
     }
   });
 
+  // The classes the live editor of Obsidian 1.15.1 gave these documents.
+  it('should open `$` math only when the next unescaped `$` follows a non-space and is followed by no digit', () => {
+    for (const text of ['$100/$200', '$1$2', '$a$1', 'x $a$1', '**$a$1**', '$a $']) {
+      expect(mathClasses(text)).toEqual([]);
+    }
+    for (const text of ['$a$x', '$a$ 1', String.raw`$a\$1$`]) {
+      expect(spanClassesAt(text, 0)).toBe('formatting formatting-math formatting-math-begin keyword math');
+    }
+    // The first `$` opens nothing, so a later one may.
+    for (const [text, position] of [['$a$1 b$', 2], ['$a $b$1 c$', 5], ['$a$1 and $b$', 9], ['$a $b$', 3], ['$a $b$ c$', 3]] as const) {
+      expect(spanClassesAt(text, 0)).toBe('');
+      expect(spanClassesAt(text, position)).toBe('formatting formatting-math formatting-math-begin keyword math');
+    }
+  });
+
+  // The line classes the live editor of Obsidian 1.15.1 gave these documents.
+  it('should read a callout marker only before whitespace or the end of its line', () => {
+    for (const text of ['> [!info]', '> [!info] t', '> [!info]- t', '> [!info]+', '> [!info]-', '> [!info]\tx']) {
+      expect(highlight(text)[0]?.classes).toContain('HyperMD-callout');
+    }
+    for (const text of ['> [!info]nospace', '> [!info]-x', '> [!info]+x', '>[!info]x', '> > [!info]x', '> [!info]x y']) {
+      expect(highlight(text)[0]?.classes).not.toContain('HyperMD-callout');
+    }
+  });
+
+  // The classes the live editor of Obsidian 1.15.1 gave these documents.
+  it('should read a line that continues a footnote definition as inline markdown, never as indented code or a block', () => {
+    for (const text of ['[^1]: a\n\n    b', '[^1]: a\n\n\n    b', '[^1]: a\n\n        b', '[^1]: a\n\n\tb', '[^1]: a\n    b\n\n    c', '[^1]: a\n\n    - b', '[^1]: a\n    - b', '[^1]: a\n\n    1. b', '[^1]: a\n\n    > q', '[^1]: a\n\n    # h', '[^1]: a\n\n    ---']) {
+      const last = highlight(text).at(-1);
+      expect(last?.classes).toEqual(['HyperMD-footnote']);
+      expect(last?.spans.flatMap((s) => s.classes)).toEqual([]);
+    }
+    expect(spanClassesAt('[^1]: a\n\n    **b**', 15)).toBe('strong');
+    expect(spanClassesAt('[^1]: a\n\n    ```js\n    x\n    ```', 23)).toBe('inline-code');
+    // A line indented by no whole number of tab stops ends the definition, and the indented code after it is code.
+    expect(highlight('[^1]: a\n\n      b')[2]?.classes).toEqual([]);
+    expect(spanClassesAt('x\n\n    b', 7)).toBe('hmd-indented-code inline-code');
+  });
+
   // The classes the live editor of Obsidian 1.14.5 gave these documents.
   it('should split the token that makes its line indented code at a leading backslash, as an escape of the rest of the line', () => {
     const backslash = 'hmd-escape-backslash hmd-indented-code inline-code';

@@ -30,6 +30,11 @@ export interface MarkdownEditorConfig {
    * Reads an Obsidian inline construct at the start of an inline token, when the layer above allows them.
    */
   readonly inlineHook: (stream: Stream, state: MarkdownState) => null | string;
+
+  /**
+   * Whether the line being read continues a block of the layer above, which is then never indented code.
+   */
+  readonly isContinuingBlock: (state: MarkdownState) => boolean;
 }
 
 /**
@@ -418,8 +423,9 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     const isHr = (state.list === false || previousLineIsHr === true || isPreviousLineIsEmpty)
       && state.indentation <= maxNonCodeIndentation && matchRe(stream, HR_RE) !== null;
 
+    // Obsidian: a line that continues a footnote definition is never indented code.
     if (
-      state.indentationDiff >= 4
+      state.indentationDiff >= 4 && !(isEditor && editor.isContinuingBlock(state))
       && (isPreviousLineIsIndentedCode || state.prevLine.fencedCodeEnd === true || state.prevLine.header === true || isPreviousLineIsEmpty)
     ) {
       stream.skipToEnd();
@@ -446,9 +452,9 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
       state.quoteOpen = true;
       setFormatting(state, 'quote');
       stream.eatSpace();
-      // Obsidian: a callout marker joins the quote mark.
+      // Obsidian: a callout marker joins the quote mark, and is one only before whitespace or the end of its line.
       // A callout opens a quote: on a line's first mark only when the line above is not a quote line, even in a quote fence.
-      return isEditor && (!isFirstTokenOnLine || state.lineStartQuote === 0) && matchRe(stream, /^\[![^\]]+\][+-]?\s*/u)
+      return isEditor && (!isFirstTokenOnLine || state.lineStartQuote === 0) && matchRe(stream, /^\[![^\]]+\][+-]?(?:\s|$)\s*/u)
         ? `${getType(state) ?? ''} hmd-callout line-HyperMD-callout`
         : getType(state);
     }
