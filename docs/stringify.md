@@ -77,4 +77,11 @@ Until 2026-11-29 `parseMdast` threw on a highlight that crossed the end of an em
 
 ## What it does not cover
 
-The writer covers the micromark and mdast tree. It does not cover the tree `parseRemark` gives. That tree is the reading view's, `remark-parse` 8's mdast. It is lossy by design: a callout's header is taken off its blockquote, its type is lowercased, a link's target is trimmed and normalized, and a block id on a line of its own is moved into its block's `id` field. Writing that tree back needs its own handlers.
+The writer covers the micromark and mdast tree. It does not cover the tree `parseRemark` gives, and no writer for that tree is planned. That tree is the reading view's, `remark-parse` 8's mdast, and it is lossy by design:
+
+1. A callout's header is taken off its blockquote into `blockquote.callout`, and its type is lowercased.
+2. An `internalLink` or `embed` keeps its `target` trimmed and in NFC, not the `path` and `subpath` as written.
+3. A block id on a line of its own is removed from the tree and moved into the previous block's `id`.
+4. A `highlight`'s `color` names an emoji that is no longer in its content.
+
+A writer would have to make up the spelling these fields dropped, so the note it wrote would differ from the source in ways Obsidian reads: an NFD file name, a callout type's case, a highlight's emoji. `parseRemark` is there to give the reading view's HTML and the worker's `CachedMetadata`, which nobody writes back. A tool that changes a note should parse it with `parseMdast` and write it with `stringifyMdast`. A tool that holds the `parseRemark` tree anyway can change the source text at a node's `position` offsets, which keeps everything else as written.
