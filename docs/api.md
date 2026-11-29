@@ -38,6 +38,7 @@ Every entry point of the root package is a subpath of it, and the root (`@mnaoum
 - `parseMdast`: the mdast tree with the Obsidian syntax ([syntax.md](syntax.md#the-micromark-and-mdast-adapter)).
 - `micromarkObsidianMarkdown`, `createMicromarkObsidianMarkdown` and `mdastObsidianMarkdown`: that syntax as micromark and `mdast-util-from-markdown` extensions.
 - `micromarkQuirksHtml`: micromark's events rendered with Obsidian's quirks ([spec-suites.md](spec-suites.md)).
+- `stringifyMdast`: such a tree written back as markdown, so a note can be parsed, changed and written again; `mdastObsidianMarkdownToMarkdown` and `remarkObsidianStringify` are the same writer as `mdast-util-to-markdown` extensions and a `remark-stringify` plugin ([stringify.md](stringify.md)).
 
 ### `@mnaoumov/obsidian-markdown-parser/markdown-it`
 
