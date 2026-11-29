@@ -52,16 +52,16 @@ Text that would read as Obsidian syntax is escaped, so it reads as text again:
 
 ## The round trip
 
-`src/syntax/unified/to-markdown.test.ts` parses each document, writes it, and parses the written document again. The two trees, without positions, must be equal. Measured on 2026-11-28:
+`src/syntax/unified/to-markdown.test.ts` parses each document, writes it, and parses the written document again. The two trees, without positions, must be equal. Measured on 2026-11-28, and the equal trees again on 2026-11-29, after the highlight fix:
 
 | Corpus | Documents | Equal trees | Written back byte for byte |
 | --- | --- | --- | --- |
 | Conformance corpus (`src/syntax/conformance.ts`) | 47 | 47 | 24 |
-| Worker oracle | 3,846 | 3,837, and 2 that `parseMdast` throws on | 786 |
+| Worker oracle | 3,846 | 3,839 | 786 |
 | Spec examples | 674 | 666 | 210 |
-| Class oracle documents (11 seeds) | 46,508 | 44,795, and 88 that `parseMdast` throws on | 6,493 |
+| Class oracle documents (11 seeds) | 46,508 | 44,883 | 6,493 |
 
-The test requires every conformance case to round trip. It pins the 15 worker and spec documents that do not round trip and the 2 that do not parse, by text. For the class oracle it pins the counts.
+The test requires every conformance case to round trip. It pins the 15 worker and spec documents that do not round trip by text, and requires that `parseMdast` throws on none. For the class oracle it pins the counts.
 
 "Byte for byte" ignores trailing whitespace at the end of the document. Most documents are not written back byte for byte, and that is expected: the tree does not keep the source's spelling. A `*` bullet is written `-`, `__a__` is written `**a**`, a setext heading is written `#`, extra blank lines are dropped, and a hard break written with two spaces is written `\`. The tree is the same, so the note reads and renders the same.
 
@@ -73,7 +73,7 @@ The test requires every conformance case to round trip. It pins the 15 worker an
 4. **Tables.** `mdast-util-gfm-table` fills every row to the widest row. The tree then holds the empty cells that the source left out. A wikilink with an alias in a cell, written `[[Note|Alias]]` with no escape, splits its row in two cells, so the row is filled too.
 5. **Lines with unmatched backticks.** In the class oracle, `mdast-util-to-markdown` joins two lines of a paragraph with a space when a line holds a backtick that opens no code span, so the text node's line ending becomes a space. Most of the class oracle's remaining differences are of this kind, or of the four above. They come from the CommonMark writer, not from the Obsidian nodes.
 
-`parseMdast` itself throws on a highlight that crosses the end of an emphasis, such as `**a==b**c==`. That is a parser bug, tracked on its own, and those documents are counted apart.
+Until 2026-11-29 `parseMdast` threw on a highlight that crossed the end of an emphasis, such as `**a==b**c==`: 2 worker oracle documents and 88 class oracle documents. A highlight now pairs only inside the node its closing delimiter sits in, so the node opened first wins, as in the metadata worker: `**a==b**c==` is a strong holding `a==b`, then the text `c==`. All 90 documents now round trip. The writer escapes their unpaired `==` as `\==`, so none of them is written back byte for byte.
 
 ## What it does not cover
 

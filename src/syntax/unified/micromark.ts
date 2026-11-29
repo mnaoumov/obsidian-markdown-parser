@@ -490,12 +490,29 @@ function exitFootnoteDefinition(effects: Effects): undefined {
   effects.exit(ObsidianNode.FootnoteDefinition);
 }
 
-// The nearest highlight delimiter before `close` that can open, or `-1`.
+/*
+ * The nearest highlight delimiter before `close` that can open and sits in the same node as `close`, or `-1`. A
+ * delimiter inside an emphasis or strong that ends before `close` is skipped, and the search stops at the start of a
+ * node that holds `close`, because `mdast-util-from-markdown` cannot nest a highlight that crosses either. The node
+ * opened first wins, as in the metadata worker and the editor's tree: `**a==b**c==` is a strong and the text `c==`.
+ */
 function findHighlightOpener(events: readonly Event[], close: number): number {
+  let depth = 0;
   for (let index = close - 1; index >= 0; index--) {
     const $event = events[index];
-    if ($event?.[0] === 'exit' && $event[1].type === ObsidianToken.HighlightSequence && $event[1]._open === true) {
-      return index;
+    if (!$event) {
+      continue;
+    }
+    const [kind, token] = $event;
+    if (token.type === ObsidianToken.HighlightSequence) {
+      if (kind === 'exit' && depth === 0 && token._open === true) {
+        return index;
+      }
+      continue;
+    }
+    depth += kind === 'exit' ? 1 : -1;
+    if (depth < 0) {
+      return -1;
     }
   }
   return -1;
