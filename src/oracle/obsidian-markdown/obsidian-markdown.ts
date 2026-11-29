@@ -146,15 +146,7 @@ export const ENGINE_DIFFERENCE_FAMILIES: readonly DifferenceFamily[] = [
 /**
  * Where the editor class language's tree is not the live editor's, sorted into families.
  */
-export const EDITOR_DIFFERENCE_FAMILIES: readonly DifferenceFamily[] = [
-  { description: 'A callout marker followed by text with no space, `> [!info]nospace`, is no callout in the editor; the parser makes it one.', keys: ['spec:33'], kind: 'gap' },
-  {
-    description: 'A paragraph indented four spaces after a blank line in a footnote definition continues the definition in the editor; the parser reads it as indented code.',
-    keys: ['spec:39'],
-    kind: 'gap'
-  },
-  { description: '`$100/$200` is no math in the editor, as in the reading view; the parser reads `$100/$` as math.', keys: ['spec:51'], kind: 'gap' }
-];
+export const EDITOR_DIFFERENCE_FAMILIES: readonly DifferenceFamily[] = [];
 
 /**
  * The reads where the editor class language's tree is not the live editor's, node for node.
