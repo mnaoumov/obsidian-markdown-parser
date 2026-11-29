@@ -415,7 +415,7 @@ function delimitedBlockTokenizer(spec: DelimitedBlockSpec): Construct['tokenize'
           return [
             enter(spec.type),
             ...leaf(spec.mark, spec.opener.length),
-            ...isContentOpen ? [enter(ObsidianToken.Content), ...leaf(ObsidianToken.Part, rest)] : []
+            ...(isContentOpen ? [enter(ObsidianToken.Content), ...leaf(ObsidianToken.Part, rest)] : [])
           ];
           // An interrupting construct only has to show that it starts, as micromark's fenced code does.
         },
@@ -639,7 +639,7 @@ function resolveAllHighlight(events: Event[], context: TokenizeContext): Event[]
       ['enter', highlightToken, context],
       ['enter', openToken, context],
       ['exit', openToken, context],
-      ...insideSpan ? resolveAll(insideSpan, inside, context) : inside,
+      ...(insideSpan ? resolveAll(insideSpan, inside, context) : inside),
       ['enter', closeToken, context],
       ['exit', closeToken, context],
       ['exit', highlightToken, context]
@@ -762,7 +762,7 @@ function tokenizeCallout(context: TokenizeContext, effects: Effects, ok: State, 
       { isContainer: true, kind: 'enter', type: ObsidianNode.Callout },
       enter('blockQuotePrefix'),
       ...leaf('blockQuoteMarker', 1),
-      ...hasSpace ? leaf('blockQuotePrefixWhitespace', 1) : [],
+      ...(hasSpace ? leaf('blockQuotePrefixWhitespace', 1) : []),
       exit('blockQuotePrefix')
     ];
   }, (code) => {
@@ -805,7 +805,7 @@ function tokenizeCalloutMarker(context: TokenizeContext, effects: Effects, ok: S
         return [
           ...calloutMark(marker),
           ...leaf(ObsidianToken.Part, titleFrom),
-          ...title ? node(ObsidianNode.CalloutTitle, textChunk(title.length)) : [],
+          ...(title ? node(ObsidianNode.CalloutTitle, textChunk(title.length)) : []),
           ...leaf(ObsidianToken.Part, trailing),
           ...leaf(ObsidianToken.LineEnding, firstLine.eol),
           ...leaf(ObsidianToken.Part, nextIndent)

@@ -61,7 +61,7 @@ describe('link cases', () => {
     for (const { id } of LINK_CASES) {
       const read = file.reads[id];
       const metadata = parseMetadata(read?.text ?? '');
-      const links = [...metadata?.links ?? [], ...metadata?.embeds ?? []]
+      const links = [...(metadata?.links ?? []), ...(metadata?.embeds ?? [])]
         .toSorted((a, b) => a.position.start.offset - b.position.start.offset)
         .map(({ link, original }) => [link, original]);
       expect(links, id).toEqual(read?.links.map(({ link, original }) => [link, original]));

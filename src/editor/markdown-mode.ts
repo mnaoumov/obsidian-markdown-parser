@@ -968,10 +968,10 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
       if (nextStrong !== null || nextEm !== null) {
         if (state.isFormattingEndMarked) {
           setFormatting(state, [
-            ...nextStrong === null ? [] : ['strong'],
-            ...nextStrong === false ? ['strong-end'] : [],
-            ...nextEm === null ? [] : ['em'],
-            ...nextEm === false ? ['em-end'] : []
+            ...(nextStrong === null ? [] : ['strong']),
+            ...(nextStrong === false ? ['strong-end'] : []),
+            ...(nextEm === null ? [] : ['em']),
+            ...(nextEm === false ? ['em-end'] : [])
           ]);
         } else if (nextEm === null) {
           setFormatting(state, 'strong');

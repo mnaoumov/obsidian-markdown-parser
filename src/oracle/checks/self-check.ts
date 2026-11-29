@@ -156,6 +156,21 @@ const COVERING_TYPES: ReadonlySet<RemarkNode['type']> = new Set<RemarkNode['type
 const COMMENT_TYPES: ReadonlySet<RemarkNode['type']> = new Set<RemarkNode['type']>(['obsidianComment', 'obsidianCommentBlock']);
 
 /**
+ * The options of {@link judgeRender}: what is already parsed from the note, each parsed from it when left out.
+ */
+export interface JudgeRenderOptions {
+  /**
+   * Its metadata, `null` where the worker throws.
+   */
+  readonly metadata?: CachedMetadata | null;
+
+  /**
+   * Its reading view tree.
+   */
+  readonly tree?: RemarkRoot;
+}
+
+/**
  * The conservation judge: every word of the source lies in a node that shows it, or in one that hides it by design
  * (comments, front matter, a link's destination, a definition's lines up to a blank line, a callout's type).
  *
@@ -334,7 +349,7 @@ export function judgeNote(text: string): SelfCheckFinding[] {
     ...judgeRename(text, metadata),
     ...judgeEscapes(text, tree),
     ...judgeIndependence(text),
-    ...judgeRender(text, metadata, tree),
+    ...judgeRender(text, { metadata, tree }),
     ...judgeFidelity(text, tree),
     ...judgeConservation(text, tree),
     ...judgeShape(text, metadata)
@@ -454,11 +469,11 @@ export function judgeRename(text: string, metadata: CachedMetadata | null = pars
  * reading view hides, gets its own key. A colored highlight shows nothing of its color marker.
  *
  * @param text - The note.
- * @param metadata - Its metadata.
- * @param tree - Its reading view tree.
+ * @param options - What is already parsed from it.
  * @returns The findings, keyed by the field and the side that has it.
  */
-export function judgeRender(text: string, metadata: CachedMetadata | null = parseMetadata(text), tree: RemarkRoot = parseRemark(text)): SelfCheckFinding[] {
+export function judgeRender(text: string, options: JudgeRenderOptions = {}): SelfCheckFinding[] {
+  const { metadata = parseMetadata(text), tree = parseRemark(text) } = options;
   if (metadata === null) {
     return [];
   }
@@ -706,8 +721,8 @@ function isLocConsistent(text: string, loc: Loc): boolean {
 }
 
 function isReferenceSource(slice: string, isEmbed: boolean): boolean {
-  const isWiki = isEmbed ? slice.startsWith('![[') : slice.startsWith('[[');
-  const isMarkdown = isEmbed ? slice.startsWith('![') : slice.startsWith('[');
+  const isWiki = slice.startsWith(isEmbed ? '![[' : '[[');
+  const isMarkdown = slice.startsWith(isEmbed ? '![' : '[');
   return (isWiki && slice.endsWith(']]')) || (isMarkdown && (slice.endsWith(')') || slice.endsWith(']')));
 }
 

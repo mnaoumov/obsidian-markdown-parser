@@ -214,7 +214,7 @@ try {
   const measurements: unknown[] = [];
   for (const path of [`${SAMPLE_FOLDER}/${longest.path}`, LONG_NOTE]) {
     for (const isSource of [true, false]) {
-      measurements.push({ mode: isSource ? 'source' : 'live preview', ...await runCommand('measure', path, isSource) });
+      measurements.push({ mode: isSource ? 'source' : 'live preview', ...(await runCommand('measure', path, isSource)) });
       progress(`measured ${path} in ${isSource ? 'source mode' : 'live preview'}`);
     }
   }

@@ -80,7 +80,7 @@ function outlineOf(tree: Root, markdown: string): OutlineEntry[] {
       outline.push([name, markdown.slice(node.position?.start.offset, node.position?.end.offset)]);
     }
     outline.push(...partsOf(node, markdown));
-    const children = [...node.type === 'callout' ? node.title : [], ...'children' in node ? node.children : []];
+    const children = [...(node.type === 'callout' ? node.title : []), ...('children' in node ? node.children : [])];
     for (const child of children) {
       visit(child);
     }

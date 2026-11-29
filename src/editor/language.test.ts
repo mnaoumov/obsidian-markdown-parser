@@ -95,17 +95,6 @@ interface EditorParseContext {
   readonly work: (until: number) => boolean;
 }
 
-type EditorParseContextConstructor = new (
-  parser: Parser,
-  state: EditorState,
-  fragments: readonly TreeFragment[],
-  tree: Tree,
-  treeLength: number,
-  viewport: ParseRange,
-  skipped: readonly ParseRange[],
-  scheduleOn: null
-) => EditorParseContext;
-
 interface ParseRange {
   readonly from: number;
   readonly to: number;
@@ -342,6 +331,16 @@ describe('editorClassLanguage', () => {
   });
 
   it('should stop the parse and the chunks it reuses after an edit at the end of an editor\'s viewport', () => {
+    type EditorParseContextConstructor = new (
+      parser: Parser,
+      state: EditorState,
+      fragments: readonly TreeFragment[],
+      tree: Tree,
+      treeLength: number,
+      viewport: ParseRange,
+      skipped: readonly ParseRange[],
+      scheduleOn: null
+    ) => EditorParseContext;
     const language = createEditorClassLanguage({ chunkSize: TINY_CHUNK_SIZE });
     const text = Array.from({ length: 100 }, (_, index) => `line ${String(index)}`).join('\n');
     const tree = parse(language, text);

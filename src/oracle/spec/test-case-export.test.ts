@@ -194,7 +194,7 @@ describe('the exported test cases', () => {
     // Obsidian 1.15.1 gives issue 2's samples the metadata they should have, so they are left out.
     expect([byId.has('issue-2-1'), byId.has('issue-2-2')]).toEqual([false, false]);
     for (const id of ['issue-3-1', 'issue-3-2']) {
-      expect(byId.get(id)?.expectedMetadata).toMatchObject({ sections: [{ type: 'paragraph' }, ...id === 'issue-3-1' ? [{ id: 'abc', type: 'footnoteDefinition' }] : []] });
+      expect(byId.get(id)?.expectedMetadata).toMatchObject({ sections: [{ type: 'paragraph' }, ...(id === 'issue-3-1' ? [{ id: 'abc', type: 'footnoteDefinition' }] : [])] });
     }
   });
 

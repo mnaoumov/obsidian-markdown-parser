@@ -625,7 +625,7 @@ function showListParagraphs(tokens: readonly Token[], listIndex: number): void {
 function skipBulletListMarker(state: StateBlock, line: number): number {
   const pos = lineContentStart(state, line);
   const marker = state.src.charAt(pos);
-  if (marker !== '*' && marker !== '-' && marker !== '+') {
+  if (!['-', '*', '+'].includes(marker)) {
     return -1;
   }
   return pos + 1 < (state.eMarks[line] ?? 0) && !state.md.utils.isSpace(state.src.codePointAt(pos + 1) ?? 0) ? -1 : pos + 1;

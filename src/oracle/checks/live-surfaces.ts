@@ -536,7 +536,7 @@ export function judgeResolvedLinks(read: LiveSurfaceRead): LiveSurfaceFinding[] 
     const key = target ?? linkpath;
     const counts = target === null ? unresolved : resolved;
     counts[key] = (counts[key] ?? 0) + 1;
-    itemsByKey.set(key, [...itemsByKey.get(key) ?? [], item]);
+    itemsByKey.set(key, [...(itemsByKey.get(key) ?? []), item]);
   }
   const findings: LiveSurfaceFinding[] = [];
   const sides = [['resolved', resolved, read.resolvedLinks], ['unresolved', unresolved, read.unresolvedLinks]] as const;
@@ -617,7 +617,7 @@ function linkItemOf(source: LinkItemSource): LinkItem {
 }
 
 function linkItems(cache: CachedMetadata): LinkItem[] {
-  return [...cache.links ?? [], ...cache.embeds ?? [], ...cache.frontmatterLinks ?? []].map((item) => linkItemOf(item as LinkItemSource));
+  return [...(cache.links ?? []), ...(cache.embeds ?? []), ...(cache.frontmatterLinks ?? [])].map((item) => linkItemOf(item as LinkItemSource));
 }
 
 // The new text of a link to a target: the name it wrote, with or without its extension, swapped for the new name.
@@ -638,7 +638,7 @@ function resolveLinkpath(link: string): null | string {
   const linkpath = link.replace(SUBPATH_PATTERN, '').toLowerCase();
   for (const target of LIVE_SURFACE_TARGETS) {
     const name = target.path.slice(LIVE_SURFACE_FOLDER.length + 1);
-    const names = [name, target.path, ...name.endsWith('.md') ? [name.slice(0, -'.md'.length), target.path.slice(0, -'.md'.length)] : []];
+    const names = [name, target.path, ...(name.endsWith('.md') ? [name.slice(0, -'.md'.length), target.path.slice(0, -'.md'.length)] : [])];
     if (names.includes(linkpath)) {
       return target.path;
     }

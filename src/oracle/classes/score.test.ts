@@ -20,9 +20,9 @@ describe('lineStartsOf', () => {
 describe('classSetsOf', () => {
   it('should read line classes from a line node and token classes from its children', () => {
     const sets = classSetsOf('# H', [[0, 3, 1, 'HyperMD-header_HyperMD-header-1'], [0, 2, 2, 'formatting_header'], [2, 3, 2, 'header']]);
-    expect([...sets.line[0] ?? []]).toEqual(['HyperMD-header', 'HyperMD-header-1']);
-    expect([...sets.tok[0] ?? []]).toEqual(['formatting', 'header']);
-    expect([...sets.tok[2] ?? []]).toEqual(['header']);
+    expect([...(sets.line[0] ?? [])]).toEqual(['HyperMD-header', 'HyperMD-header-1']);
+    expect([...(sets.tok[0] ?? [])]).toEqual(['formatting', 'header']);
+    expect([...(sets.tok[2] ?? [])]).toEqual(['header']);
   });
 });
 

@@ -365,7 +365,7 @@ export const LINK_PARITY_NAMES: readonly string[] = [
   'x&#35;y',
   'x%23y',
   'é',
-  'x y'
+  'x\u{A0}y'
 ];
 
 /**
@@ -446,7 +446,7 @@ export const HEADING_COLLISIONS: readonly HeadingCollision[] = [
   ...ASCII_PUNCTUATION.map((character) => ({ first: 'a b', second: `a${character}b` })),
   { first: 'ab', second: 'AB' },
   { first: 'a b', second: 'a  b' },
-  { first: 'a b', second: 'a b' },
+  { first: 'a b', second: 'a\u{A0}b' },
   { first: 'ab', second: 'ab ' },
   { first: 'a b', second: 'a b' }
 ];
@@ -715,7 +715,7 @@ export function judgeLinkParity(file: LinkParityFile): LinkParitySubject[] {
   const subjects = new Map<string, LinkParityCase[]>();
   for (const linkCase of cases) {
     const key = `${linkCase.kind}\u{0}${linkCase.subject}`;
-    subjects.set(key, [...subjects.get(key) ?? [], linkCase]);
+    subjects.set(key, [...(subjects.get(key) ?? []), linkCase]);
   }
   return Array.from(subjects.values(), (group) => {
     const [first] = group;

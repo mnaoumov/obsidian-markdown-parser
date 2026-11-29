@@ -9,7 +9,6 @@
     "docs/public/og",
     "docs/src/content/docs/api",
     "docs/src/content/docs/guides",
-    "docs/src/generated-public-api.ts",
     "docs/src/generated-sidebar.json",
     ".husky",
     "coverage",

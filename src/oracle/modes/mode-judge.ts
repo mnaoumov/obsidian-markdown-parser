@@ -404,11 +404,8 @@ export function readingViewFacts(text: string): ModeFacts {
 export function reduceDifference(text: string, key: string): string {
   const causes = causesOf(text, key);
   const [cause] = causes;
-  if (cause === undefined) {
-    return text;
-  }
   // The differing line's facts on both sides stay, so a reduction cannot drift to another mechanism with the same key.
-  return minimizeNote(text, (candidate) => causesOf(candidate, key).includes(cause));
+  return cause === undefined ? text : minimizeNote(text, (candidate) => causesOf(candidate, key).includes(cause));
 }
 
 /**
@@ -536,5 +533,5 @@ function commentOffsets(sets: ClassSets): Set<number> {
 }
 
 function lineFactsOf(facts: ModeFacts, line: number): string {
-  return [...facts.lines[line] ?? []].toSorted(compareCodeUnits).join(',');
+  return [...(facts.lines[line] ?? [])].toSorted(compareCodeUnits).join(',');
 }

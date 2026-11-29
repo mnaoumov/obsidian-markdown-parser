@@ -289,7 +289,7 @@ export function createMicromarkQuirks(quirks: ObsidianQuirkFlags, flags: Pick<Ob
     extension.text = text;
   }
   if (disabled.length > 0) {
-    extension.disable = { null: [...extension.disable?.null ?? [], ...disabled] };
+    extension.disable = { null: [...(extension.disable?.null ?? []), ...disabled] };
   }
   return extension;
 }
@@ -425,7 +425,7 @@ function addTextConstructs(quirks: ObsidianQuirkFlags, text: Record<number, Cons
     return;
   }
 
-  text[codes.lessThan] = [...text[codes.lessThan] ?? [], { ...htmlText, name: 'obsidianHtmlText', tokenize: withContext(tokenizeObsidianHtmlText) }];
+  text[codes.lessThan] = [...(text[codes.lessThan] ?? []), { ...htmlText, name: 'obsidianHtmlText', tokenize: withContext(tokenizeObsidianHtmlText) }];
   disabled.push('htmlText');
 }
 
@@ -485,13 +485,13 @@ function definitionOps(text: string, definition: ObsidianDefinition): TokenOp[] 
 // A string of a definition, read by micromark's string tokenizer a line at a time, with the line endings between.
 function definitionString(text: string): TokenOp[] {
   return text.split('\n').flatMap((line, index) => [
-    ...index > 0 ? leafOps('lineEnding', 1) : [],
-    ...line.length > 0 ? stringChunk(line.length) : []
+    ...(index > 0 ? leafOps('lineEnding', 1) : []),
+    ...(line.length > 0 ? stringChunk(line.length) : [])
   ]);
 }
 
 function definitionWhitespace(text: string): TokenOp[] {
-  return text.split('\n').flatMap((part, index) => [...index > 0 ? leafOps('lineEnding', 1) : [], ...leafOps('lineSuffix', part.length)]);
+  return text.split('\n').flatMap((part, index) => [...(index > 0 ? leafOps('lineEnding', 1) : []), ...leafOps('lineSuffix', part.length)]);
 }
 
 // A part of a definition between two one-character markers, holding a string.

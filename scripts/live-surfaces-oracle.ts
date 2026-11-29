@@ -502,7 +502,7 @@ try {
   const roundTripTexts = roundTripBatches.flat();
   const processReads: ProcessRead[] = [];
   for (const batch of batches(notes)) {
-    processReads.push(...await processNotes(batch));
+    processReads.push(...(await processNotes(batch)));
   }
   console.log('live-surfaces-oracle: Backlinks, renames and front matter read');
 

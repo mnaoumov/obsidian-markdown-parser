@@ -39,8 +39,6 @@ const State = {
   Text: 'text'
 } as const;
 
-type State = typeof State[keyof typeof State];
-
 function main(): void {
   const { positionals } = parseArgs({ allowPositionals: true });
   const [input, output] = positionals;
@@ -53,6 +51,7 @@ function main(): void {
 }
 
 function readExamples(spec: string): SpecExample[] {
+  type State = typeof State[keyof typeof State];
   const examples: SpecExample[] = [];
   let state: State = State.Text;
   let section = '';
@@ -88,7 +87,7 @@ function readExamples(spec: string): SpecExample[] {
           start_line: startLine,
           end_line: lineNumber,
           section,
-          ...(extensions.length > 0) && { extensions }
+          ...((extensions.length > 0) && { extensions })
         });
         /* eslint-enable perfectionist/sort-objects, camelcase -- Only the entry above keeps the published names and order. */
       }

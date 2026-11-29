@@ -432,7 +432,7 @@ function commentInline(parser: RemarkParser, eat: Eat, value: string, isSilent: 
 
 // A `[^label]:` line is a footnote definition, never a link reference definition.
 function definitionUnlessFootnote(parser: RemarkParser, eat: Eat, value: string, isSilent: boolean): TokenizerResult {
-  const index = skipWhitespace(value, 0);
+  const index = skipWhitespace(value);
   if (value.charCodeAt(index) !== LEFT_BRACKET || value.charCodeAt(index + 1) === CARET) {
     return;
   }
@@ -468,7 +468,7 @@ function firstBlockIdOutsideLists(item: RemarkNode): null | string {
 function footnoteDefinition(parser: RemarkParser, eat: Eat, value: string, isSilent: boolean): TokenizerResult {
   // One past the end, where `charCodeAt` gives `NaN` and the last line is closed.
   const limit = value.length + 1;
-  let index = skipWhitespace(value, 0);
+  let index = skipWhitespace(value);
 
   if (value.charCodeAt(index) !== LEFT_BRACKET || value.charCodeAt(index + 1) !== CARET) {
     return;
@@ -1053,8 +1053,8 @@ function skip(value: string, from: number, code: number): number {
   return index;
 }
 
-function skipWhitespace(value: string, from: number): number {
-  let index = from;
+function skipWhitespace(value: string): number {
+  let index = 0;
   while (isSpaceOrTab(value.charCodeAt(index))) {
     index++;
   }
