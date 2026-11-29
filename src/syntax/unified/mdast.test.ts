@@ -124,6 +124,12 @@ function partsOf(node: Nodes, markdown: string): OutlineEntry[] {
     }
   }
 }
+// The first paragraph's children, each as its type and the text it covers.
+function shapeOf(markdown: string): [string, string][] {
+  const [paragraph] = parseMdast(markdown).children;
+  return paragraph?.type === 'paragraph' ? paragraph.children.map((node) => [node.type, markdown.slice(node.position?.start.offset, node.position?.end.offset)]) : [];
+}
+
 function sliceOf(markdown: string, nodes: readonly Nodes[]): string {
   const from = nodes[0]?.position?.start.offset ?? 0;
   const to = nodes.at(-1)?.position?.end.offset ?? from;
@@ -196,6 +202,16 @@ describe('mdastObsidianSyntax', () => {
       'highlight'
     ]);
     expect(definition).toMatchObject({ identifier: 'note', label: 'Note', type: 'footnoteDefinition' });
+  });
+
+  it('should not pair a highlight across the end of an emphasis or a link, as the metadata worker reads it', () => {
+    expect(shapeOf('**a==b**c==')).toEqual([['strong', '**a==b**'], ['text', 'c==']]);
+    expect(shapeOf('*a==b*c==')).toEqual([['emphasis', '*a==b*'], ['text', 'c==']]);
+    expect(shapeOf('***a==b***c==')).toEqual([['emphasis', '***a==b***'], ['text', 'c==']]);
+    expect(shapeOf('**a==b**c==d==')).toEqual([['strong', '**a==b**'], ['text', 'c'], ['highlight', '==d==']]);
+    expect(shapeOf('[==a](b)c==')).toEqual([['link', '[==a](b)'], ['text', 'c==']]);
+    expect(shapeOf('**a==b==c**')).toEqual([['strong', '**a==b==c**']]);
+    expect(shapeOf('==a**b==c**')).toEqual([['highlight', '==a**b=='], ['text', 'c**']]);
   });
 
   it('should give front matter as a yaml node', () => {

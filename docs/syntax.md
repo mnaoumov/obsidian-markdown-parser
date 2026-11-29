@@ -116,13 +116,13 @@ A block's value leaves out the line ending after its opening delimiter and the o
 
 ### Measured against the Lezer extensions
 
-`scripts/oracles/adapter-diff.ts` compares the Obsidian nodes of the two adapters on the 29,596 documents of seven oracle corpora (seeds 12345, 777, 4242, 2026, 9001, 2718 and 31337), construct by construct, with each node's parts. 28,551 documents give the same nodes. `src/syntax/unified/micromark.test.ts` pins the count for the first corpus (4,068 of 4,228).
+`scripts/oracles/adapter-diff.ts` compares the Obsidian nodes of the two adapters on the 29,596 documents of seven oracle corpora (seeds 12345, 777, 4242, 2026, 9001, 2718 and 31337), construct by construct, with each node's parts. 28,609 documents give the same nodes (re-run on 2026-11-29). `src/syntax/unified/micromark.test.ts` pins the count for the first corpus (4,076 of 4,228).
 
 | Construct | Documents using it | Agreeing | Disagreeing, by group |
 | --- | ---: | ---: | --- |
 | internal link | 1,943 | 1,939 | table 4 |
 | tag | 1,281 | 1,278 | html 2, table 1 |
-| highlight | 2,799 | 2,684 | mark 115 |
+| highlight | 2,785 | 2,728 | mark 57 |
 | comment | 2,700 | 2,233 | final line break 458, quote 7, gap 1, table 1 |
 | math | 2,474 | 2,077 | final line break 362, table 21, quote 10, gap 2, rich 2 |
 | footnote reference | 1,071 | 1,071 | |
@@ -142,7 +142,7 @@ None of the differences is a rule of the Obsidian syntax. Each is a place where 
 - **Empty front matter content.** For front matter whose content is one empty line, the Lezer tree has an empty `FrontMatterContent` node. A micromark token cannot be empty, so the adapter gives none.
 - **A task in a later paragraph.** The Lezer tree reads a task marker at the start of any paragraph in a list item. The micromark adapter reads one only in the item's first paragraph, where micromark marks the content as such.
 - **HTML.** micromark reads a `<br/>` line at the start of a document as an HTML block that runs to the next blank line, so a tag on the line after it is text, and the Lezer tree does not.
-- **Highlights across emphasis.** In `*==🟡e*==`, micromark pairs the `==` inside the emphasis with the one after it, so the highlight crosses the emphasis's closing `*`. The Lezer tree closes the emphasis first and leaves both `==` as text. These are the `mark` entries.
+- **Highlights across emphasis.** A highlight never crosses the end of an emphasis, a strong or a link: in `**a==b**c==` both adapters read a strong holding `a==b` and the text `c==`, as the metadata worker does. But micromark resolves each kind of delimiter in the order the document first uses it. So in `*==🟡e*==` after an earlier highlight, it pairs the `==` inside the emphasis with the one after it first, and the `*` become text. The Lezer tree pairs whichever delimiter closes first and closes the emphasis, leaving both `==` as text. These are the `mark` entries.
 
 ## The markdown-it plugin
 
@@ -168,7 +168,7 @@ The plugin renders the syntax as plain HTML, not measured against Obsidian's rea
 
 ### Measured against the Lezer extensions
 
-`scripts/oracles/adapter-diff.ts --adapter markdown-it` compares the plugin with the Lezer extensions on the same 29,596 documents. 28,681 documents give the same nodes, more than the micromark adapter's 28,551. `src/syntax/markdown-it/markdown-it.test.ts` pins the count for the first corpus (4,085 of 4,228).
+`scripts/oracles/adapter-diff.ts --adapter markdown-it` compares the plugin with the Lezer extensions on the same 29,596 documents. 28,681 documents give the same nodes, more than the micromark adapter's 28,609. `src/syntax/markdown-it/markdown-it.test.ts` pins the count for the first corpus (4,085 of 4,228).
 
 | Construct | Documents using it | Agreeing | Disagreeing, by group |
 | --- | ---: | ---: | --- |
