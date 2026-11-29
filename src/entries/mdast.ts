@@ -6,6 +6,9 @@
  *
  * - {@link parseMdast} gives the mdast tree with the Obsidian syntax, and {@link micromarkObsidianMarkdown} and
  *   {@link mdastObsidianMarkdown} are that syntax as micromark and `mdast-util-from-markdown` extensions.
+ * - {@link stringifyMdast} writes such a tree back as markdown, and {@link mdastObsidianMarkdownToMarkdown} and
+ *   {@link remarkObsidianStringify} are that writer as `mdast-util-to-markdown` extensions and a `remark-stringify`
+ *   plugin.
  * - {@link createMicromarkObsidianMarkdown} takes a preset with any of its flags overridden, and
  *   {@link micromarkQuirksHtml} renders micromark's events with Obsidian's quirks.
  */
@@ -48,3 +51,15 @@ export {
   micromarkObsidianSyntax,
   ObsidianToken
 } from '../syntax/unified/micromark.ts';
+
+export type {
+  RemarkStringifyProcessor,
+  StringifyMdastOptions
+} from '../syntax/unified/to-markdown.ts';
+
+export {
+  mdastObsidianMarkdownToMarkdown,
+  mdastObsidianSyntaxToMarkdown,
+  remarkObsidianStringify,
+  stringifyMdast
+} from '../syntax/unified/to-markdown.ts';

@@ -47,6 +47,7 @@ const GUIDE_ORDER = [
   'spec-suites',
   'remark',
   'metadata',
+  'stringify',
   'cm6-host',
   'demo-plugin',
   'phase-0',
