@@ -268,7 +268,7 @@ function renderer(adapter: Adapter, options: ObsidianSyntaxOptions, hasTagFilter
     },
     'micromark': () => {
       const extensions = createMicromarkObsidianMarkdown(options);
-      const htmlExtensions = [gfmTableHtml(), gfmStrikethroughHtml(), gfmAutolinkLiteralHtml(), micromarkQuirksHtml, ...hasTagFilter ? [gfmTagfilterHtml()] : []];
+      const htmlExtensions = [gfmTableHtml(), gfmStrikethroughHtml(), gfmAutolinkLiteralHtml(), micromarkQuirksHtml, ...(hasTagFilter ? [gfmTagfilterHtml()] : [])];
       return (markdown) => micromark(markdown, { allowDangerousHtml: true, allowDangerousProtocol: true, extensions, htmlExtensions });
     }
   };

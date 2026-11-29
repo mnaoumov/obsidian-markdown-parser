@@ -95,7 +95,6 @@ function getCustomPluginConfigs(): Linter.Config[] {
 function getEslintCommentsConfigs(): Linter.Config[] {
   return defineConfig([
     {
-      // eslint-disable-next-line import-x/no-named-as-default-member -- The default export name `recommended` is too confusing.
       extends: [commentsConfigs.recommended],
       files: allFiles,
       rules: {
@@ -705,6 +704,8 @@ function getUnicornConfigs(): Linter.Config[] {
          *   the two rules in direct contradiction.
          * - docs is the oracle scripts' name for a corpus of markdown documents, which documents would only lengthen.
          * - `env` and `lib` name foreign surfaces: environment variables, and TypeScript's `skipLibCheck`.
+         * - `repo` and `repoHomepage` are the property names of `DocsSiteConfig` from `@mnaoumov/typescript-dev-toolkit`,
+         *   whose shared config keeps `repo` as git and GitHub vocabulary.
          *
          * NOTE: this rule's autofix is NOT reference-aware for declarations that participate in a contract —
          * enum members, interface members and TypeScript parameter properties are renamed while their references
@@ -718,10 +719,17 @@ function getUnicornConfigs(): Linter.Config[] {
               docs: false,
               env: false,
               lib: false,
-              params: false
+              params: false,
+              repo: false
             }
           }
         ],
+        /*
+         * The house style writes every block comment with a ` * ` prefix on each line, the `@file` header of
+         * every module included, as `@mnaoumov/typescript-dev-toolkit`'s shared config does. unicorn 79 put this
+         * rule in `recommended`; adopting it would rewrite every comment here to settle a matter of taste.
+         */
+        'unicorn/no-asterisk-prefix-in-documentation-comments': 'off',
         /*
          * `null` is the absent-value convention this repo is typed on: `getRootFolder` from
          * `@mnaoumov/typescript-dev-toolkit` declares `null | string` and is read through `=== null`, and

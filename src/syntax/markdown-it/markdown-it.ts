@@ -116,9 +116,7 @@ interface HighlightDelimiter {
   readonly canOpen: boolean;
 }
 
-// The parts of markdown-it's types its package root does not export.
-type InlineRule = ReturnType<MarkdownIt['inline']['ruler']['getRules']>[number];
-
+// A part of markdown-it's types its package root does not export.
 type Nesting = Token['nesting'];
 
 type RuleBlock = ReturnType<MarkdownIt['block']['ruler']['getRules']>[number];
@@ -243,6 +241,8 @@ export function getObsidianTokenRange(token: Token): null | TextRange {
  *   which the plugin leaves as they are.
  */
 export function markdownItObsidianSyntax(md: MarkdownIt, options: MarkdownItObsidianSyntaxOptions = {}): void {
+  // A part of markdown-it's types its package root does not export.
+  type InlineRule = ReturnType<MarkdownIt['inline']['ruler']['getRules']>[number];
   const flags: ObsidianSyntaxFlags = resolveObsidianSyntax(options);
   const quirks = resolveObsidianQuirks(options);
   if (quirks.linkDefinition === 'obsidian') {
@@ -423,7 +423,7 @@ function calloutHead(state: StateBlock, line: CalloutLine, startLine: number): T
   const head: Token[] = [
     blockToken(state, ObsidianNode.CalloutMark + OPEN_SUFFIX, 1, range(markerFrom, markerFrom + marker.mark.to)),
     blockToken(state, ObsidianNode.CalloutType, 0, shift(marker.type, markerFrom), { content: markerText.slice(marker.type.from, marker.type.to) }),
-    ...marker.fold ? [blockToken(state, ObsidianNode.CalloutFold, 0, shift(marker.fold, markerFrom), { markup: markerText.slice(marker.fold.from, marker.fold.to) })] : [],
+    ...(marker.fold ? [blockToken(state, ObsidianNode.CalloutFold, 0, shift(marker.fold, markerFrom), { markup: markerText.slice(marker.fold.from, marker.fold.to) })] : []),
     blockToken(state, ObsidianNode.CalloutMark + CLOSE_SUFFIX, -1, null)
   ];
   if (line.title) {

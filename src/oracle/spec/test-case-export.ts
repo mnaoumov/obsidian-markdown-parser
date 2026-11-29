@@ -632,7 +632,7 @@ function buildMetadataFailingSuite(worker: WorkerMetadataOracleFile, forum: Foru
       return [];
     }
     return [{
-      ...(expectedMetadata !== undefined) && { expectedMetadata },
+      ...((expectedMetadata !== undefined) && { expectedMetadata }),
       forumUrl: sample.forumUrl,
       id: sample.id,
       issue: sample.issue,
@@ -723,13 +723,13 @@ function buildSpecCases(spec: SpecOracleFile): SpecCase[] {
     const departures = departuresOf.get(exampleKey(read));
     return {
       commonMarkSpecHtml: read.specHtml,
-      ...(departures !== undefined) && { departures },
+      ...((departures !== undefined) && { departures }),
       example: read.example,
       id: `${read.suite}-${String(read.example)}`,
       markdown: read.markdown,
       metadata: read.metadata,
       obsidianReadingViewHtml,
-      ...(softBreaksAsHard !== obsidianReadingViewHtml) && { obsidianReadingViewHtmlSoftBreaksAsHard: softBreaksAsHard },
+      ...((softBreaksAsHard !== obsidianReadingViewHtml) && { obsidianReadingViewHtmlSoftBreaksAsHard: softBreaksAsHard }),
       obsidianVersion,
       section: read.section,
       suite: read.suite

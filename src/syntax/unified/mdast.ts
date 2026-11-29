@@ -572,7 +572,7 @@ function splitTitleParagraph(callout: Callout): void {
     callout.children.shift();
     return;
   }
-  first.position.start = { ...firstChild.position?.start ?? first.position.start };
+  first.position.start = { ...(firstChild.position?.start ?? first.position.start) };
 }
 
 // Marks every list item that a blank line inside, followed by more of it, makes loose by Obsidian's rule.

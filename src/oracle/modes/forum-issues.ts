@@ -360,7 +360,7 @@ export const EDITOR_VS_READING_VIEW_SAMPLES: readonly EditorVsReadingViewSample[
  */
 export const METADATA_ISSUE_SAMPLES: readonly MetadataIssueSample[] = [
   {
-    expectedOf: (_actual, standIn) => withFrontmatterValue(standIn, 'k', '[text]()'),
+    expectedOf: (_actual, standIn) => withFrontmatterValueOfK(standIn, '[text]()'),
     forumUrl: `${FORUM}119745`,
     id: 'issue-1-1',
     issue: 'issue-1',
@@ -369,7 +369,7 @@ export const METADATA_ISSUE_SAMPLES: readonly MetadataIssueSample[] = [
     standIn: '---\nk: "[text]xx"\n---\n# Heading\n\n[[Target]] #tag\n'
   },
   {
-    expectedOf: (_actual, standIn) => withFrontmatterValue(standIn, 'k', '[text]( )'),
+    expectedOf: (_actual, standIn) => withFrontmatterValueOfK(standIn, '[text]( )'),
     forumUrl: `${FORUM}119745`,
     id: 'issue-1-2',
     issue: 'issue-1',
@@ -378,7 +378,7 @@ export const METADATA_ISSUE_SAMPLES: readonly MetadataIssueSample[] = [
     standIn: '---\nk: "[text]xxx"\n---\n# Heading\n\n[[Target]] #tag\n'
   },
   {
-    expectedOf: (_actual, standIn) => withFrontmatterKey(standIn, [], 'hasOwnPropertx', 'hasOwnProperty'),
+    expectedOf: (_actual, standIn) => withHasOwnPropertyKey(standIn, []),
     forumUrl: `${FORUM}119750`,
     id: 'issue-2-1',
     issue: 'issue-2',
@@ -387,7 +387,7 @@ export const METADATA_ISSUE_SAMPLES: readonly MetadataIssueSample[] = [
     standIn: '---\nhasOwnPropertx: 1\n---\n# Heading\n\n[[Target]] #tag\n'
   },
   {
-    expectedOf: (_actual, standIn) => withFrontmatterKey(standIn, ['obj'], 'hasOwnPropertx', 'hasOwnProperty'),
+    expectedOf: (_actual, standIn) => withHasOwnPropertyKey(standIn, ['obj']),
     forumUrl: `${FORUM}119750`,
     id: 'issue-2-2',
     issue: 'issue-2',
@@ -440,7 +440,7 @@ export const METADATA_ISSUE_SAMPLES: readonly MetadataIssueSample[] = [
     note: 'The worker reads front matter closed by `----` and an empty list item after it, while the editor styles the next line as front matter, `getFrontMatterInfo` returns `exists: false` and `processFrontMatter` adds a second front matter block; which side is right is the team\'s call, so no metadata is expected.'
   },
   {
-    expectedOf: (actual) => withFirstLinkShifted(actual, COMMENT_MARK_LENGTH, '[[target]]'),
+    expectedOf: (actual) => withFirstLinkShifted(actual, COMMENT_MARK_LENGTH),
     forumUrl: `${FORUM}119821`,
     id: 'issue-topic-119821-1',
     issue: 'issue-topic-119821',
@@ -448,7 +448,7 @@ export const METADATA_ISSUE_SAMPLES: readonly MetadataIssueSample[] = [
     note: 'A link on the opening line of a `%%` block comment is placed 2 characters early, as if the `%%` were not there, so its `original` is `e [[target` and renaming `target` corrupts the line. The expected metadata moves the link 2 characters on.'
   },
   {
-    expectedOf: (actual) => withFirstLinkShifted(actual, COMMENT_MARK_LENGTH, '[[target]]'),
+    expectedOf: (actual) => withFirstLinkShifted(actual, COMMENT_MARK_LENGTH),
     forumUrl: `${FORUM}119821`,
     id: 'issue-topic-119821-2',
     issue: 'issue-topic-119821',
@@ -456,7 +456,7 @@ export const METADATA_ISSUE_SAMPLES: readonly MetadataIssueSample[] = [
     note: 'A link on the opening line of a `%%` block comment in a list item is placed 2 characters early, so its `original` is `e [[target` and renaming `target` corrupts the line. The expected metadata moves the link 2 characters on.'
   },
   {
-    expectedOf: (actual) => withFirstLinkShifted(actual, -1, '[[target]]'),
+    expectedOf: (actual) => withFirstLinkShifted(actual, -1),
     forumUrl: `${FORUM}119821`,
     id: 'issue-topic-119821-3',
     issue: 'issue-topic-119821',
@@ -509,14 +509,14 @@ export const OWNER_REPORT_SAMPLES: readonly OwnerReportSample[] = [
 export function forumIssueDocuments(): string[] {
   const all = [
     ...EDITOR_VS_READING_VIEW_SAMPLES.map((sample) => sample.markdown),
-    ...METADATA_ISSUE_SAMPLES.flatMap((sample) => sample.standIn === undefined ? [sample.markdown] : [sample.markdown, sample.standIn]),
+    ...METADATA_ISSUE_SAMPLES.flatMap((sample) => sample.standIn === undefined ? sample.markdown : [sample.markdown, sample.standIn]),
     ...OWNER_REPORT_SAMPLES.map((sample) => sample.markdown)
   ];
   return [...new Set(all)];
 }
 
-// Moves the first link `by` characters along its line and gives it the source text it then covers.
-function withFirstLinkShifted(metadata: unknown, by: number, original: string): unknown {
+// Moves the first link `by` characters along its line and gives it the source text it then covers, `[[target]]`.
+function withFirstLinkShifted(metadata: unknown, by: number): unknown {
   const { links = [] } = metadata as WithLinks;
   const [first, ...rest] = links;
   if (first === undefined) {
@@ -526,24 +526,26 @@ function withFirstLinkShifted(metadata: unknown, by: number, original: string): 
     return { ...point, col: point.col + by, offset: point.offset + by };
   }
   return {
-    ...metadata as object,
-    links: [{ ...first, original, position: { end: shift(first.position.end), start: shift(first.position.start) } }, ...rest]
+    ...(metadata as object),
+    links: [{ ...first, original: '[[target]]', position: { end: shift(first.position.end), start: shift(first.position.start) } }, ...rest]
   };
 }
 
-function withFrontmatterKey(metadata: unknown, path: readonly string[], from: string, to: string): unknown {
+// Sets the frontmatter key `k` to `value`.
+function withFrontmatterValueOfK(metadata: unknown, value: string): unknown {
+  const { frontmatter } = metadata as WithFrontmatter;
+  return { ...(metadata as object), frontmatter: { ...frontmatter, k: value } };
+}
+
+// Renames the stand-in key `hasOwnPropertx` back to `hasOwnProperty` in the frontmatter object at `path`.
+function withHasOwnPropertyKey(metadata: unknown, path: readonly string[]): unknown {
   function rename(value: unknown, rest: readonly string[]): unknown {
     const record = value as Record<string, unknown>;
     const [head, ...tail] = rest;
-    return head === undefined ? Object.fromEntries(Object.entries(record).map(([key, entry]) => [key === from ? to : key, entry])) : { ...record, [head]: rename(record[head], tail) };
+    return head === undefined ? Object.fromEntries(Object.entries(record).map(([key, entry]) => [key === 'hasOwnPropertx' ? 'hasOwnProperty' : key, entry])) : { ...record, [head]: rename(record[head], tail) };
   }
   const { frontmatter } = metadata as WithFrontmatter;
-  return { ...metadata as object, frontmatter: rename(frontmatter, path) };
-}
-
-function withFrontmatterValue(metadata: unknown, key: string, value: string): unknown {
-  const { frontmatter } = metadata as WithFrontmatter;
-  return { ...metadata as object, frontmatter: { ...frontmatter, [key]: value } };
+  return { ...(metadata as object), frontmatter: rename(frontmatter, path) };
 }
 
 // Drops the zero-length sections, and gives the block id `blockId`, when there is one, to the footnote definition.
@@ -551,14 +553,14 @@ function withoutEmptySections(metadata: unknown, blockId: null | string): unknow
   const { blocks, sections = [] } = metadata as WithSections;
   const kept = sections.filter((section) => section.position.start.offset < section.position.end.offset);
   if (blockId === null) {
-    return { ...metadata as object, sections: kept };
+    return { ...(metadata as object), sections: kept };
   }
   const definition = kept.find((section) => section.type === 'footnoteDefinition');
   if (definition === undefined) {
     throw new Error('No footnote definition to give the block id to');
   }
   return {
-    ...metadata as object,
+    ...(metadata as object),
     blocks: { ...blocks, [blockId]: { id: blockId, position: definition.position } },
     sections: kept.map((section) => section === definition ? { ...section, id: blockId } : section)
   };

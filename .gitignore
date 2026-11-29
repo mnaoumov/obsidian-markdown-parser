@@ -36,4 +36,3 @@ coverage
 /docs/src/content/docs/guides
 /docs/src/generated-sidebar.json
 /docs/public/og
-/docs/src/generated-public-api.ts

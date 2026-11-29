@@ -315,9 +315,9 @@ try {
         const file = app.vault.getAbstractFileByPath('oracle.md');
         const leaf = app.workspace.getMostRecentLeaf() ?? app.workspace.getLeaf(true);
         await leaf.setViewState({ state: { file: (file as AbstractFile).path, mode: 'source', source: true }, type: 'markdown' });
-        async function sleep(ms: number): Promise<void> {
+        async function settle(): Promise<void> {
           await new Promise((resolve) => {
-            globalThis.setTimeout(resolve, ms);
+            globalThis.setTimeout(resolve, SETTLE_MS);
           });
         }
         function readOnce(): RawNode[] {
@@ -347,7 +347,7 @@ try {
           let last = JSON.stringify(readOnce());
           // Re-read until the tree stops changing: a lazily loaded sub-mode re-highlights after the first read.
           for (let reads = 1; reads < MAX_READS; reads++) {
-            await sleep(SETTLE_MS);
+            await settle();
             const next = JSON.stringify(readOnce());
             if (next === last) {
               break;
@@ -431,7 +431,7 @@ try {
           const component = new obsidianModule.Component();
           component.load();
           await obsidianModule.MarkdownRenderer.render(app, text, element, 'oracle.md', component);
-          await sleep(SETTLE_MS);
+          await settle();
           const html = normalize(element);
           component.unload();
           return html;

@@ -318,7 +318,7 @@ function imageAltOf(image: RemarkImage): string {
 
 // An image's destination as an embed's link, when it is no URL; `decodeURI` refusing it leaves it as it is.
 function imageLinkOf(image: RemarkImage): null | string {
-  return !image.url || !isLinkPath(image.url) ? null : decodeLinkPath(image.url) ?? normalizeLinkPath(image.url);
+  return image.url && isLinkPath(image.url) ? decodeLinkPath(image.url) ?? normalizeLinkPath(image.url) : null;
 }
 
 // Whether `obsidianVersion` is `release` or later; an unknown version is earlier than every release.

@@ -56,11 +56,8 @@ for (const file of oracleFiles) {
     const comparison = compareSyntax(document.text, classSetsOf(document.text, document.nodes));
     for (const [name, { editorCount, extra, missed, treeCount }] of comparison) {
       const score = scores.get(name);
-      if (!score) {
-        continue;
-      }
       // A document counts for a construct when either side marks it.
-      if (editorCount + treeCount === 0) {
+      if (!score || editorCount + treeCount === 0) {
         continue;
       }
       score.using++;

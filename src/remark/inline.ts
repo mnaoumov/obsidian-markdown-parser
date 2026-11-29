@@ -1443,8 +1443,8 @@ function text(parser: RemarkParser, eat: Eat, value: string, silent: boolean): T
 
   const now = eat.now();
 
-  parser.decode(subvalue, now, (content, source) => {
-    eat.add(source ?? content, { type: 'text', value: content });
+  parser.decode(subvalue, now, (content, source = content) => {
+    eat.add(source, { type: 'text', value: content });
   });
 
   return;

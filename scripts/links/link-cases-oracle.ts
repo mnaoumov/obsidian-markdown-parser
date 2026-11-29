@@ -233,7 +233,7 @@ async function readNote(note: string): Promise<NoteRead> {
         throw new Error(`No ${path}`);
       }
       const cache = app.metadataCache.getFileCache(file);
-      const cached = [...cache?.links ?? [], ...cache?.embeds ?? []].toSorted((a, b) => a.position.start.offset - b.position.start.offset);
+      const cached = [...(cache?.links ?? []), ...(cache?.embeds ?? [])].toSorted((a, b) => a.position.start.offset - b.position.start.offset);
       return {
         links: cached.map(({ link, original }) => ({
           destination: app.metadataCache.getFirstLinkpathDest(link.replace(/#.*$/s, ''), path)?.path ?? null,
@@ -309,7 +309,7 @@ try {
   const generated = await act();
   const reads: Record<string, LinkCaseRead> = {};
   for (const { id, note } of LINK_CASES) {
-    reads[id] = { generated: generated[id] ?? [], ...await settleNote(note) };
+    reads[id] = { generated: generated[id] ?? [], ...(await settleNote(note)) };
   }
   console.log(`link-cases-oracle: ${String(LINK_CASES.length)} cases read`);
 

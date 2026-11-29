@@ -782,7 +782,7 @@ export function specialNameText(index: number): string {
  */
 export function spellingsOf(specialName: SpecialName): Spelling[] {
   const { name } = specialName;
-  const texts = new Set([name, name.normalize('NFC'), name.normalize('NFD'), ...specialName.typed ?? []]);
+  const texts = new Set([name, name.normalize('NFC'), name.normalize('NFD'), ...(specialName.typed ?? [])]);
   return Array.from(texts, (text) => ({ form: normalFormOf(text), text }));
 }
 

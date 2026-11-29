@@ -209,9 +209,6 @@ export type ResolveObsidianQuirksOptions = ObsidianSyntaxOptions;
  */
 export type ResolveObsidianSyntaxOptions = ObsidianSyntaxOptions;
 
-// The flags while a preset's overrides are applied to them.
-type MutableObsidianSyntaxFlags = { -readonly [Name in keyof ObsidianSyntaxFlags]: boolean };
-
 const COMMONMARK: ObsidianSyntaxFlags = {
   autolinkLiteral: false,
   blockId: false,
@@ -333,6 +330,8 @@ export function resolveObsidianQuirks(options: ResolveObsidianQuirksOptions = {}
  * @returns The flags.
  */
 export function resolveObsidianSyntax(options: ResolveObsidianSyntaxOptions = {}): ObsidianSyntaxFlags {
+  // The flags while a preset's overrides are applied to them.
+  type MutableObsidianSyntaxFlags = { -readonly [Name in keyof ObsidianSyntaxFlags]: boolean };
   const { preset = 'obsidian', ...overrides } = options;
   const flags: MutableObsidianSyntaxFlags = { ...OBSIDIAN_SYNTAX_PRESETS[preset] };
   for (const name of OBSIDIAN_SYNTAX_FLAGS) {

@@ -423,7 +423,7 @@ async function readCases(ids: readonly string[]): Promise<Record<string, LinkPar
         }
         const text = await app.vault.read(file);
         const cache = metadataCache.getFileCache(file);
-        const links = [...cache?.links ?? [], ...cache?.embeds ?? []];
+        const links = [...(cache?.links ?? []), ...(cache?.embeds ?? [])];
         const cached = links[0] ?? null;
         const rendered = await render(text, path);
         reads[id] = {

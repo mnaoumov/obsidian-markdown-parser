@@ -750,7 +750,7 @@ async function readFormRenames(index: number): Promise<FormRenameRead[]> {
   }
   const spellings = spellingsOf(specialName);
   const own = spellings.find(({ text }) => text === specialName.name);
-  const targets = [...spellings.filter(({ text }) => text !== specialName.name), ...own === undefined ? [] : [own]];
+  const targets = [...spellings.filter(({ text }) => text !== specialName.name), ...(own === undefined ? [] : [own])];
   const reads: FormRenameRead[] = [];
   let current = normalizedPathIn(SPECIAL_NAMES_FORMS_FOLDER, specialName.name);
   for (const target of targets) {
@@ -981,7 +981,7 @@ async function readSwitcher(typed: string): Promise<string[]> {
           if (modal === undefined) {
             throw new Error('No quick switcher probe');
           }
-          return (modal.chooser.values ?? []).flatMap((value) => (value?.file === undefined ? [] : [value.file.path])).slice(0, maxOffers);
+          return (modal.chooser.values ?? []).flatMap((value) => (value?.file === undefined ? [] : value.file.path)).slice(0, maxOffers);
         },
         input: { maxOffers: SWITCHER_MAX_OFFERS }
       }));
@@ -1194,7 +1194,7 @@ async function waitIndexed(files: ReadonlyMap<string, string>, paths: readonly s
 try {
   const meta = await setUp();
   // A name in a folder is renamed onto in a folder of the same name, which a rename does not create.
-  const ontoFolders = names.flatMap(({ name }) => (name.includes('/') ? [`${SPECIAL_NAMES_ONTO_FOLDER}/${name.slice(0, name.lastIndexOf('/'))}`] : []));
+  const ontoFolders = names.flatMap(({ name }) => (name.includes('/') ? `${SPECIAL_NAMES_ONTO_FOLDER}/${name.slice(0, name.lastIndexOf('/'))}` : []));
   const normalizationFolders = isNormalization ? [SPECIAL_NAMES_FORMS_FOLDER, SPECIAL_NAMES_TYPED_FOLDER] : [];
   await conn.mkdir([
     SPECIAL_NAMES_FOLDER,
@@ -1267,7 +1267,7 @@ try {
   const byName: Record<string, SpecialNameRead> = {};
   const reads = [];
   for (const [index, preparedName] of prepared.entries()) {
-    reads.push({ ...await readName(index, preparedName), search: await readSearch(specialNameText(index).trim()) });
+    reads.push({ ...(await readName(index, preparedName)), search: await readSearch(specialNameText(index).trim()) });
   }
   const graph = await readGraph(prepared);
   // Before the renames: once a note a hidden file shadows is renamed away, it cannot always come back.
@@ -1321,7 +1321,7 @@ try {
   const outDirectory = values['out-dir'] ?? join(here, '..', 'oracle');
   mkdirSync(outDirectory, { recursive: true });
   const outFile = join(outDirectory, fileNameOf(meta.appVersion ?? 'unknown'));
-  const oracleFile: SpecialNamesFile = { meta, ...normalization !== undefined && { normalization }, reads: byName, renameChecks, shadowWrites };
+  const oracleFile: SpecialNamesFile = { meta, ...(normalization !== undefined && { normalization }), reads: byName, renameChecks, shadowWrites };
   writeFileSync(outFile, `${JSON.stringify(oracleFile, null, JSON_INDENT)}\n`);
   console.log(`special-names-oracle: ${String(names.length)} names written to ${outFile}`);
 } finally {

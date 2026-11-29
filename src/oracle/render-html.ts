@@ -121,7 +121,7 @@ export function normalizeHtml(html: string): string {
     .replaceAll(CODE_BLOCK_RE, (pre) => openingWithout(pre, 'class'))
     .replaceAll(TAG_RE, (tag) => normalizeTag(tag))
     .replaceAll('&quot;', '"')
-    .replaceAll('&nbsp;', ' ')
+    .replaceAll('&nbsp;', '\u{A0}')
     .replaceAll(BETWEEN_TAGS_RE, '><')
     .trim();
 }

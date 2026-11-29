@@ -63,14 +63,14 @@ const require = createRequire(import.meta.url);
  * library, which the mode files below then require. The mode files are CommonJS/UMD and register themselves on that
  * object, so they load for their side effect, and the language modes are named by a computed path.
  */
-/* eslint-disable import-x/no-commonjs, import-x/no-dynamic-require, import-x/no-unassigned-import, unicorn/no-top-level-side-effects -- CodeMirror 5's CommonJS/UMD modes load through require, runmode.node.js first, each registering itself as a side effect. */
+/* eslint-disable import-x/no-commonjs, import-x/no-dynamic-require, import-x/no-unassigned-import -- CodeMirror 5's CommonJS/UMD modes load through require, runmode.node.js first, each registering itself as a side effect. */
 const codeMirror5 = require('codemirror/addon/runmode/runmode.node.js') as CodeMirror5;
 require('codemirror/mode/meta.js');
 
 for (const name of ['xml', 'javascript', 'css', 'htmlmixed', 'stex', 'yaml']) {
   require(`codemirror/mode/${name}/${name}.js`);
 }
-/* eslint-enable import-x/no-commonjs, import-x/no-dynamic-require, import-x/no-unassigned-import, unicorn/no-top-level-side-effects -- The load-order block ends here. */
+/* eslint-enable import-x/no-commonjs, import-x/no-dynamic-require, import-x/no-unassigned-import -- The load-order block ends here. */
 
 /**
  * The HTML mode (`htmlmixed`).
@@ -95,7 +95,7 @@ const NULL_MODE = codeMirror5.getMode(MODE_OPTIONS, 'text/plain');
  * language resolves to that mode runs the fork with the options its spec gives. This port stands in for the fork, and
  * the stock `markdown.js` is never loaded.
  */
-// eslint-disable-next-line unicorn/no-top-level-side-effects -- The mode registers itself on CodeMirror 5's object, as the fork does.
+
 codeMirror5.defineMode('markdown', (_options, spec) =>
   createMarkdownMode({
     getCodeMode: findCodeMode,
@@ -104,9 +104,9 @@ codeMirror5.defineMode('markdown', (_options, spec) =>
     strikethrough: spec.strikethrough === true,
     taskLists: spec.taskLists === true
   }));
-// eslint-disable-next-line unicorn/no-top-level-side-effects -- The fork registers these MIME types for itself.
+
 codeMirror5.defineMIME('text/markdown', 'markdown');
-// eslint-disable-next-line unicorn/no-top-level-side-effects -- The fork registers these MIME types for itself.
+
 codeMirror5.defineMIME('text/x-markdown', 'markdown');
 
 /**
