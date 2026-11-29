@@ -81,9 +81,15 @@ describe('renderRemarkHtml', () => {
 
   it('numbers footnotes by first reference, links each reference back, and leaves a reference to no definition as text', () => {
     expect(render('a[^1] b[^1] c^[note] d[^2]\n\n[^1]: one\n\n[^2]: two')).toBe(
-      '<p>a<sup class="footnote-ref" data-footnote-id="fnref-1"><a class="footnote-link" data-footref="1" href="#fn-1">[1]</a></sup> b<sup class="footnote-ref" data-footnote-id="fnref-1-1"><a class="footnote-link" data-footref="1" href="#fn-1">[1-1]</a></sup> c<sup class="footnote-ref" data-footnote-id="fnref-2"><a class="footnote-link" data-footref="[inline1" href="#fn-2">[2]</a></sup> d<sup class="footnote-ref" data-footnote-id="fnref-3"><a class="footnote-link" data-footref="2" href="#fn-3">[3]</a></sup></p>\n\n\n<section class="footnotes">\n<hr>\n<ol>\n<li data-footnote-id="fn-1"><p><p>one</p><a class="footnote-backref footnote-link" href="#fnref-1">↩︎</a><a class="footnote-backref footnote-link" href="#fnref-1-1">↩︎</a></p></li>\n<li data-footnote-id="fn-2"><p>note<a class="footnote-backref footnote-link" href="#fnref-2">↩︎</a></p></li>\n<li data-footnote-id="fn-3"><p><p>two</p><a class="footnote-backref footnote-link" href="#fnref-3">↩︎</a></p></li>\n</ol>\n</section>\n'
+      '<p>a<sup class="footnote-ref" data-footnote-id="fnref-1" id="fnref-1"><a class="footnote-link" data-footref="1" href="#fn-1">[1]</a></sup> b<sup class="footnote-ref" data-footnote-id="fnref-1-1" id="fnref-1-1"><a class="footnote-link" data-footref="1" href="#fn-1">[1-1]</a></sup> c<sup class="footnote-ref" data-footnote-id="fnref-2" id="fnref-2"><a class="footnote-link" data-footref="[inline1" href="#fn-2">[2]</a></sup> d<sup class="footnote-ref" data-footnote-id="fnref-3" id="fnref-3"><a class="footnote-link" data-footref="2" href="#fn-3">[3]</a></sup></p>\n\n\n<section class="footnotes">\n<hr>\n<ol>\n<li data-footnote-id="fn-1" id="fn-1"><p>one<a class="footnote-backref footnote-link" href="#fnref-1">↩︎</a><a class="footnote-backref footnote-link" href="#fnref-1-1">↩︎</a></p></li>\n<li data-footnote-id="fn-2" id="fn-2">note<a class="footnote-backref footnote-link" href="#fnref-2">↩︎</a></li>\n<li data-footnote-id="fn-3" id="fn-3"><p>two<a class="footnote-backref footnote-link" href="#fnref-3">↩︎</a></p></li>\n</ol>\n</section>\n'
     );
     expect(render('u [^none]')).toBe('<p>u none</p>\n');
+  });
+
+  it('puts the links back to a footnote after its blocks when it ends in no paragraph', () => {
+    expect(render('a[^1]\n\n[^1]: > q')).toBe(
+      '<p>a<sup class="footnote-ref" data-footnote-id="fnref-1" id="fnref-1"><a class="footnote-link" data-footref="1" href="#fn-1">[1]</a></sup></p>\n\n\n<section class="footnotes">\n<hr>\n<ol>\n<li data-footnote-id="fn-1" id="fn-1"><blockquote>\n<p>q</p>\n</blockquote>\n<a class="footnote-backref footnote-link" href="#fnref-1">↩︎</a></li>\n</ol>\n</section>\n'
+    );
   });
 
   it('renders the rest of the block and inline nodes', () => {

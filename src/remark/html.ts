@@ -29,9 +29,11 @@ interface EmbedSize {
 
 // A numbered footnote: its content, and how often it is referred to.
 interface FootnoteNote {
+  // Blocks for a definition, phrasing for an inline footnote.
   readonly content: readonly RemarkNode[];
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Rendering increments the reference count to generate distinct back links.
   count: number;
+  readonly isInline: boolean;
 }
 
 interface FootnoteNumber {
@@ -225,19 +227,33 @@ function footnoteReference(context: RenderContext, node: RemarkNode, identifier:
   const $number = String(footnote.number);
   const id = footnote.repeat > 0 ? `${$number}-${String(footnote.repeat)}` : $number;
   const link = element('a', { 'class': 'footnote-link', 'data-footref': identifier, 'href': `#fn-${$number}` }, [{ type: 'text', value: `[${id}]` }]);
-  return element('sup', { 'class': 'footnote-ref', 'data-footnote-id': `fnref-${id}` }, [link]);
+  return element('sup', { 'class': 'footnote-ref', 'data-footnote-id': `fnref-${id}`, 'id': `fnref-${id}` }, [link]);
 }
 
-// The footnotes, numbered, after the document: each with a link back to each reference to it.
+/*
+ * The footnotes, numbered, after the document: each with a link back to each reference to it. As in the reading
+ * view, the links go at the end of a definition's last paragraph, and an inline footnote's text and its links go
+ * straight into the item. A definition that ends in no paragraph takes them after its blocks, as
+ * `mdast-util-to-hast` 10 puts them.
+ */
 function footnoteSection(context: RenderContext): HastElement {
   const items = context.footnotes.notes.map((note, index) => {
     const $number = String(index + 1);
-    const content = all(context, { children: [...note.content], type: 'paragraph' });
+    const backReferences: HastNode[] = [];
     for (let repeat = 0; repeat < note.count; repeat++) {
       const id = repeat > 0 ? `${$number}-${String(repeat)}` : $number;
-      content.push(element('a', { class: 'footnote-backref footnote-link', href: `#fnref-${id}` }, [{ type: 'text', value: '↩︎' }]));
+      backReferences.push(element('a', { class: 'footnote-backref footnote-link', href: `#fnref-${id}` }, [{ type: 'text', value: '↩︎' }]));
     }
-    return element('li', { 'data-footnote-id': `fn-${$number}` }, [element('p', {}, content)]);
+    const content = all(context, { children: [...note.content], type: 'paragraph' });
+    const tail = content.at(-1);
+    if (note.isInline) {
+      content.push(...backReferences);
+    } else if (note.content.at(-1)?.type === 'paragraph' && tail?.type === 'element' && tail.tagName === 'p') {
+      tail.children.push(...backReferences);
+    } else {
+      content.push(...backReferences);
+    }
+    return element('li', { 'data-footnote-id': `fn-${$number}`, 'id': `fn-${$number}` }, note.isInline ? content : wrap(content));
   });
   const list = element('ol', {}, wrap(items, true));
   return element('section', { class: 'footnotes' }, wrap([element('hr'), list], true));
@@ -327,13 +343,13 @@ function numberFootnotes(tree: RemarkRoot): Footnotes {
   visitOutsideInlineFootnotes(tree, (node) => {
     if (node.type === 'inlineFootnote') {
       footnotes.numbers.set(node, { number: footnotes.notes.length + 1, repeat: 0 });
-      footnotes.notes.push({ content: node.children, count: 1 });
+      footnotes.notes.push({ content: node.children, count: 1, isInline: true });
     } else if (node.type === 'footnoteReference') {
       let index = indexes.get(node.identifier);
       if (index === undefined) {
         index = footnotes.notes.length;
         indexes.set(node.identifier, index);
-        footnotes.notes.push({ content: definitions.get(node.identifier) ?? [], count: 0 });
+        footnotes.notes.push({ content: definitions.get(node.identifier) ?? [], count: 0, isInline: false });
       }
       const note = footnotes.notes[index];
       if (note) {
