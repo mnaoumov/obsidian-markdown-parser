@@ -102,11 +102,6 @@ export const SPEC_DIFFERENCE_FAMILIES: readonly DifferenceFamily[] = [
  */
 export const ENGINE_DIFFERENCE_FAMILIES: readonly DifferenceFamily[] = [
   {
-    description: 'A footnote definition\'s paragraphs are wrapped in a second `<p>`, an inline note\'s text in a `<p>`, and no reference or definition gets the `id` the reading view gives it.',
-    keys: ['spec:37', 'spec:38', 'spec:39', 'spec:72', 'test:8'],
-    kind: 'gap'
-  },
-  {
     description: 'The reading view builds callouts, draws math and diagrams, decorates task items and highlights, and reads an image size out of the alt text after the parse.',
     keys: [
       'spec:8',
