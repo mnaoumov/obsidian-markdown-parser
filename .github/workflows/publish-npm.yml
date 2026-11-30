@@ -6,8 +6,16 @@ name: Publish to NPM
 #
 # Each package's trusted publisher on npmjs.com (Package settings -> Trusted publisher) names THIS repository and
 # this file by its bare filename, `publish-npm.yml`; the match is case-sensitive, and renaming or moving the file
-# silently breaks publishing until the setting is updated to match. npm only offers that setting for a package
-# that already exists, so the first version of each package is published once by hand.
+# silently breaks publishing until the setting is updated to match. The job is not part of that match. npm only offers
+# that setting for a package that already exists, so the first version of each package is published once by hand.
+#
+# Two jobs. `build` runs everything that executes the package's own code and its dependencies (the install, the build
+# and `npm pack`) with `contents: read` alone and a checkout that keeps no credentials, and hands the tarballs over as
+# an artifact. `publish` runs no checkout and no install: it publishes the tarballs it received, which runs no lifecycle
+# script, so nothing of the package runs in the one job that holds the OIDC publish identity.
+#
+# Every action is pinned to a full commit SHA, with its version in a comment, and the runner to a fixed image, so a
+# moved tag or a new image cannot change what is built.
 #
 # Trusted publishing needs npm >= 11.5.1 and Node >= 22.14.0, both satisfied by the Node version in `.nvmrc`.
 
@@ -18,33 +26,116 @@ on:
 
 permissions:
   contents: read
-  # Required: this is what lets the job mint the OIDC token npm authenticates with.
-  id-token: write
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
 
 jobs:
-  publish:
-    runs-on: ubuntu-latest
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     env:
-      # `npm ci` and `npm publish` both run the `prepare` script, which installs husky -- pointless in CI.
+      # `npm ci` and `npm pack` both run the `prepare` script, which installs husky -- pointless in CI.
       HUSKY: 0
+    outputs:
+      count: ${{ steps.pack.outputs.count }}
+      dist-tag: ${{ steps.pack.outputs.dist-tag }}
+      node-version: ${{ steps.pack.outputs.node-version }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
+          # Never cache in a release build.
           package-manager-cache: false
-          registry-url: https://registry.npmjs.org
 
       - name: Install dependencies
         run: npm ci
 
-      # `dist/` is gitignored, so everything the published tarballs ship exists only after a build.
+      # `dist/` is gitignored, so everything the published tarball ships exists only after a build.
       - name: Build
         run: npm run build
 
-      # Publishes the whole parser, then the metadata package, under `beta` for a pre-release and `latest` otherwise.
+      # Packs the whole parser into `1/` and the metadata package into `2/`, so the publish job publishes them in that
+      # order, under `beta` for a pre-release and `latest` otherwise. Both share the root package's version. A package
+      # whose version is already on npm is left out, so a re-run after a partial or manual publish (the first version of
+      # each package is published by hand) publishes only what is missing.
+      - name: Pack
+        id: pack
+        env:
+          METADATA_PACKAGE_NAME: '@mnaoumov/obsidian-markdown-parser-metadata'
+        run: |
+          name="$(node --print 'require("./package.json").name')"
+          version="$(node --print 'require("./package.json").version')"
+          if [[ "$version" == *-* ]]; then tag=beta; else tag=latest; fi
+          folder="$RUNNER_TEMP/package"
+          mkdir -p "$folder/1" "$folder/2"
+          count=0
+          if [ "$(npm view "$name@$version" version 2> /dev/null)" = "$version" ]; then
+            echo "$name@$version is already on npm; skipping it."
+          else
+            npm pack --pack-destination "$folder/1"
+            count=$((count + 1))
+          fi
+          if [ "$(npm view "$METADATA_PACKAGE_NAME@$version" version 2> /dev/null)" = "$version" ]; then
+            echo "$METADATA_PACKAGE_NAME@$version is already on npm; skipping it."
+          else
+            npm pack --workspace packages/metadata --pack-destination "$folder/2"
+            count=$((count + 1))
+          fi
+          echo "Packed $count package(s) of $version for dist-tag $tag"
+          {
+            echo "count=$count"
+            echo "dist-tag=$tag"
+            echo "node-version=$(node --version)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload the tarballs
+        if: steps.pack.outputs.count != '0'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: ${{ runner.temp }}/package
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    if: needs.build.outputs.count != '0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # Required: this is what lets the job mint the OIDC token npm authenticates with.
+      id-token: write
+    steps:
+      # No checkout and no install: nothing of the package runs in the job that holds the publish identity.
+      - name: Download the tarballs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: package
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ needs.build.outputs.node-version }}
+          package-manager-cache: false
+          registry-url: https://registry.npmjs.org
+
+      # No NODE_AUTH_TOKEN: npm detects the Actions OIDC environment and exchanges the id-token itself. The `./`
+      # prefix is load-bearing: without it npm reads `package/<name>.tgz` as the GitHub shorthand `<owner>/<repo>`.
       - name: Publish
-        run: npm run publish:npm
+        env:
+          DIST_TAG: ${{ needs.build.outputs.dist-tag }}
+        run: |
+          for tarball in package/*/*.tgz; do
+            npm publish "./$tarball" --tag "$DIST_TAG" --provenance
+          done
