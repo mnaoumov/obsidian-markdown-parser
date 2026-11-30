@@ -1,4 +1,4 @@
-# obsidian-markdown-parser
+# Obsidian Markdown Parser
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/mnaoumov) [![CI](https://img.shields.io/github/actions/workflow/status/mnaoumov/obsidian-markdown-parser/ci.yml?branch=main&label=CI)](https://github.com/mnaoumov/obsidian-markdown-parser/actions/workflows/ci.yml) [![License](https://img.shields.io/github/license/mnaoumov/obsidian-markdown-parser)](https://github.com/mnaoumov/obsidian-markdown-parser/blob/main/LICENSE)
 
