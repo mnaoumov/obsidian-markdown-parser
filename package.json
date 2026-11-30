@@ -91,7 +91,6 @@
     "self-check": "jiti scripts/self-check.ts",
     "special-names": "jiti scripts/links/special-names.ts",
     "prepare": "jiti scripts/git/prepare.ts",
-    "publish:npm": "jiti scripts/publish-npm.ts",
     "spellcheck": "jiti scripts/quality/spellcheck.ts",
     "test": "jiti scripts/testing/test.ts",
     "test:coverage": "jiti scripts/testing/test-coverage.ts",
