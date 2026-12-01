@@ -115,7 +115,7 @@ On 2026-10-25, 4,000 notes (seed 20261024) gave 59 keys, all in 8 families. The 
 | `engine-autolink-literal` (earlier run) | quirk | A bare URL right after a character that is not a space: GFM links `]http://m` and leaves `shttp://x.c`, and `remark-parse` 8 does the opposite. |
 | `references-disagree` | judge | `micromark` alone on an ordered list not numbered 1 that opens a quote straight after a paragraph, and `markdown-it` alone on a definition in a quote followed by a lazy line. |
 
-The acceptance test runs the differential on 4,000 notes. It must find `task-body-blocks`, `task-status-any-character` and `engine-emphasis-pairing` and leave nothing unclassified.
+The acceptance test runs the differential on the first 500 of those notes, which hold every family the 4,000 find (the last first appears at note 233). It must find `task-body-blocks`, `task-status-any-character` and `engine-emphasis-pairing` and leave nothing unclassified.
 
 ## The live surfaces
 

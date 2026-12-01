@@ -26,7 +26,13 @@ import {
 } from './self-check.ts';
 
 const ACCEPTANCE_NOTES = 4000;
+// The engine differential runs four engines on every note, so it gets fewer: 4,000 notes found no family that the
+// first 500 had not, the last of them (task-without-text) at note 233, and the case takes half as long.
+const ENGINE_ACCEPTANCE_NOTES = 500;
 const SAMPLES_PER_KEY = 5;
+// Four engines on 500 notes and the reduction of their findings take about 15 s on a lightly loaded machine, and a
+// full run on a heavily loaded one has taken 40 times as long, so this case gets twice the corpus limit.
+const ENGINE_TEST_TIMEOUT_MS = 2 * CORPUS_TEST_TIMEOUT_MS;
 
 // The families the judges must find from generated notes alone: every bug reported from a note somebody wrote by hand,
 // and the known and by-design behaviours, so their verdicts can be redone from the judges' own output.
@@ -138,10 +144,10 @@ describe('the self-check judges', () => {
     expect(keysOf(judgeEngines('"\n>2)\n'))).toEqual(['engines:references:micromark-alone:p-vs-ol']);
   });
 
-  it('rediscover the families wrong only by the spec from generated notes of CommonMark and GFM alone', { timeout: CORPUS_TEST_TIMEOUT_MS }, () => {
+  it('rediscover the families wrong only by the spec from generated notes of CommonMark and GFM alone', { timeout: ENGINE_TEST_TIMEOUT_MS }, () => {
     const families = new Set<string>();
     const samples = new Map<string, string[]>();
-    const generated = generateNotes({ count: ACCEPTANCE_NOTES, syntax: 'gfm' });
+    const generated = generateNotes({ count: ENGINE_ACCEPTANCE_NOTES, syntax: 'gfm' });
     for (const note of generated) {
       for (const finding of judgeEngines(note.text)) {
         const list = samples.get(finding.key) ?? [];
