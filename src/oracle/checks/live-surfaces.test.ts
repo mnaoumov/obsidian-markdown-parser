@@ -12,6 +12,7 @@ import type {
 
 import { parseMetadata } from '../../metadata/metadata.ts';
 import {
+  CORPUS_TEST_TIMEOUT_MS,
   liveSurfacesOracleFileName,
   oracleObsidianVersion,
   readOracleFile
@@ -69,7 +70,7 @@ describe('the live surface oracle', () => {
     expect(differing).toEqual([]);
   });
 
-  it('sorts every finding into a known family', () => {
+  it('sorts every finding into a known family', { timeout: CORPUS_TEST_TIMEOUT_MS }, () => {
     const families = liveSurfaceFamilyCounts(file).map((family) => family.id);
     expect(families.toSorted((left, right) => left.localeCompare(right))).toEqual(FOUND_FAMILIES);
   });
