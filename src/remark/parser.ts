@@ -363,6 +363,42 @@ export interface LocatedIndex {
 }
 
 /**
+ * The nearest construct `text` last found in a {@link TokenizeScope}'s text, over every locator, as indices into that
+ * text.
+ */
+export interface NearestConstruct {
+  /**
+   * The index of the nearest construct, or `Infinity` for none.
+   */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Updated in place at every text run, which then allocates nothing.
+  at: number;
+
+  /**
+   * The index the constructs were searched from, or `Infinity` before a search.
+   */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Updated in place at every text run, which then allocates nothing.
+  from: number;
+
+  /**
+   * Where the locator that found the nearest construct is in the locators of `tokenizers`.
+   */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Updated in place at every text run, which then allocates nothing.
+  locatorIndex: number;
+
+  /**
+   * The index of the nearest construct any other locator found, `Infinity` for none, or `-1` when it is not known.
+   */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Updated in place at every text run, which then allocates nothing.
+  otherAt: number;
+
+  /**
+   * The inline tokenizers whose locators were asked.
+   */
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Updated in place at every text run, which then allocates nothing.
+  tokenizers: Partial<Record<InlineTokenizerName, InlineTokenizer>> | undefined;
+}
+
+/**
  * What a scan has learned about one text, kept by index into the text.
  */
 export interface ScanMemo {
@@ -542,16 +578,26 @@ export class RemarkParser {
     // The set itself, never changed: a copy would be a new key, and build its list and dispatch again for every parser.
     this.inlineTokenizers = tokenizers.inline;
     this.lineStarts = [];
-    // A scan by character code, where a match array per line was about a twentieth of a long note's allocations.
-    const length = text.length;
-    for (let index = 0; index < length; index++) {
-      const code = text.codePointAt(index);
-      if (code === LINE_FEED_CODE) {
-        this.lineStarts.push(index + 1);
-      } else if (code === CARRIAGE_RETURN_CODE) {
-        if (text.codePointAt(index + 1) === LINE_FEED_CODE) {
-          index++;
+    /*
+     * Without a carriage return, the engine's native search jumps from line feed to line feed; a read of every character
+     * was a thirteenth of the parse of one long line. A match array per line was about a twentieth of a long note's
+     * allocations.
+     */
+    if (text.includes('\r')) {
+      const length = text.length;
+      for (let index = 0; index < length; index++) {
+        const code = text.codePointAt(index);
+        if (code === LINE_FEED_CODE) {
+          this.lineStarts.push(index + 1);
+        } else if (code === CARRIAGE_RETURN_CODE) {
+          if (text.codePointAt(index + 1) === LINE_FEED_CODE) {
+            index++;
+          }
+          this.lineStarts.push(index + 1);
         }
+      }
+    } else {
+      for (let index = text.indexOf('\n'); index !== -1; index = text.indexOf('\n', index + 1)) {
         this.lineStarts.push(index + 1);
       }
     }
@@ -718,7 +764,7 @@ export class RemarkParser {
   public parse(): RemarkRoot {
     const start: RemarkPoint = { column: 1, line: 1, offset: 0 };
     const content = { ...start };
-    let value = this.text.replaceAll(LINE_BREAKS_RE, '\n');
+    let value = this.text.includes('\r') ? this.text.replaceAll(LINE_BREAKS_RE, '\n') : this.text;
 
     if (value.codePointAt(0) === BYTE_ORDER_MARK) {
       value = value.slice(1);
@@ -1240,18 +1286,20 @@ export class TokenizeScope {
    */
   public length: number;
 
+  /**
+   * The nearest construct over every locator, which the entries of {@link located} hold one by one.
+   */
+  public readonly nearest: NearestConstruct = { at: -1, from: Infinity, locatorIndex: 0, otherAt: -1, tokenizers: undefined };
+
   // All three are made on first use: most `tokenize` calls read a heading or a short line and need none.
   private foundIndices: Map<string, LocatedIndex> | undefined;
 
-  // Which text each entry of `locatedIndices` was found in: an entry left by an earlier text is reset on its first use.
-  private readonly locatedGenerations: number[] = [];
+  // Whether a locator searched the text this scope holds, so its entries hold what another text found.
+  private isLocatedUsed = false;
 
   private locatedIndices: LocatedIndex[] | undefined;
 
   private memos: Map<string, Map<number, number>> | undefined;
-
-  // Counts the texts this scope has held.
-  private textGeneration = 0;
 
   /**
    * Creates the memos of a text.
@@ -1289,26 +1337,17 @@ export class TokenizeScope {
   }
 
   /**
-   * Where a locator last found its construct. The entry is updated in place, so a locator asked at every text run
-   * allocates nothing after its first search, and it is found by the locator's place in the inline methods rather than
-   * by its name, which every text run would hash once per locator.
+   * Where each locator last found its construct in this text, by the locator's place in the inline methods rather than
+   * by its name, which every text run would hash once per locator. An entry is updated in place, so a locator asked at
+   * every text run allocates nothing after its first search; a missing one is the caller's to make, with `from` set to
+   * `Infinity`.
    *
-   * @param slot - The locator's index in the inline methods.
-   * @returns The entry, with `from` set to `Infinity` before the first search.
+   * @returns The entries, by slot.
    */
-  public located(slot: number): LocatedIndex {
+  public located(): LocatedIndex[] {
+    this.isLocatedUsed = true;
     this.locatedIndices ??= [];
-    let entry = this.locatedIndices[slot];
-    if (!entry) {
-      entry = { at: -1, from: Infinity };
-      this.locatedIndices[slot] = entry;
-      this.locatedGenerations[slot] = this.textGeneration;
-    } else if (this.locatedGenerations[slot] !== this.textGeneration) {
-      // Left by an earlier text: what it found holds for that text only.
-      resetLocated(entry);
-      this.locatedGenerations[slot] = this.textGeneration;
-    }
-    return entry;
+    return this.locatedIndices;
   }
 
   /**
@@ -1336,7 +1375,15 @@ export class TokenizeScope {
   public reuse(length: number): void {
     this.length = length;
     this.isValid = true;
-    this.textGeneration++;
+    // Reset here, once per text, rather than checked at every look-up: `text` asks every locator at every run.
+    const locatedIndices = this.locatedIndices;
+    if (locatedIndices && this.isLocatedUsed) {
+      for (const entry of locatedIndices) {
+        resetLocated(entry);
+      }
+      this.nearest.from = Infinity;
+      this.isLocatedUsed = false;
+    }
     // `forEach` with a function made once, where a `for...of` makes an iterator at every `tokenize` call.
     this.foundIndices?.forEach(resetLocated);
     this.memos?.forEach(clearMemo);
