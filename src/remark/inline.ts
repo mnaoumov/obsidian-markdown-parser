@@ -428,7 +428,6 @@ function inlineCode(_parser: RemarkParser, eat: Eat, value: string, silent: bool
   let index = 0;
   let closingFenceStart: number | undefined;
   let closingFenceEnd: number | undefined;
-  let found = false;
 
   while (index < length) {
     if (value.charCodeAt(index) !== 96) {
@@ -443,31 +442,26 @@ function inlineCode(_parser: RemarkParser, eat: Eat, value: string, silent: bool
   }
 
   let openingFenceEnd = index;
-  let next = value.charCodeAt(index);
-  let code = NaN;
 
-  while (index < length) {
-    code = next;
-    next = value.charCodeAt(index + 1);
-
-    if (code === 96) {
-      closingFenceStart ??= index;
-
-      closingFenceEnd = index + 1;
-
-      if (next !== 96 && closingFenceEnd - closingFenceStart === openingFenceEnd) {
-        found = true;
-        break;
-      }
-    } else if (closingFenceStart !== undefined) {
-      closingFenceStart = undefined;
-      closingFenceEnd = undefined;
+  /*
+   * The closing fence is the first backtick run as long as the opening one. Upstream reads every character up to it; the
+   * engine's native search jumps from run to run instead, which on a line of many short code spans was a quarter of the
+   * parse.
+   */
+  for (let runStart = value.indexOf('`', index); runStart !== -1; runStart = value.indexOf('`', index)) {
+    index = runStart + 1;
+    while (value.charCodeAt(index) === 96) {
+      index++;
     }
 
-    index++;
+    if (index - runStart === openingFenceEnd) {
+      closingFenceStart = runStart;
+      closingFenceEnd = index;
+      break;
+    }
   }
 
-  if (!found || closingFenceStart === undefined || closingFenceEnd === undefined) {
+  if (closingFenceStart === undefined || closingFenceEnd === undefined) {
     return;
   }
 
@@ -478,11 +472,10 @@ function inlineCode(_parser: RemarkParser, eat: Eat, value: string, silent: bool
   // Remove the first and last space or line feed, when both exist and the content holds other characters.
   index = openingFenceEnd;
   length = closingFenceStart;
-  code = value.charCodeAt(index);
-  next = value.charCodeAt(length - 1);
-  found = false;
-
+  let code = value.charCodeAt(index);
+  const next = value.charCodeAt(length - 1);
   if (length - index > 2 && (code === 32 || code === 10) && (next === 32 || next === 10)) {
+    let found = false;
     index++;
     length--;
 
@@ -995,16 +988,14 @@ function literalUrl(parser: RemarkParser, eat: Eat, value: string, silent: boole
  * up to that place, and a construct that is far off or absent is not searched for over the rest of the text again for
  * every position before it.
  */
-function locateAfterStart(parser: RemarkParser, value: string, scope: null | TokenizeScope, entry: TextLocator): number {
-  if (!scope) {
-    return entry.locator(parser, value, 1);
-  }
-
-  const base = scope.length - value.length;
+function locateAfterStart(parser: RemarkParser, value: string, base: number, located: LocatedIndex[], entry: TextLocator): number {
   const from = base + 1;
-  const last = scope.located(entry.slot);
+  let last = located[entry.slot];
 
-  if (last.from <= from && (last.at === -1 || from <= last.at)) {
+  if (!last) {
+    last = { at: -1, from: Infinity };
+    located[entry.slot] = last;
+  } else if (last.from <= from && (last.at === -1 || from <= last.at)) {
     return last.at === -1 ? -1 : last.at - base;
   }
 
@@ -1168,6 +1159,79 @@ function markersOf(prefixes: readonly string[]): Markers {
     isFirstCode[code] = 1;
   }
   return { firstCodes, isFirstCode, prefixes };
+}
+
+/*
+ * The index of the nearest construct after the start of `value`, in the scope's text, or `Infinity` for none. A text run
+ * usually ends where one construct starts, and by the next run only that construct was passed. So only its locator is
+ * asked again, as long as every other locator's construct is still ahead.
+ */
+function nearestAfterStart(parser: RemarkParser, value: string, scope: TokenizeScope): number {
+  const base = scope.length - value.length;
+  const from = base + 1;
+  const nearest = scope.nearest;
+  const tokenizers = parser.inlineTokenizers;
+
+  if (nearest.from <= from && nearest.tokenizers === tokenizers) {
+    if (from <= nearest.at) {
+      return nearest.at;
+    }
+
+    const passed = from <= nearest.otherAt ? textLocatorsOf(parser)[nearest.locatorIndex] : undefined;
+
+    if (passed) {
+      const position = locateAfterStart(parser, value, base, scope.located(), passed);
+      const at = position === -1 ? Infinity : base + position;
+
+      nearest.from = from;
+
+      if (at <= nearest.otherAt) {
+        nearest.at = at;
+      } else {
+        // Another locator's construct is the nearest now, and which one comes after it is not known.
+        nearest.at = nearest.otherAt;
+        nearest.otherAt = -1;
+      }
+
+      return nearest.at;
+    }
+  }
+
+  const located = scope.located();
+  const locators = textLocatorsOf(parser);
+  let nearestAt = Infinity;
+  let otherAt = Infinity;
+  let locatorIndex = 0;
+
+  let index = -1;
+
+  for (const entry of locators) {
+    index++;
+
+    const position = locateAfterStart(parser, value, base, located, entry);
+
+    if (position === -1) {
+      continue;
+    }
+
+    const at = base + position;
+
+    if (at < nearestAt) {
+      otherAt = nearestAt;
+      nearestAt = at;
+      locatorIndex = index;
+    } else if (at < otherAt) {
+      otherAt = at;
+    }
+  }
+
+  nearest.at = nearestAt;
+  nearest.from = from;
+  nearest.locatorIndex = locatorIndex;
+  nearest.otherAt = otherAt;
+  nearest.tokenizers = tokenizers;
+
+  return nearestAt;
 }
 
 function reference(parser: RemarkParser, eat: Eat, value: string, silent: boolean): TokenizerResult {
@@ -1418,15 +1482,18 @@ function text(parser: RemarkParser, eat: Eat, value: string, silent: boolean): T
   }
 
   let min = value.length;
-  const locators = textLocatorsOf(parser);
   const valueScope = parser.scopeOf(value);
   const scope = valueScope && valueScope.length >= scanMemoSettings.minLocatorMemoLength ? valueScope : null;
 
-  for (const entry of locators) {
-    const position = locateAfterStart(parser, value, scope, entry);
+  if (scope) {
+    min = Math.min(min, nearestAfterStart(parser, value, scope) - (scope.length - value.length));
+  } else {
+    for (const entry of textLocatorsOf(parser)) {
+      const position = entry.locator(parser, value, 1);
 
-    if (position !== -1 && position < min) {
-      min = position;
+      if (position !== -1 && position < min) {
+        min = position;
+      }
     }
   }
 

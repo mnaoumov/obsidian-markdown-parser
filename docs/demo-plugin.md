@@ -212,3 +212,21 @@ The fourth round went after the bytes the third left, measured the same way. The
 | 10,000 unclosed backtick runs | 3,000 | 1.45 (0.82 to 3.95) | 1.46 (0.91 to 3.49) |
 
 The quartiles are in brackets. The vault note's median ratio fell by about a sixth. The backtick runs did not move. Their gap is not in allocation, since the parser now allocates less than the worker there. It lies in the work done per inline node. Both rows still need a run on an idle machine.
+
+### After the fifth round
+
+The fifth round went after that work per inline node. The changes:
+
+1. A text run asked every locator where its construct starts next, to find the nearest. A text run usually ends where one construct starts, and by the next run only that construct was passed. So the nearest construct is now remembered with the nearest one any other locator found. While that other one is still ahead, only the passed construct's locator is asked again.
+2. What the locators found in an earlier text is reset once per text. It was checked at every look-up.
+3. A code span finds its closing fence by jumping from backtick run to backtick run with the engine's native search. It read every character.
+4. A text without a carriage return has its line starts found by native search, and is no longer searched for line breaks to normalize.
+
+The metadata is the same as the 1.15.1 worker's on both texts. `main`, the branch and the worker were timed in shuffled triples on 2026-12-02, as in the fourth round, with other bulk jobs running but a steadier load:
+
+| Text | Triples | `main` / worker | Branch / worker |
+| :--- | ------: | --------------: | --------------: |
+| Vault notes, 10,000 lines | 100 | 0.93 (0.80 to 1.11) | 0.90 (0.77 to 1.07) |
+| 10,000 unclosed backtick runs | 1,500 | 1.36 (1.29 to 1.43) | 0.95 (0.91 to 1.00) |
+
+A second run of 1,500 triples on the backtick runs gave 1.37 and 0.99. They now take no longer than the worker does, and allocate 0.79 MB per parse against 0.99 MB before.
