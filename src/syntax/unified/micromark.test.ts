@@ -35,7 +35,7 @@ import { micromarkObsidianMarkdown } from './micromark.ts';
 const ORACLE_FILE = join(oracleDirectory(), classOracleFileName(MAIN_CLASS_ORACLE_SEED));
 // The documents of the oracle file on which the two adapters give the same Obsidian nodes. `docs/syntax.md` explains
 // the rest, and `scripts/oracles/adapter-diff.ts` shows them.
-const AGREEING_DOCUMENTS = 4076;
+const AGREEING_DOCUMENTS = 4081;
 
 function eventsOf(markdown: string): Event[] {
   return postprocess(parse({ extensions: [...micromarkObsidianMarkdown] }).document().write(preprocess()(markdown, undefined, true)));

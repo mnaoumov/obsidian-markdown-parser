@@ -214,6 +214,26 @@ describe('mdastObsidianSyntax', () => {
     expect(shapeOf('==a**b==c**')).toEqual([['highlight', '==a**b=='], ['text', 'c**']]);
   });
 
+  it('should pair the delimiter that closes first, whichever kind the text uses first', () => {
+    const cases: readonly (readonly [markdown: string, expected: readonly (readonly [string, string])[]])[] = [
+      ['*==e*==', [['emphasis', '*==e*'], ['text', '==']]],
+      ['_==e_==', [['emphasis', '_==e_'], ['text', '==']]],
+      ['==a**b==c**', [['highlight', '==a**b=='], ['text', 'c**']]],
+      ['**a==b**c==', [['strong', '**a==b**'], ['text', 'c==']]],
+      ['~~a==b~~c==', [['delete', '~~a==b~~'], ['text', 'c==']]],
+      ['==a~~b==c~~', [['highlight', '==a~~b=='], ['text', 'c~~']]],
+      ['~~a**b~~c**', [['delete', '~~a**b~~'], ['text', 'c**']]],
+      ['**a~~b**c~~', [['strong', '**a~~b**'], ['text', 'c~~']]]
+    ];
+    const prefixes: readonly (readonly [markdown: string, type: string])[] = [['==x==', 'highlight'], ['**x**', 'strong'], ['~~x~~', 'delete']];
+    for (const [markdown, expected] of cases) {
+      expect(shapeOf(markdown)).toEqual(expected);
+      for (const [prefix, type] of prefixes) {
+        expect(shapeOf(`${prefix} ${markdown}`)).toEqual([[type, prefix], ['text', ' '], ...expected]);
+      }
+    }
+  });
+
   it('should give front matter as a yaml node', () => {
     const [frontMatter] = parseMdast('---\na: 1\nb: 2\n---\ntext').children;
     expect(frontMatter).toMatchObject({ type: 'yaml', value: 'a: 1\nb: 2' });

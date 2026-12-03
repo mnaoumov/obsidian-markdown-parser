@@ -52,7 +52,7 @@ Text that would read as Obsidian syntax is escaped, so it reads as text again:
 
 ## The round trip
 
-`src/syntax/unified/to-markdown.test.ts` parses each document, writes it, and parses the written document again. The two trees, without positions, must be equal. Measured on 2026-11-28, and the equal trees again on 2026-11-29, after the highlight fix:
+`src/syntax/unified/to-markdown.test.ts` parses each document, writes it, and parses the written document again. The two trees, without positions, must be equal. Measured on 2026-11-28, and the equal trees again on 2026-12-02, after the delimiter pairing:
 
 | Corpus | Documents | Equal trees | Written back byte for byte |
 | --- | --- | --- | --- |
@@ -73,7 +73,7 @@ The test requires every conformance case to round trip. It pins the 15 worker an
 4. **Tables.** `mdast-util-gfm-table` fills every row to the widest row. The tree then holds the empty cells that the source left out. A wikilink with an alias in a cell, written `[[Note|Alias]]` with no escape, splits its row in two cells, so the row is filled too.
 5. **Lines with unmatched backticks.** In the class oracle, `mdast-util-to-markdown` joins two lines of a paragraph with a space when a line holds a backtick that opens no code span, so the text node's line ending becomes a space. Most of the class oracle's remaining differences are of this kind, or of the four above. They come from the CommonMark writer, not from the Obsidian nodes.
 
-Until 2026-11-29 `parseMdast` threw on a highlight that crossed the end of an emphasis, such as `**a==b**c==`: 2 worker oracle documents and 88 class oracle documents. A highlight now pairs only inside the node its closing delimiter sits in, so the node opened first wins, as in the metadata worker: `**a==b**c==` is a strong holding `a==b`, then the text `c==`. All 90 documents now round trip. The writer escapes their unpaired `==` as `\==`, so none of them is written back byte for byte.
+Until 2026-11-29 `parseMdast` threw on a highlight that crossed the end of an emphasis, such as `**a==b**c==`: 2 worker oracle documents and 88 class oracle documents. Now the delimiter that closes first wins, as in the metadata worker: `**a==b**c==` is a strong holding `a==b`, then the text `c==`. All 90 documents now round trip. The writer escapes their unpaired `==` as `\==`, so none of them is written back byte for byte.
 
 ## What it does not cover
 

@@ -20,6 +20,7 @@ import type {
   Event,
   Extension,
   ParseContext,
+  Point,
   State,
   Token,
   TokenizeContext,
@@ -28,6 +29,7 @@ import type {
 } from 'micromark-util-types';
 
 import {
+  attention,
   blockQuote,
   definition
 } from 'micromark-core-commonmark';
@@ -157,6 +159,7 @@ declare module 'micromark-util-types' {
 }
 
 const Char = {
+  Asterisk: codeOf('*'),
   Bang: codeOf('!'),
   Caret: codeOf('^'),
   CarriageReturn: codes.carriageReturn,
@@ -171,6 +174,7 @@ const Char = {
   OpenBracket: codeOf('['),
   Percent: codeOf('%'),
   Space: codeOf(' '),
+  Underscore: codeOf('_'),
   VirtualSpace: codes.virtualSpace
 } as const;
 
@@ -178,6 +182,10 @@ const SPACE_OR_TAB_CODES: ReadonlySet<Code> = new Set([Char.HorizontalTab, Char.
 
 const CODE_INDENT = 4;
 const DELIMITER_SIZE = 2;
+// The events of an unpaired delimiter: its enter and its exit.
+const DELIMITER_EVENTS = 2;
+// The multiple of CommonMark's emphasis rule on the sizes of two delimiters.
+const EMPHASIS_MULTIPLE = 3;
 const FRONT_MATTER_FENCE_SIZE = 3;
 const MAX_BMP_CODE_POINT = 0xFF_FF;
 const LINE_BREAK_RE = /\r\n|\r|\n/u;
@@ -199,6 +207,13 @@ interface DelimitedBlockSpec {
   readonly mark: TokenType;
   readonly opener: string;
   readonly type: TokenType;
+}
+
+// What two paired delimiters become: the node, and what is left of the opening and the closing sequence.
+interface DelimiterPair {
+  readonly after: readonly Event[];
+  readonly before: readonly Event[];
+  readonly node: readonly Event[];
 }
 
 interface EnterOp {
@@ -237,6 +252,9 @@ const COMMENT_BLOCK: DelimitedBlockSpec = {
   type: ObsidianNode.CommentBlock
 };
 
+// The delimiters before they are paired. What is left unpaired becomes `data`.
+const DELIMITER_TYPES: ReadonlySet<TokenType> = new Set<TokenType>(['attentionSequence', ObsidianToken.HighlightSequence, 'strikethroughSequenceTemporary']);
+
 const internalLink: Construct = { name: 'obsidianInternalLink', tokenize: tokenizeInternalLink };
 const footnoteReference: Construct = { name: 'obsidianFootnoteReference', tokenize: tokenizeFootnoteReference };
 const inlineFootnote: Construct = { name: 'obsidianInlineFootnote', tokenize: tokenizeInlineFootnote };
@@ -244,7 +262,9 @@ const blockId: Construct = { name: 'obsidianBlockId', tokenize: tokenizeBlockId 
 const tag: Construct = { name: 'obsidianTag', tokenize: withContext(tokenizeTag) };
 const comment: Construct = { name: 'obsidianComment', tokenize: tokenizeComment };
 const inlineMath: Construct = { name: 'obsidianInlineMath', tokenize: tokenizeInlineMath };
-const highlight: Construct = { name: 'obsidianHighlight', resolveAll: resolveAllHighlight, tokenize: withContext(tokenizeHighlight) };
+const highlight: Construct = { name: 'obsidianHighlight', resolveAll: resolveAllDelimiters, tokenize: withContext(tokenizeHighlight) };
+// Emphasis and strong, as micromark itself reads them but paired together with the other delimiters.
+const emphasis: Construct = { ...attention, resolveAll: resolveAllDelimiters };
 const calloutMarker: Construct = { name: 'obsidianCalloutMarker', tokenize: withContext(tokenizeCalloutMarker) };
 const calloutMarkerLine: Construct = { name: 'obsidianCalloutMarkerLine', tokenize: withContext(tokenizeCalloutMarkerLine) };
 const task: Construct = { name: 'obsidianTask', tokenize: withContext(tokenizeTask) };
@@ -279,7 +299,7 @@ export const micromarkObsidianSyntax: Extension = createMicromarkObsidianSyntax(
  */
 export const micromarkObsidianMarkdown: readonly Extension[] = [
   gfmTable(),
-  gfmStrikethrough({ singleTilde: false }),
+  createStrikethrough(true),
   gfmAutolinkLiteral(),
   micromarkObsidianSyntax
 ];
@@ -304,7 +324,7 @@ export function createMicromarkObsidianMarkdown(options: CreateMicromarkObsidian
     extensions.push(quirks.gfmTable === 'obsidian' ? micromarkObsidianTable : gfmTable());
   }
   if (flags.strikethrough) {
-    extensions.push(gfmStrikethrough({ singleTilde: false }));
+    extensions.push(createStrikethrough(flags.highlight));
   }
   if (flags.autolinkLiteral) {
     extensions.push(gfmAutolinkLiteral());
@@ -341,6 +361,11 @@ export function createMicromarkObsidianSyntax(flags: ObsidianSyntaxFlags): Exten
       [Char.Percent]: pick([[comment, flags.comment]])
     }
   };
+  if (flags.highlight) {
+    // Emphasis inside a link is resolved through `insideSpan`, and everywhere else through its text construct.
+    extension.insideSpan = { null: [emphasis] };
+    extension.text = { ...extension.text, [Char.Asterisk]: emphasis, [Char.Underscore]: emphasis };
+  }
   if (flags.footnote) {
     extension.contentInitial = { [Char.OpenBracket]: linkDefinition };
     extension.disable = { null: ['definition'] };
@@ -356,6 +381,27 @@ function calloutMark(marker: CalloutMarker): Op[] {
     leaf(ObsidianToken.Part, 1),
     marker.fold ? leaf(ObsidianNode.CalloutFold, 1) : []
   );
+}
+
+/*
+ * Whether two delimiters of one kind pair. Emphasis follows CommonMark's rule: the same character, and no pair whose
+ * sizes add up to a multiple of 3 when either can both open and close, unless both sizes are multiples of 3.
+ */
+function canPair(open: Token, close: Token, context: TokenizeContext): boolean {
+  const openSize = sizeOf(open);
+  const closeSize = sizeOf(close);
+  switch (close.type) {
+    case 'attentionSequence': {
+      return context.sliceSerialize(open).startsWith(context.sliceSerialize(close).charAt(0))
+        && !((Boolean(open._close) || Boolean(close._open)) && closeSize % EMPHASIS_MULTIPLE !== 0 && (openSize + closeSize) % EMPHASIS_MULTIPLE === 0);
+    }
+    case 'strikethroughSequenceTemporary': {
+      return openSize === closeSize;
+    }
+    default: {
+      return true;
+    }
+  }
 }
 
 function charOf(code: Code): string {
@@ -387,6 +433,19 @@ function charOf(code: Code): string {
 }
 function codeOf(ch: string): number {
   return ch.codePointAt(0) ?? -1;
+}
+
+/*
+ * GFM strikethrough, `~~` only. With highlights on, its delimiters are paired together with the others.
+ */
+function createStrikethrough(isPairedTogether: boolean): Extension {
+  const extension = gfmStrikethrough({ singleTilde: false });
+  // The construct in `insideSpan` is the one in `text` as well.
+  const constructs = isPairedTogether ? extension.insideSpan?.null ?? [] : [];
+  for (const construct of constructs) {
+    construct.resolveAll = resolveAllDelimiters;
+  }
+  return extension;
 }
 
 /*
@@ -491,28 +550,18 @@ function exitFootnoteDefinition(effects: Effects): undefined {
 }
 
 /*
- * The nearest highlight delimiter before `close` that can open and sits in the same node as `close`, or `-1`. A
- * delimiter inside an emphasis or strong that ends before `close` is skipped, and the search stops at the start of a
- * node that holds `close`, because `mdast-util-from-markdown` cannot nest a highlight that crosses either. The node
- * opened first wins, as in the metadata worker and the editor's tree: `**a==b**c==` is a strong and the text `c==`.
+ * The index of the exit of the nearest delimiter before the one entered at `close` that can open and pairs with it, or
+ * `-1`.
  */
-function findHighlightOpener(events: readonly Event[], close: number): number {
-  let depth = 0;
+function findDelimiterOpener(events: readonly Event[], close: number, context: TokenizeContext): number {
+  const closeToken = events[close]?.[1];
+  if (!closeToken) {
+    return -1;
+  }
   for (let index = close - 1; index >= 0; index--) {
     const $event = events[index];
-    if (!$event) {
-      continue;
-    }
-    const [kind, token] = $event;
-    if (token.type === ObsidianToken.HighlightSequence) {
-      if (kind === 'exit' && depth === 0 && token._open === true) {
-        return index;
-      }
-      continue;
-    }
-    depth += kind === 'exit' ? 1 : -1;
-    if (depth < 0) {
-      return -1;
+    if ($event?.[0] === 'exit' && $event[1].type === closeToken.type && $event[1]._open && canPair($event[1], closeToken, context)) {
+      return index;
     }
   }
   return -1;
@@ -603,8 +652,43 @@ function lookahead(
   return effects.check(peek, (code) => ops === null ? nok(code) : run(effects, ops, ok, nok)(code), nok);
 }
 
+// A point moved along its line.
+function movePoint(point: Point, offset: number): Point {
+  return { ...point, _bufferIndex: point._bufferIndex + offset, column: point.column + offset, offset: point.offset + offset };
+}
+
 function node(type: TokenType, ...children: readonly Op[][]): Op[] {
   return [enter(type), ...children.flat(), exit(type)];
+}
+
+/*
+ * The events of the node two delimiters make around the events between them, and of what is left of an emphasis
+ * sequence on each side, since a pair uses one or two of its characters.
+ */
+function pairDelimiters(openToken: Token, closeToken: Token, inside: readonly Event[], context: TokenizeContext): DelimiterPair {
+  if (closeToken.type === ObsidianToken.HighlightSequence || closeToken.type === 'strikethroughSequenceTemporary') {
+    const isHighlight = closeToken.type === ObsidianToken.HighlightSequence;
+    const type = isHighlight ? ObsidianNode.HighlightMark : 'strikethroughSequence';
+    openToken.type = type;
+    closeToken.type = type;
+    const group: Token = { end: { ...closeToken.end }, start: { ...openToken.start }, type: isHighlight ? ObsidianNode.Highlight : 'strikethrough' };
+    return { after: [], before: [], node: wrap(group, openToken, closeToken, isHighlight ? undefined : 'strikethroughText', inside, context) };
+  }
+  const isStrong = sizeOf(openToken) > 1 && sizeOf(closeToken) > 1;
+  const size = isStrong ? DELIMITER_SIZE : 1;
+  const sequenceType = isStrong ? 'strongSequence' : 'emphasisSequence';
+  const start = movePoint(openToken.end, -size);
+  const end = movePoint(closeToken.start, size);
+  const opening: Token = { end: { ...openToken.end }, start: { ...start }, type: sequenceType };
+  const closing: Token = { end: { ...end }, start: { ...closeToken.start }, type: sequenceType };
+  const group: Token = { end: { ...end }, start: { ...start }, type: isStrong ? 'strong' : 'emphasis' };
+  openToken.end = start;
+  closeToken.start = end;
+  return {
+    after: sizeOf(closeToken) > 0 ? [['enter', closeToken, context], ['exit', closeToken, context]] : [],
+    before: sizeOf(openToken) > 0 ? [['enter', openToken, context], ['exit', openToken, context]] : [],
+    node: wrap(group, opening, closing, isStrong ? 'strongText' : 'emphasisText', inside, context)
+  };
 }
 
 // The text of the paragraph a flow construct is interrupting, up to the line being tried.
@@ -632,40 +716,33 @@ function pick(constructs: readonly (readonly [Construct, boolean])[]): Construct
 }
 
 /*
- * Pairs the highlight delimiters, as `micromark-extension-gfm-strikethrough` pairs its own: each `==` that can close
- * closes the nearest `==` before it that can open.
+ * Pairs the emphasis, strong, strikethrough and highlight delimiters in one pass: the first delimiter that can close
+ * closes the nearest one of its kind before it, and the delimiters between the two that are still unpaired become text.
+ * So `**a==b**c==` is a strong and the text `c==`, as in the metadata worker and the editor's tree.
+ *
+ * micromark itself pairs each kind in a resolver of its own, and runs the resolvers in the order the text first uses
+ * them, so which of two crossing nodes wins would depend on the text before them.
  */
-function resolveAllHighlight(events: Event[], context: TokenizeContext): Event[] {
+function resolveAllDelimiters(events: Event[], context: TokenizeContext): Event[] {
   for (let index = 0; index < events.length; index++) {
-    const closeEvent = events[index];
-    if (closeEvent?.[0] !== 'enter' || closeEvent[1].type !== ObsidianToken.HighlightSequence || !closeEvent[1]._close) {
+    const closeToken = events[index]?.[1];
+    if (events[index]?.[0] !== 'enter' || !closeToken?._close || !DELIMITER_TYPES.has(closeToken.type)) {
       continue;
     }
-    const open = findHighlightOpener(events, index);
+    const open = findDelimiterOpener(events, index, context);
     const openToken = events[open]?.[1];
     if (!openToken) {
       continue;
     }
-    const closeToken = closeEvent[1];
-    openToken.type = ObsidianNode.HighlightMark;
-    closeToken.type = ObsidianNode.HighlightMark;
-    const highlightToken: Token = { end: { ...closeToken.end }, start: { ...openToken.start }, type: ObsidianNode.Highlight };
     const inside = events.slice(open + 1, index);
     const insideSpan = context.parser.constructs.insideSpan.null;
-    const nextEvents: Event[] = [
-      ['enter', highlightToken, context],
-      ['enter', openToken, context],
-      ['exit', openToken, context],
-      ...(insideSpan ? resolveAll(insideSpan, inside, context) : inside),
-      ['enter', closeToken, context],
-      ['exit', closeToken, context],
-      ['exit', highlightToken, context]
-    ];
-    splice(events, open - 1, index - open + DELIMITER_SIZE + 1, nextEvents);
-    index = open + nextEvents.length - DELIMITER_SIZE;
+    const { after, before, node: nodeEvents } = pairDelimiters(openToken, closeToken, insideSpan ? resolveAll(insideSpan, inside, context) : inside, context);
+    splice(events, open - 1, index - open + DELIMITER_EVENTS + 1, [...before, ...nodeEvents, ...after]);
+    // What is left of the closing sequence can still close another one.
+    index = open + before.length + nodeEvents.length - DELIMITER_EVENTS;
   }
   for (const $event of events) {
-    if ($event[1].type === ObsidianToken.HighlightSequence) {
+    if (DELIMITER_TYPES.has($event[1].type)) {
       $event[1].type = 'data';
     }
   }
@@ -716,6 +793,11 @@ function run(effects: Effects, ops: readonly Op[], ok: State, nok: State): State
     }
     return ok(code);
   }
+}
+
+// The length of a token of one line.
+function sizeOf(token: Token): number {
+  return token.end.offset - token.start.offset;
 }
 
 // A token over text that may cross line endings: a leaf on one line, the lines of the text inside it otherwise.
@@ -856,6 +938,7 @@ function tokenizeCalloutMarkerLine(context: TokenizeContext, effects: Effects, o
     )(code);
   };
 }
+
 function tokenizeComment(effects: Effects, ok: State, nok: State): State {
   return lookahead(
     effects,
@@ -1237,4 +1320,20 @@ function withContext(tokenize: ContextTokenizer): Tokenizer {
   return function tokenizeWithContext(this: TokenizeContext, effects: Effects, ok: State, nok: State): State {
     return tokenize(this, effects, ok, nok);
   };
+}
+
+// The events of a node: its opening mark, its text token if it has one, what it holds and its closing mark.
+function wrap(group: Token, opening: Token, closing: Token, textType: TokenType | undefined, inside: readonly Event[], context: TokenizeContext): Event[] {
+  const text: null | Token = textType ? { end: { ...closing.start }, start: { ...opening.end }, type: textType } : null;
+  return [
+    ['enter', group, context],
+    ['enter', opening, context],
+    ['exit', opening, context],
+    ...(text ? [['enter', text, context] satisfies Event] : []),
+    ...inside,
+    ...(text ? [['exit', text, context] satisfies Event] : []),
+    ['enter', closing, context],
+    ['exit', closing, context],
+    ['exit', group, context]
+  ];
 }
