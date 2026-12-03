@@ -7,10 +7,10 @@
 1. `npx jiti scripts/demo/build-demo-plugin.ts` writes `dist/demo-plugin/main.js` and `manifest.json` (`--watch` rebuilds on change).
 2. Copy `dist/demo-plugin/` into a test vault as `.obsidian/plugins/markdown-parser-demo/` and enable **Markdown parser demo**.
 3. Run its commands from the command palette:
-   - **Toggle the editor language** swaps the parser in and out of every open editor. The status bar says `Markdown parser: on` or `off`.
-   - **Compare the editor classes of the active note** / **of every note** parses each note with both languages and compares the trees.
-   - **Compare the metadata of every note** compares `parseMetadata` with the metadata cache.
-   - **Measure parse and keystroke cost on the active note** times a full parse and 50 keystrokes with each language.
+   - `Markdown parser demo: Toggle the editor language` swaps the parser in and out of every open editor. The status bar says `Markdown parser: on` or `off`.
+   - `Markdown parser demo: Compare the editor classes of the active note` and `Markdown parser demo: Compare the editor classes of every note` parse each note with both languages and compare the trees.
+   - `Markdown parser demo: Compare the metadata of every note` compares `parseMetadata` with the metadata cache.
+   - `Markdown parser demo: Measure parse and keystroke cost on the active note` times a full parse and 50 keystrokes with each language.
 
 Each command shows its report in a modal and keeps it on the plugin as `lastReport`.
 
