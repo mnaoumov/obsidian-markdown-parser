@@ -35,6 +35,11 @@ export interface MarkdownEditorConfig {
    * Whether the line being read continues a block of the layer above, which is then never indented code.
    */
   readonly isContinuingBlock: (state: MarkdownState) => boolean;
+
+  /**
+   * Gives the length of the bare URL or email address at the cursor, or 0.
+   */
+  readonly matchBareUrl: (stream: Stream) => number;
 }
 
 /**
@@ -65,6 +70,8 @@ export interface MarkdownMode {
   readonly htmlBlock: TokenFunction;
   readonly inlineNormal: TokenFunction;
   readonly internalLink: TokenFunction;
+  readonly linkDefinitionInside: TokenFunction;
+  readonly linkDefinitionUrl: TokenFunction;
   readonly startState: () => MarkdownState;
   readonly token: (stream: Stream, state: MarkdownState) => null | string;
 }
@@ -524,12 +531,7 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
       state.thisLine.hr = true;
       return TOKEN_TYPES.hr;
     }
-    // Obsidian: a footnote definition opens only at the start of its line, and a plain link definition where the fork's does.
-    return switchInline(
-      stream,
-      state,
-      (isFirstTokenOnLine || !isEditor || matchRe(stream, PLAIN_LINK_DEFINITION_RE, false)) && stream.peek() === '[' ? footnoteLink : state.inline
-    );
+    return switchInline(stream, state, stream.peek() === '[' ? footnoteLink : state.inline);
   }
 
   function openFence(stream: Stream, state: MarkdownState, match: RegExpMatchArray): null | string {
@@ -1051,6 +1053,8 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
       state.internalLink = null;
       state.f = inlineNormal;
       state.inline = inlineNormal;
+      // Obsidian: the closing mark is read as inline markdown, which takes no definition's title after it.
+      state.linkTitle = false;
       // Obsidian: an internal link opened in link text ends the link text with its closing mark.
       state.linkText = false;
       return `${getType(state) ?? ''} formatting-link formatting-link-end`;
@@ -1150,8 +1154,11 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
 
   function footnoteLink(stream: Stream, state: MarkdownState): null | string {
     if (matchRe(stream, /^(?:[^\]\\]|\\.)*\]:/u, false)) {
-      // Obsidian: a label that is a `^` with whitespace after it is no footnote's, and is read as the fork reads it.
-      const isFootnote = isEditor && !matchRe(stream, PLAIN_LINK_DEFINITION_RE, false);
+      /*
+       * Obsidian: only a definition at its line's first character is a footnote's, and not one whose label is a `^` with
+       * whitespace after it. Any other is read as the fork reads it.
+       */
+      const isFootnote = isEditor && stream.pos === 0 && !matchRe(stream, PLAIN_LINK_DEFINITION_RE, false);
       state.f = isFootnote ? footnoteLinkInside : linkDefinitionInside;
       stream.next();
       setFormatting(state, 'link');
@@ -1177,17 +1184,10 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     }
 
     /*
-     * Obsidian: the label of a definition that opens its line is read as inline markdown, as the editor reads the line
-     * from the label on as a line of its own. A label elsewhere is link text.
+     * Obsidian: the label is read as inline markdown, as the editor reads the line from the label on as a line of its
+     * own, so it wears the context styles, while the definition's marks wear none.
      */
-    if (stream.string.startsWith('[')) {
-      return inlineNormal(stream, state);
-    }
-
-    matchRe(stream, /^(?:[^\]\\]|\\.)+/u);
-
-    // Obsidian: a definition's label wears the context styles, while its marks wear none.
-    return getType(state);
+    return inlineNormal(stream, state);
   }
 
   function linkDefinitionInside(stream: Stream, state: MarkdownState): null | string {
@@ -1200,16 +1200,39 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
       return returnType;
     }
 
+    const comment = takeDefinitionCommentMark(stream, state);
+    if (comment !== null) {
+      return `${TOKEN_TYPES.linkText} ${comment}`;
+    }
+
     matchRe(stream, /^(?:[^\]\\]|\\.)+/u);
     return TOKEN_TYPES.linkText;
+  }
+
+  // Obsidian: a `%%` that starts a token of a definition opens or closes a comment.
+  function takeDefinitionCommentMark(stream: Stream, state: MarkdownState): null | string {
+    if (!isEditor || !state.extensionsAllowed || !stream.match('%%', true)) {
+      return null;
+    }
+    state.comment = !state.comment;
+    return state.comment ? 'comment comment-start formatting' : 'comment-end formatting';
   }
 
   function linkDefinitionUrl(stream: Stream, state: MarkdownState): null | string {
     if (stream.eatSpace()) {
       return null;
     }
+    const isExtensionsAllowed = isEditor && state.extensionsAllowed;
+    // Obsidian: math before the URL leaves the next word to be the URL.
+    const math = isExtensionsAllowed && stream.peek() === '$' ? editor.inlineHook(stream, state) : null;
+    if (math !== null) {
+      return math;
+    }
     state.f = inlineNormal;
     state.inline = inlineNormal;
+    const start = stream.pos;
+    const urlLength = isExtensionsAllowed ? editor.matchBareUrl(stream) : 0;
+    const internalLinkMatch = isExtensionsAllowed ? matchRe(stream, /^(!?)\[\[(.*?)\]\]/u, false) : null;
     // The fork: the next word is the URL, and a title may follow it, on this line or the next.
     matchRe(stream, /^[^\s]+/u);
     if (stream.peek() === undefined) {
@@ -1217,7 +1240,31 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     } else {
       matchRe(stream, /^(?:\s+(?:"(?:[^"\\]|\\.)+"|'(?:[^'\\]|\\.)+'|\((?:[^)\\]|\\.)+\)))?/u);
     }
-    return `${TOKEN_TYPES.linkHref} url`;
+    const type = `${TOKEN_TYPES.linkHref} url`;
+    /*
+     * Obsidian: a mark that starts the URL cuts its token to the mark, and the rest is inline text. Whether a title may
+     * follow on the next line stays as the whole word's read left it.
+     */
+    if (urlLength > 0) {
+      stream.pos = start + urlLength;
+      return `${type} url`;
+    }
+    if (internalLinkMatch) {
+      const isEmbed = internalLinkMatch[1] === '!';
+      stream.pos = start + (isEmbed ? 3 : 2);
+      state.internalLink = { embed: isEmbed, hasAlias: (internalLinkMatch[2] ?? '').includes('|'), part: 'target' };
+      state.f = internalLink;
+      state.inline = internalLink;
+      return `${type} formatting-link formatting-link-start${isEmbed ? ' formatting-embed' : ''}`;
+    }
+    const end = stream.pos;
+    stream.pos = start;
+    const comment = takeDefinitionCommentMark(stream, state);
+    if (comment !== null) {
+      return `${type} ${comment}`;
+    }
+    stream.pos = end;
+    return type;
   }
 
   function footnoteUrl(stream: Stream, state: MarkdownState): null | string {
@@ -1252,6 +1299,8 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     htmlBlock,
     inlineNormal,
     internalLink,
+    linkDefinitionInside,
+    linkDefinitionUrl,
     startState(): MarkdownState {
       return {
         block: blockNormal,

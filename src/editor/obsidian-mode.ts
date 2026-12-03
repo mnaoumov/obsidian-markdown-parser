@@ -38,6 +38,8 @@ const LIST_RE = /^(?:[*\-+]|^[0-9]+([.)]))\s+/u;
 // An internal link or an embed that its line closes: its embed mark and its text.
 const INTERNAL_LINK_START_RE = /^(!?)\[\[(.*?)\]\]/u;
 const EMAIL_RE = /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/u;
+// Obsidian: an email address that starts a definition's destination ends at a word boundary, and its local part is not quoted.
+const DESTINATION_EMAIL_RE = /^[^<>()[\]\\.,;:\s@"]+(?:\.[^<>()[\]\\.,;:\s@"]+)*@(?:\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\]|(?:[a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,})\b/u;
 // Obsidian: a table's head and delimiter rows, the rows that continue it, and a delimiter cell.
 const SIMPLE_TABLE_RE = /^\s*[^|].*?\|.*[^|]\s*$/u;
 const SIMPLE_TABLE_ROW_RE = /^\s*[^|].*\|/u;
@@ -156,7 +158,8 @@ export function createObsidianMode(): ObsidianMode {
     editor: {
       inlineHook: (stream, state) => enterMath(stream, state as ObsidianState),
       // The footnote check at the start of the line has already ended a definition this line does not continue.
-      isContinuingBlock: (state) => (state as ObsidianState).hmdFootnote
+      isContinuingBlock: (state) => (state as ObsidianState).hmdFootnote,
+      matchBareUrl: (stream) => (matchRe(stream, URL_RE, false) ?? matchRe(stream, DESTINATION_EMAIL_RE, false))?.[0].length ?? 0
     },
     getCodeMode,
     html: { isInText: isHtmlInText, mode: HTML_MODE }
@@ -385,6 +388,8 @@ export function createObsidianMode(): ObsidianMode {
     // Obsidian splits an escape into its backslash and its character only in a token that starts at the backslash.
     const isEscapeAt = isInMarkdownInline && stream.peek() === '\\';
     const wasInDefinitionDestination = state.f === rawMode.footnoteUrl || state.f === rawMode.footnoteUrlTitle;
+    const definitionReader = state.f === state.block ? state.inline : state.f;
+    const isInPlainDefinition = definitionReader === rawMode.linkDefinitionInside || definitionReader === rawMode.linkDefinitionUrl;
     state.extensionsAllowed = isInMarkdownInline;
     /*
      * Obsidian: a mark read here ends its token where the mark says, while the markdown mode still reads a token from
@@ -507,7 +512,7 @@ export function createObsidianMode(): ObsidianMode {
     const isInCodeFence = state.code === -1;
     isInMarkdown &&= !(isInHTML || isInCodeFence);
     isInMarkdownInline = isInMarkdown && !(state.code || state.quoteFence || state.indentedCode || state.linkHref);
-    if (isInMarkdownInline && (temporary = TOKEN_BREAK_RE.exec(stream.current()))) {
+    if (isInMarkdownInline && !isInPlainDefinition && (temporary = TOKEN_BREAK_RE.exec(stream.current()))) {
       stream.pos = stream.start + (temporary.index ?? 0) + 1;
     }
     let current = stream.current();
@@ -604,7 +609,7 @@ export function createObsidianMode(): ObsidianMode {
         } else {
           temporary = matchRe(stream, /^([^\]]*)\](\(| ?\[|:)?/u, false);
           const label = temporary?.[1] ?? '';
-          const isLineStart = /^\s*$/u.test(stream.string.slice(0, stream.start));
+          const isLineStart = stream.start === 0;
           // Obsidian: a definition's label may be empty, or be the `^` the markdown mode read with its opening mark.
           if (!temporary || (!label && !(temporary[2] === ':' && isLineStart))) {
             state.hmdLinkType = LinkType.Barelink;
@@ -657,7 +662,7 @@ export function createObsidianMode(): ObsidianMode {
        * Obsidian: the token that makes its line indented code is split too, as an escape of the rest of the line, since
        * the line is still inline markdown when the token starts.
        */
-      if (isEscapeAt && (ans.includes('formatting-escape') || state.indentedCode) && current.length > 1) {
+      if (isEscapeAt && (ans.includes('formatting-escape') || state.indentedCode || isInPlainDefinition) && current.length > 1) {
         const escapedLength = current.length - 1;
         const escapedCharStyle = `${ans.replace('formatting-escape', 'escape')} hmd-escape-char`;
         state.hmdOverride = (s, st): string => {
