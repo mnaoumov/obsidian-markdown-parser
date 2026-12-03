@@ -152,7 +152,7 @@
     "@commitlint/types": "^21.3.0",
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@eslint/js": "^10.0.1",
-    "@mnaoumov/typescript-dev-toolkit": "^11.1.1",
+    "@mnaoumov/typescript-dev-toolkit": "^13.0.0",
     "@mnaoumov/typescript-lib": "^4.0.0",
     "@resvg/resvg-js": "^2.6.2",
     "@stylistic/eslint-plugin": "^6.0.1",
