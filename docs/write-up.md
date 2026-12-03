@@ -95,7 +95,7 @@ The syntax is defined once (`src/syntax/spec.ts`): internal links and embeds, ta
 
 | Adapter | Same Obsidian nodes as the Lezer tree |
 | --- | ---: |
-| micromark and mdast | 28,609 of 29,596 |
+| micromark and mdast | 28,666 of 29,596 |
 | markdown-it | 28,681 of 29,596 |
 
 None of the differences is a rule of the Obsidian syntax. Each is a place where two parsers' block structure reads the document differently, an unclosed block taking the document's last line break, which GFM table rules apply, and which list items may interrupt a lazy line, or where they pair a highlight's `==` across emphasis differently.
