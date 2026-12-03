@@ -385,6 +385,65 @@ describe('highlight', () => {
     expect(spanClassesAt('> [^a b]: x', 10)).toBe('string url');
   });
 
+  // The classes the live editor of Obsidian 1.15.1 gave these documents.
+  it('should read a definition that does not open at its line\'s first character as a plain link definition', () => {
+    for (const text of ['> [a]:x', '> [a]: x', '> [!a]: x', '>[a]: x', '> > [a]: x', '> > > [a]: x', '> a\n> [a]: x', '> [!note]\n> [a]: x', '> [!note] [a]: x', '> - x\n>   [a]: x', '- x\n  > [a]: x', '- x\n  [a]: x', '- x\n\n  [a]: x', '> a\n [a]: x', '> **b\n> [a]: x', '> `a\n> [a]: x', '> ```\n> [a]: x', '  [a]: x', '   [a]: x', 'x\n  [a]: x', '[^1]: a\n    [a]: x', '> [[a]: x']) {
+      expect(spanClassesAt(text, text.lastIndexOf(']:') - 1)).toBe('link');
+      expect(spanClassesAt(text, text.length - 1)).toBe('string url');
+    }
+    expect(spanClassesAt('> [a]: x', 2)).toBe('formatting formatting-link link quote quote-1');
+    expect(spanClassesAt('> [a]: x', 4)).toBe('formatting formatting-link link quote quote-1');
+    expect(spanClassesAt('> []: x', 2)).toBe('formatting formatting-link hmd-barelink link quote quote-1');
+    expect(spanClassesAt('> [a]: x "t" y', 11)).toBe('string url');
+    expect(spanClassesAt('> [a]: x "t" y', 13)).toBe('quote quote-1');
+    expect(spanClassesAt('> [a]: x\n> "t"', 11)).toBe('string');
+    expect(highlight('  [a]: x')[0]?.classes).toEqual([]);
+    // A footnote label, or a `[` after a list marker or other text, makes no definition.
+    for (const text of ['> [^1]: z', '> [^]: z', '- [a]: x', '- > [a]: x', '> - [a]: x', '> x [a]: y', '> ![a]: x']) {
+      expect(highlight(text).flatMap((line) => line.spans).some((s) => s.classes.includes('string'))).toBe(false);
+    }
+    // At the first character of its line it is a footnote definition.
+    expect(highlight('[a]: x')[0]?.classes).toEqual(['HyperMD-footnote']);
+  });
+
+  // The classes the live editor of Obsidian 1.15.1 gave these documents.
+  it('should read Obsidian\'s marks at the start of a plain link definition\'s label and destination', () => {
+    // A comment mark.
+    expect(spanClassesAt('> [%%a]: x', 3)).toBe('comment comment-start formatting link');
+    expect(spanClassesAt('> [%%a]: x', 5)).toBe('comment link');
+    expect(spanClassesAt('> [%%a]: x', 9)).toBe('comment string url');
+    expect(spanClassesAt('> [a%%]: x', 4)).toBe('link');
+    expect(spanClassesAt('> [%%%%a]: x', 5)).toBe('comment comment-end formatting link');
+    expect(spanClassesAt('> [a]: %%b%%', 7)).toBe('comment comment-start formatting string url');
+    expect(spanClassesAt('> [a]: %%b%%', 9)).toBe('comment quote quote-1');
+    expect(spanClassesAt('%%\n> [a]: %%x', 10)).toBe('comment comment-end formatting string url');
+    expect(spanClassesAt('> [a]: x%%b%%', 9)).toBe('string url');
+    // An internal link or embed.
+    expect(spanClassesAt('> [a]: [[b]] d', 7)).toBe('formatting-link formatting-link-start string url');
+    expect(spanClassesAt('> [a]: [[b]] d', 9)).toBe('hmd-internal-link quote quote-1');
+    expect(spanClassesAt('> [a]: [[b]] d', 13)).toBe('quote quote-1');
+    expect(spanClassesAt('> [a]: ![[b]]', 7)).toBe('formatting-embed formatting-link formatting-link-start string url');
+    expect(spanClassesAt('> [a]: [[b]]\n> "t"', 15)).toBe('quote quote-1');
+    expect(spanClassesAt('> [a]: [[b', 7)).toBe('string url');
+    // Math, after which the next word is the destination.
+    expect(spanClassesAt('  [a]: $x$ y z', 7)).toBe('formatting formatting-math formatting-math-begin keyword math');
+    expect(spanClassesAt('  [a]: $x$ y z', 11)).toBe('string url');
+    expect(spanClassesAt('  [a]: $x$ y z', 13)).toBe('');
+    expect(spanClassesAt('> [a]: $x', 7)).toBe('string url');
+    // A URL or email address ends the destination.
+    expect(spanClassesAt('> [a]: https://x.y) z', 17)).toBe('string url');
+    expect(spanClassesAt('> [a]: https://x.y) z', 18)).toBe('quote quote-1');
+    expect(spanClassesAt('> [a]: x@y.zz, w', 12)).toBe('string url');
+    expect(spanClassesAt('> [a]: x@y.zz, w', 13)).toBe('quote quote-1');
+    expect(spanClassesAt('> [a]: x@y.zz9, w', 14)).toBe('string url');
+    // An escape splits its token, and a `$` or `|` inside one does not.
+    expect(spanClassesAt(String.raw`> [a]: \#x`, 7)).toBe('hmd-escape-backslash string url');
+    expect(spanClassesAt(String.raw`> [a]: \#x`, 8)).toBe('hmd-escape-char string url');
+    expect(spanClassesAt(String.raw`> [\a]: x`, 4)).toBe('hmd-escape-char link');
+    expect(spanClassesAt('> [a]: x|y$z', 11)).toBe('string url');
+    // A quote fence hides the marks.
+    expect(spanClassesAt('> ```\n> [a]: [[x]]', 17)).toBe('string url');
+  });
   /*
    * The classes the live editor of Obsidian 1.14.5 gave these documents once it had read HTML elsewhere. Before that it
    * reads them differently, which is an Obsidian bug.
