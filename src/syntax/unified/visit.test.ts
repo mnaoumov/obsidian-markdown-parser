@@ -1,7 +1,6 @@
 import type {
   Heading,
-  ImageReference,
-  LinkReference,
+  Nodes,
   Parents,
   Root
 } from 'mdast';
@@ -91,7 +90,8 @@ describe('unist-util-visit over parseMdast trees', () => {
     visit(tree, 'obsidianComment', (node) => expectTypeOf(node).toEqualTypeOf<ObsidianComment>());
     visit(tree, 'obsidianCommentBlock', (node) => expectTypeOf(node).toEqualTypeOf<ObsidianCommentBlock>());
     visit(tree, 'tag', (node) => expectTypeOf(node).toEqualTypeOf<Tag>());
-    visit(tree, ['linkReference', 'imageReference'], (node) => expectTypeOf(node).toEqualTypeOf<ImageReference | LinkReference>());
+    // A list of types does not narrow: the node stays any node of the tree.
+    visit(tree, ['linkReference', 'imageReference'], (node) => expectTypeOf(node).toEqualTypeOf<Nodes>());
   });
 });
 
@@ -108,8 +108,8 @@ describe('editMarkdown with unist-util-visit', () => {
       ''
     ].join('\n');
     const edited = editMarkdown(note, (tree, editor) => {
-      visit(tree, ['footnoteReference', 'footnoteDefinition'], (node) => {
-        if (node.identifier !== '1') {
+      visit(tree, (node) => {
+        if ((node.type !== 'footnoteReference' && node.type !== 'footnoteDefinition') || node.identifier !== '1') {
           return;
         }
 
