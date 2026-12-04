@@ -59,8 +59,14 @@ import {
   findNodeListDifference,
   findValueDifference,
   median,
-  readTreeNodes
+  readTreeNodes,
+  shortenReport
 } from './compare.ts';
+
+/* v8 ignore start -- The plugin entry runs only inside Obsidian: every command drives a live editor (its language facet,
+ * viewport, keystroke timing) and the app's metadata cache, which a unit test has neither DOM nor app for, and which this
+ * library has no test mocks of. `scripts/demo/demo-plugin-measure.ts` runs every command in a real vault instead
+ * (`docs/demo-plugin.md`), and the logic free of Obsidian lives in `compare.ts`, which is unit tested. */
 
 /**
  * The report of the class comparison.
@@ -254,7 +260,8 @@ class ReportModal extends Modal {
 
   public override onOpen(): void {
     this.setTitle(this.title);
-    this.contentEl.createEl('pre', { text: JSON.stringify(shortenReport(this.report), null, REPORT_INDENT) ?? '' });
+    // At most the first few notes of each list are shown; the kept report has them all.
+    this.contentEl.createEl('pre', { text: JSON.stringify(shortenReport(this.report, MAX_LISTED_DIFFERENCES), null, REPORT_INDENT) ?? '' });
   }
 }
 
@@ -503,18 +510,6 @@ function fullParse(parser: Language, text: string): Tree {
   return tree;
 }
 
-// Lists at most the first few notes of each list in the modal; the kept report has them all.
-function shortenReport(report: object): object {
-  return Object.fromEntries(
-    Object.entries(report).map(([key, value]: [string, unknown]) => [
-      key,
-      Array.isArray(value) && value.length > MAX_LISTED_DIFFERENCES
-        ? [...value.slice(0, MAX_LISTED_DIFFERENCES), `... ${String(value.length - MAX_LISTED_DIFFERENCES)} more`]
-        : value
-    ])
-  );
-}
-
 function time(action: () => unknown): number {
   const start = performance.now();
   action();
@@ -543,3 +538,4 @@ async function typeKeystrokes(view: EditorView): Promise<number[]> {
   view.dispatch({ changes: { from: at, to: at + KEYSTROKES } });
   return times;
 }
+/* v8 ignore stop */

@@ -220,12 +220,12 @@ export function highlightLines(params: HighlightLinesParams): HighlightedLine[] 
   const { lines, onLineEnd, startLine = 0 } = params;
   const state = params.state ? mode.copyState(params.state) : startLineState(params);
   let offset = 0;
-  for (let index = 0; index < startLine; index++) {
-    offset += (lines[index] ?? '').length + 1;
+  for (const line of lines.slice(0, startLine)) {
+    offset += line.length + 1;
   }
   const out: HighlightedLine[] = [];
-  for (let lineIndex = startLine; lineIndex < lines.length; lineIndex++) {
-    const line = lines[lineIndex] ?? '';
+  for (const [index, line] of lines.slice(startLine).entries()) {
+    const lineIndex = startLine + index;
     out.push(highlightLine({ line, lineIndex, lines, offset, state }));
     onLineEnd?.(lineIndex, mode.copyState(state));
     offset += line.length + 1;

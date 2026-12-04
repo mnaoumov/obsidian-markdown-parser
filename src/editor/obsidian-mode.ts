@@ -14,6 +14,7 @@ import type {
 } from './markdown-mode.ts';
 import type { AnyMode } from './mode.ts';
 
+import { ensureNonNullable } from '../shared/ensure-non-nullable.ts';
 import {
   createMarkdownMode,
   matchRe,
@@ -138,20 +139,15 @@ export interface ObsidianState extends MarkdownState {
 type ExitChecker = (stream: Stream, state: ObsidianState) => ExitInfo | null;
 
 interface ExitInfo {
-  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- The inner-mode exit checker advances the closing delimiter position.
-  endPos?: number;
-  readonly skipInnerMode?: boolean;
+  readonly endPos: number;
   readonly style?: string;
 }
 
 const TAG_RE = /^[^\u{2000}-\u{206F}\u{2E00}-\u{2E7F}'!"#$%&()*+,.:;<=>?@^`{|}~[\]\\\s]+/u;
 
 interface EnterModeOptions {
-  readonly endTag?: string;
-  readonly exitChecker?: ExitChecker;
-  readonly fallbackMode?: () => AnyMode;
-  readonly skipFirstToken?: boolean;
-  readonly style?: string;
+  readonly exitChecker: ExitChecker;
+  readonly style: string;
 }
 
 /**
@@ -179,20 +175,14 @@ export function createObsidianMode(): ObsidianMode {
 
   function modeOverride(stream: Stream, state: ObsidianState): null | string {
     const exit = state.hmdInnerExitChecker?.(stream, state) ?? null;
-    const extraStyle = state.hmdInnerStyle;
-    let ans = (!exit?.skipInnerMode) && state.hmdInnerMode && state.hmdInnerState
-      ? state.hmdInnerMode.token(stream, state.hmdInnerState) ?? ''
-      : '';
-    if (extraStyle) {
-      ans += ` ${extraStyle}`;
-    }
+    // An inner mode is entered with its state and override together, and left with them together.
+    const innerMode = ensureNonNullable(state.hmdInnerMode, 'the inner mode');
+    let ans = `${innerMode.token(stream, ensureNonNullable(state.hmdInnerState, 'the state of the inner mode')) ?? ''} ${ensureNonNullable(state.hmdInnerStyle, 'the style of the inner mode')}`;
     if (exit) {
       if (exit.style) {
         ans += ` ${exit.style}`;
       }
-      if (exit.endPos !== undefined) {
-        stream.pos = exit.endPos;
-      }
+      stream.pos = exit.endPos;
       state.hmdInnerExitChecker = null;
       state.hmdInnerMode = null;
       state.hmdInnerState = null;
@@ -202,7 +192,8 @@ export function createObsidianMode(): ObsidianMode {
     if (exit) {
       state.hmdMathBlock = false;
     }
-    return ans.trim() || null;
+    // Every inner mode is entered with a style, so a token of it is never without classes.
+    return ans.trim();
   }
 
   // Obsidian: the line classes of a token read by an inner mode.
@@ -245,11 +236,10 @@ export function createObsidianMode(): ObsidianMode {
     const endTag = temporary[0];
     const mathLevel = endTag.length;
     const endStyle = 'formatting formatting-math formatting-math-end math-';
-    const endAtTag = createSimpleInnerModeExitChecker(endTag, { style: endStyle });
+    const endAtTag = createSimpleInnerModeExitChecker(endTag, endStyle);
     let ans = enterMode(stream, state, TEX_MODE, {
       // Obsidian: in a table, math also ends before a pipe.
       exitChecker: (s, st) => st.hmdTable && s.string.charAt(s.start) === '|' ? { endPos: s.start, style: endStyle } : endAtTag(s, st),
-      fallbackMode: () => createDummyMode(endTag),
       style: mathLevel === 1 ? ['math', ...openSpanStyles(state)].join(' ') : 'math'
     });
     ans += ` formatting formatting-math formatting-math-begin${mathLevel === 2 ? ' math-block' : ''}`;
@@ -260,25 +250,14 @@ export function createObsidianMode(): ObsidianMode {
     return ans + innerLineClasses(state);
   }
 
-  function enterMode(stream: Stream, state: ObsidianState, mode: AnyMode | null, opt: EnterModeOptions): string {
-    let innerMode = mode;
-    if (!innerMode) {
-      innerMode = opt.endTag === undefined ? opt.fallbackMode?.() ?? null : createDummyMode(opt.endTag);
-      if (!innerMode) {
-        throw new Error('no mode');
-      }
-    }
-    state.hmdInnerExitChecker = opt.endTag === undefined ? opt.exitChecker ?? null : createSimpleInnerModeExitChecker(opt.endTag);
+  function enterMode(stream: Stream, state: ObsidianState, mode: AnyMode, opt: EnterModeOptions): string {
+    state.hmdInnerExitChecker = opt.exitChecker;
     state.hmdInnerStyle = opt.style;
-    state.hmdInnerMode = innerMode;
+    state.hmdInnerMode = mode;
     state.hmdOverride = modeOverride;
-    state.hmdInnerState = startState(innerMode);
-    let ans = opt.style ?? '';
-    if (!opt.skipFirstToken) {
-      // As in HyperMD, a first token without a style is concatenated as the string `null`, which becomes a class.
-      ans += ` ${String(innerMode.token(stream, state.hmdInnerState))}`;
-    }
-    return ans.trim();
+    state.hmdInnerState = startState(mode);
+    // As in HyperMD, a first token without a style is concatenated as the string `null`, which becomes a class.
+    return `${opt.style} ${String(mode.token(stream, state.hmdInnerState))}`.trim();
   }
 
   function token(stream: Stream, state: ObsidianState): null | string {
@@ -373,7 +352,7 @@ export function createObsidianMode(): ObsidianMode {
      * blank line and whatever block it would open, and is read as inline markdown.
      */
     if (isBol && state.hmdFootnote) {
-      const leading = /^\s*/u.exec(stream.string)?.[0] ?? '';
+      const leading = ensureNonNullable(/^\s*/u.exec(stream.string), 'the indentation of the line')[0];
       const indentation = leading.length + (leading.length - leading.replaceAll('\t', '').length) * (TAB_WIDTH - 1);
       if (indentation > 0 && indentation % TAB_WIDTH === 0 && /\S/u.test(stream.string)) {
         ans += ' line-HyperMD-footnote';
@@ -385,8 +364,8 @@ export function createObsidianMode(): ObsidianMode {
     if (isInMarkdown && state.list && !state.header && stream.peek() === '#' && /^\s*[*+-]\s$/u.test(stream.string.slice(0, stream.pos))) {
       const heading = matchRe(stream, /^(#+)(?: |$)/u);
       if (heading) {
-        const level = String((heading[1] ?? '').length);
-        state.header = (heading[1] ?? '').length;
+        state.header = ensureNonNullable(heading[1], 'the heading mark').length;
+        const level = String(state.header);
         return `formatting formatting-header formatting-header-${level} header header-${level}`;
       }
     }
@@ -443,10 +422,10 @@ export function createObsidianMode(): ObsidianMode {
         tokenEnd = stream.pos + 1;
         if (stream.peek() === ']') {
           state.hmdLinkType = LinkType.None;
-          ans += ` formatting formatting-link formatting-link-end ${LINK_STYLE.get(LinkType.Footref) ?? ''}`;
+          ans += ` formatting formatting-link formatting-link-end ${linkStyleOf(LinkType.Footref)}`;
         } else if ((footrefInternalLink = matchRe(stream, INTERNAL_LINK_START_RE, false))) {
           state.hmdLinkType = LinkType.None;
-          ans += ` formatting-link formatting-link-start${footrefInternalLink[1] ? ' formatting-embed' : ''} ${LINK_STYLE.get(LinkType.Footref) ?? ''}`;
+          ans += ` formatting-link formatting-link-start${footrefInternalLink[1] ? ' formatting-embed' : ''} ${linkStyleOf(LinkType.Footref)}`;
         }
       } else if (stream.peek() === '[' && (temporary = matchRe(stream, /^\[\^[^\]\s]*\](:?)/u, false)) && !(isBol && temporary[1])) {
         stream.pos += 2;
@@ -491,7 +470,7 @@ export function createObsidianMode(): ObsidianMode {
     }
     isReadingDefinitionBody = false;
     if (footrefInternalLink) {
-      state.internalLink = { embed: Boolean(footrefInternalLink[1]), hasAlias: (footrefInternalLink[2] ?? '').includes('|'), part: 'target' };
+      state.internalLink = { embed: Boolean(footrefInternalLink[1]), hasAlias: ensureNonNullable(footrefInternalLink[2], 'the internal link').includes('|'), part: 'target' };
       state.f = rawMode.internalLink;
       state.inline = rawMode.internalLink;
     }
@@ -527,7 +506,8 @@ export function createObsidianMode(): ObsidianMode {
     // Obsidian: in a table, HTML ends at a pipe read as text, a string or an attribute.
     if (state.hmdTable && isInHTML) {
       const htmlToken = stream.current();
-      if (/(?:^|[^\\])\|/u.test(htmlToken) && (!ans.trim() || /string|attribute|error/u.test(ans))) {
+      // The token is text when it has no classes.
+      if (/(?:^|[^\\])\|/u.test(htmlToken) && /^\s*$|string|attribute|error/u.test(ans)) {
         isInHTML = false;
         wasInHTML = false;
         state.htmlState = null;
@@ -543,15 +523,16 @@ export function createObsidianMode(): ObsidianMode {
     // Obsidian: a URL or an email address is not broken at a `$`, nor at a `|` outside a table.
     const isUrl = /\burl\b/u.test(ans);
     const tokenBreakRe = isUrl ? (state.hmdTable ? TABLE_TOKEN_BREAK_RE : null) : TOKEN_BREAK_RE;
-    if (isInMarkdownInline && !isInPlainDefinition && tokenBreakRe && (temporary = tokenBreakRe.exec(stream.current()))) {
-      stream.pos = stream.start + (temporary.index ?? 0) + 1;
+    const tokenBreak = isInMarkdownInline && !isInPlainDefinition && tokenBreakRe ? tokenBreakRe.exec(stream.current()) : null;
+    if (tokenBreak) {
+      stream.pos = stream.start + tokenBreak.index + 1;
     }
     let current = stream.current();
     if (isInHTML !== wasInHTML) {
       ans += isInHTML ? ' hmd-html-begin' : ' hmd-html-end';
       // Obsidian: a definition's label gives its classes before the read, so a token of it that opens HTML wears them.
       if (isInHTML && state.hmdLinkType === LinkType.Footnote) {
-        ans += ` link ${LINK_STYLE.get(LinkType.Footnote) ?? ''}`;
+        ans += ` link ${linkStyleOf(LinkType.Footnote)}`;
       }
     }
     if (wasInCodeFence || isInCodeFence) {
@@ -564,11 +545,10 @@ export function createObsidianMode(): ObsidianMode {
         ans += ' line-HyperMD-list-line line-HyperMD-list-line-nobullet';
       }
       if (isInCodeFence !== wasInCodeFence) {
-        if (!isInCodeFence) {
-          ans += ' line-HyperMD-codeblock-end line-background-HyperMD-codeblock-end-bg';
-        } else if (!wasInCodeFence) {
-          ans += ' line-HyperMD-codeblock-begin line-background-HyperMD-codeblock-begin-bg';
-        }
+        // The fence closed on this token, or it opened.
+        ans += isInCodeFence
+          ? ' line-HyperMD-codeblock-begin line-background-HyperMD-codeblock-begin-bg'
+          : ' line-HyperMD-codeblock-end line-background-HyperMD-codeblock-end-bg';
       }
     }
     if (isInMarkdown) {
@@ -617,7 +597,7 @@ export function createObsidianMode(): ObsidianMode {
               listLevel++;
             }
           } else {
-            while (listLevel > 0 && stream.pos < (state.listStack[listLevel - 1] ?? 0)) {
+            while (listLevel > 0 && stream.pos < ensureNonNullable(state.listStack[listLevel - 1], 'the indentation of a list level')) {
               listLevel--;
             }
             if (!listLevel) {
@@ -626,7 +606,8 @@ export function createObsidianMode(): ObsidianMode {
             ans += ` line-HyperMD-list-line-nobullet line-HyperMD-list-line line-HyperMD-list-line-${String(listLevel)}`;
           }
           ans += ` hmd-list-indent hmd-list-indent-${String(listLevel)}`;
-        } else if (tokenIsListBullet) {
+        } else {
+          // A token that is no indentation is here only as a list bullet.
           ans += ` line-HyperMD-list-line line-HyperMD-list-line-${String(listLevel)}`;
         }
       }
@@ -641,11 +622,13 @@ export function createObsidianMode(): ObsidianMode {
           temporary = matchRe(stream, /^([^\]]*)\](\(| ?\[|:)?/u, false);
           const label = temporary?.[1] ?? '';
           const isLineStart = stream.start === 0;
-          // Obsidian: a definition's label may be empty, or be the `^` the markdown mode read with its opening mark.
-          if (!temporary || (!label && !(temporary[2] === ':' && isLineStart))) {
+          /*
+           * Obsidian: a definition's label may be empty, or be the `^` the markdown mode read with its opening mark.
+           * Link text followed by nothing is a bare link: HyperMD makes a `^` label with no whitespace a footnote
+           * reference here, but the footnote reference check above reads every such `[^...]` first.
+           */
+          if (!temporary || (!label && !(temporary[2] === ':' && isLineStart)) || !temporary[2]) {
             state.hmdLinkType = LinkType.Barelink;
-          } else if (!temporary[2]) {
-            state.hmdLinkType = label.startsWith('^') && !/\s/u.test(label) ? LinkType.Footref : LinkType.Barelink;
           } else if (temporary[2] === ':') {
             /*
              * Obsidian: only a definition opening its line is a footnote, and not one whose label is a `^` with
@@ -686,7 +669,7 @@ export function createObsidianMode(): ObsidianMode {
          * that opens link text inside the label is its text.
          */
         if (state.hmdLinkType === LinkType.Footnote && wasLinkText && state.linkText && (!ans.includes('formatting-link') || current === '[')) {
-          ans += ` ${LINK_STYLE.get(state.hmdLinkType) ?? ''}`;
+          ans += ` ${linkStyleOf(LinkType.Footnote)}`;
         }
       }
       if (state.inlineFootnote) {
@@ -763,15 +746,19 @@ export function createObsidianMode(): ObsidianMode {
           // Obsidian: the rest of a tag drops the emphasis it opened in.
           ans = `${ans} `.replaceAll(/(?:(?:formatting )?formatting-em|em) /gu, '');
           let isEndHashtag = false;
-          if (!ans.includes('formatting') && !/^\s*$/u.test(current)) {
-            const tagChars = TAG_RE.exec(current)?.[0].length ?? 0;
-            if (current.length > tagChars) {
-              stream.backUp(current.length - tagChars);
-              current = current.slice(0, tagChars);
-              isEndHashtag = true;
-            }
+          /*
+           * A token of plain text continues the tag, so it starts with a character a tag may hold, and the tag ends where
+           * those characters do. A formatting mark or whitespace is kept whole.
+           */
+          const tagChars = ans.includes('formatting') || /^\s*$/u.test(current)
+            ? current.length
+            : ensureNonNullable(TAG_RE.exec(current), 'the rest of the tag')[0].length;
+          if (current.length > tagChars) {
+            stream.backUp(current.length - tagChars);
+            current = current.slice(0, tagChars);
+            isEndHashtag = true;
           }
-          isEndHashtag ||= stream.eol() || !TAG_RE.test(stream.peek() ?? '');
+          isEndHashtag ||= stream.eol() || !TAG_RE.test(ensureNonNullable(stream.peek(), 'the next character'));
           ans += ' hashtag meta';
           if (isEndHashtag) {
             ans += ` hashtag-end ${tagClass(current)}`;
@@ -789,21 +776,15 @@ export function createObsidianMode(): ObsidianMode {
         }
       }
       // Obsidian: the line must also have been inline markdown before the token, so not the line after indented code.
-      if (isInMarkdownInline && wasInMarkdownInline && current === '<') {
-        let endTag: null | string = null;
-        if (matchRe(stream, /^!(?:[A-Z]+)/u)) {
-          endTag = '>';
-        } else if (stream.match('?')) {
-          endTag = '?>';
-        } else if (stream.match('![CDATA[')) {
-          endTag = ']]>';
-        }
-        if (endTag !== null) {
-          return enterMode(stream, state, null, {
-            endTag,
-            style: `${ans} comment hmd-cdata-html`.trim()
-          });
-        }
+      /*
+       * HyperMD also reads a `<?` and a `<![CDATA[` here, but the markdown mode's inline HTML takes both first, so a
+       * declaration such as `<!DOCTYPE` is the one left to read.
+       */
+      if (isInMarkdownInline && wasInMarkdownInline && current === '<' && matchRe(stream, /^![A-Z]+/u)) {
+        return enterMode(stream, state, createDummyMode('>'), {
+          exitChecker: createSimpleInnerModeExitChecker('>'),
+          style: `${ans} comment hmd-cdata-html`.trim()
+        });
       }
     }
     return ans.trim() || null;
@@ -891,13 +872,9 @@ function createDummyMode(endTag: string): AnyMode {
   };
 }
 
-function createSimpleInnerModeExitChecker(endTag: string, returnValueInfo: ExitInfo = {}): ExitChecker {
+function createSimpleInnerModeExitChecker(endTag: string, style?: string): ExitChecker {
   return (stream) => {
-    if (stream.string.slice(stream.start, stream.start + endTag.length) === endTag) {
-      returnValueInfo.endPos = stream.start + endTag.length;
-      return returnValueInfo;
-    }
-    return null;
+    return stream.string.slice(stream.start, stream.start + endTag.length) === endTag ? { endPos: stream.start + endTag.length, ...(style !== undefined && { style }) } : null;
   };
 }
 
@@ -919,6 +896,11 @@ function isMathAt(stream: Stream): boolean {
   }
   const close = /(?<!\\)\$/u.exec(rest.slice(1));
   return close !== null && !/\s/u.test(rest.charAt(close.index)) && !/\d/u.test(rest.charAt(close.index + 2));
+}
+
+// The style of a link type that has one.
+function linkStyleOf(type: LinkType): string {
+  return ensureNonNullable(LINK_STYLE.get(type), 'the style of the link type');
 }
 
 /*

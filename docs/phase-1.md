@@ -56,6 +56,7 @@ The oracle harness from Phase 0 is now TypeScript:
 - `src/oracle/classes/score.ts` scores per character and per line, through the same `_`-joined encoding the editor's node names use.
 - `scripts/oracles/oracle-diff.ts` prints the score, the classes that disagree most, and a line-by-line diff of chosen documents.
 - `oracle/obsidian-<version>-seed-<seed>.json` holds the eleven corpora. Each file keeps its documents' text, so the test does not rebuild them. A seed rebuilds a file's documents only with the piece sets of the commit that read it. They are the test oracle: `src/editor/highlight.test.ts` fails when a document's agreement changes in either direction.
+- The same test holds the tokenizer to the editor's classes of every CommonMark and GFM spec example in `oracle/spec-obsidian-<version>.json`, and of 118 documents read from the live editor for the paths the corpora do not reach (its `MEASURED_DOCUMENTS`). The documents still read otherwise are listed there as known differences, so a fix removes its entry.
 
 ## What the editor does that CodeMirror 5 and HyperMD do not
 

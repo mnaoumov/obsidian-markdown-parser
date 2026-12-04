@@ -35,9 +35,12 @@ export const config = defineConfig({
         'branches': FLOOR_BRANCHES_PERCENT,
         'functions': FLOOR_FUNCTIONS_PERCENT,
         'lines': FLOOR_LINES_PERCENT,
+        'src/demo-plugin/**': FULL_COVERAGE,
+        'src/editor/**': FULL_COVERAGE,
         'src/entries/**': FULL_COVERAGE,
         'src/oracle/obsidian-markdown/**': FULL_COVERAGE,
         'src/oracle/remark-obsidian/**': FULL_COVERAGE,
+        'src/shared/**': FULL_COVERAGE,
         'statements': FLOOR_STATEMENTS_PERCENT
       }
     },

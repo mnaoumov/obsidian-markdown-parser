@@ -44,6 +44,7 @@ import type {
 } from './highlight.ts';
 
 import { compareCodeUnits } from '../oracle/classes/score.ts';
+import { ensureNonNullable } from '../shared/ensure-non-nullable.ts';
 import {
   areLineStatesEqual,
   copyLineState,
@@ -208,7 +209,7 @@ class EditorClassParse implements PartialParse {
     this.parsedPos = this.from + start.tree.length;
     for (const [index, child] of start.tree.children.entries()) {
       this.chunks.push(child as Tree);
-      this.chunkPositions.push(start.tree.positions[index] ?? 0);
+      this.chunkPositions.push(ensureNonNullable(start.tree.positions[index], 'the position of a child of the tree'));
     }
     const context = ParseContext.get();
     if (context && this.parsedPos < context.viewport.from - MAX_DISTANCE_BEFORE_VIEWPORT && this.to >= context.viewport.from) {
@@ -259,42 +260,22 @@ class EditorClassParse implements PartialParse {
     this.stoppedAt = pos;
   }
 
-  private cutTree(tree: Tree, from: number, to: number, isInside: boolean): null | Tree {
-    if (isInside && from <= 0 && to >= tree.length) {
-      return tree;
-    }
-    const isInsideHere = isInside || (from === 0 && tree.type === this.host.topNode);
-    for (let index = tree.children.length - 1; index >= 0; index--) {
-      const pos = tree.positions[index] ?? 0;
-      const child = tree.children[index];
-      if (pos < to && child instanceof Tree) {
-        const inner = this.cutTree(child, from - pos, to - pos, isInsideHere);
-        if (!inner) {
-          break;
-        }
-        return isInsideHere
-          ? new Tree(tree.type, [...tree.children.slice(0, index), inner], tree.positions.slice(0, index + 1), pos + inner.length)
-          : inner;
-      }
-    }
-    return null;
-  }
-
+  /*
+   * A parse starts from the chunks of an earlier tree of this language that starts where the parse does: a tree that
+   * starts earlier holds text before the parse's range in its chunks.
+   */
   private findStartInFragments(fragments: readonly TreeFragment[]): ParseStart {
     for (const fragment of fragments) {
       const fragmentFrom = fragment.from + (fragment.openStart ? OPEN_EDGE_MARGIN : 0);
       const fragmentTo = fragment.to - (fragment.openEnd ? OPEN_EDGE_MARGIN : 0);
-      if (fragmentFrom > this.from || fragmentTo <= this.from) {
+      if (fragmentFrom > this.from || fragmentTo <= this.from || this.from + fragment.offset !== 0) {
         continue;
       }
       const found = findState(fragment.tree, -fragment.offset, this.from, fragmentTo);
       if (!found || found.pos > this.to) {
         continue;
       }
-      const tree = this.cutTree(fragment.tree, this.from + fragment.offset, found.pos + fragment.offset, false);
-      if (tree) {
-        return { lineIndex: found.info.lineIndex, state: copyLineState(found.info.state), tree };
-      }
+      return { lineIndex: found.info.lineIndex, state: copyLineState(found.info.state), tree: cutTree(fragment.tree, found.pos + fragment.offset) };
     }
     return { lineIndex: 0, state: startLineState(this.host.classOptions), tree: Tree.empty };
   }
@@ -414,7 +395,7 @@ class EditorClassParse implements PartialParse {
   // Takes a fragment's chunks from `firstIndex` on, while they are contiguous and reusable, and parses on after them.
   private takeChunks(params: TakeChunksParams): void {
     const { firstIndex, lineShift, parseEnd, reusable } = params;
-    const chunks = reusable.chunks ?? [];
+    const chunks = ensureNonNullable(reusable.chunks, 'the chunks of a reused fragment');
     let lastIndex = firstIndex;
     while (lastIndex + 1 < chunks.length && isNextChunkReusable(chunks[lastIndex + 1], reusable, parseEnd)) {
       lastIndex++;
@@ -427,9 +408,8 @@ class EditorClassParse implements PartialParse {
     if (!last || lastIndex < firstIndex) {
       return;
     }
-    if (this.chunkStart < this.parsedPos) {
-      this.finishChunk();
-    }
+    // Chunks are taken right after a line is parsed, so the open chunk always holds that line.
+    this.finishChunk();
     const taken = chunks.slice(firstIndex, lastIndex + 1);
     for (const chunk of taken) {
       this.chunks.push(lineShift === 0 ? chunk.tree : shiftChunkLines(chunk, lineShift));
@@ -467,13 +447,28 @@ export function createEditorClassLanguage(options: CreateEditorClassLanguageOpti
   return new Language(data, new EditorClassParser(host), [], 'obsidian-markdown');
 }
 
+/*
+ * The part of a tree of this language before `to`, where one of its chunks ends: the chunks before it, each node that
+ * `balance` grouped them in cut there too.
+ */
+function cutTree(tree: Tree, to: number): Tree {
+  if (to >= tree.length) {
+    return tree;
+  }
+  const index = tree.positions.findLastIndex((pos) => pos < to);
+  const pos = ensureNonNullable(tree.positions[index], 'the position of the child the cut is in');
+  // A tree of this language holds chunks and the nodes grouping them, all trees.
+  const inner = cutTree(tree.children[index] as Tree, to - pos);
+  return new Tree(tree.type, [...tree.children.slice(0, index), inner], tree.positions.slice(0, index + 1), pos + inner.length);
+}
+
 // The index of the first chunk starting at or after `pos`.
 function findChunkIndex(chunks: readonly FragmentChunk[], pos: number): number {
   let low = 0;
   let high = chunks.length;
   while (low < high) {
     const middle = Math.floor((low + high) / HALVES);
-    if ((chunks[middle]?.from ?? Infinity) < pos) {
+    if (ensureNonNullable(chunks[middle], 'the chunk in the middle of the search').from < pos) {
       low = middle + 1;
     } else {
       high = middle;
@@ -490,7 +485,7 @@ function findState(tree: Tree, offset: number, startPos: number, before: number)
   }
   for (let index = tree.children.length - 1; index >= 0; index--) {
     const child = tree.children[index];
-    const pos = offset + (tree.positions[index] ?? 0);
+    const pos = offset + ensureNonNullable(tree.positions[index], 'the position of a child of the tree');
     if (!(child instanceof Tree) || pos >= before) {
       continue;
     }
@@ -516,7 +511,7 @@ function fragmentChunks(fragment: TreeFragment): FragmentChunk[] {
     }
     for (const [index, child] of tree.children.entries()) {
       if (child instanceof Tree) {
-        visit(child, from + (tree.positions[index] ?? 0));
+        visit(child, from + ensureNonNullable(tree.positions[index], 'the position of a child of the tree'));
       }
     }
   }
@@ -530,7 +525,7 @@ function fragmentChunks(fragment: TreeFragment): FragmentChunk[] {
  * on the parser's tree as on the stock one. An object's key is internalized.
  */
 function internalize(text: string): string {
-  return Object.keys({ [text]: 0 })[0] ?? text;
+  return ensureNonNullable(Object.keys({ [text]: 0 })[0], 'the key of an object with one key');
 }
 
 // A parse may go on from a chunk's state when the state is a resume point, and has nothing to go on with past its end.

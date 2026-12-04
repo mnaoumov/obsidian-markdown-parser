@@ -8,8 +8,14 @@ import {
   it
 } from 'vitest';
 
+import type { EditorClassesViewUpdate } from './view.ts';
+
 import { editorClassLanguage } from './language.ts';
-import { editorClassDecorations } from './view.ts';
+import {
+  decorationsOf,
+  editorClassDecorations,
+  EditorClassesView
+} from './view.ts';
 
 const PARSE_TIMEOUT_MS = 1e9;
 
@@ -50,5 +56,60 @@ describe('editorClassDecorations', () => {
     const state = parsedState('# One\n# Two\n# Three');
     const decorations = listDecorations(editorClassDecorations(state, [{ from: 8, to: 11 }]));
     expect(decorations).toEqual([[8, 11, 'cm-header cm-header-1']]);
+  });
+});
+
+describe('EditorClassesView', () => {
+  const ONE_TO_THREE = '# One\n# Two\n# Three';
+  const SECOND_HEADING_TEXT = [{ from: 8, to: 11 }];
+  const THIRD_HEADING_TEXT = [{ from: 14, to: 19 }];
+
+  function update(changes: Partial<EditorClassesViewUpdate> & Pick<EditorClassesViewUpdate, 'state'>): EditorClassesViewUpdate {
+    // eslint-disable-next-line unicorn/name-replacements -- CodeMirror's property name.
+    return { docChanged: false, startState: changes.state, view: { visibleRanges: SECOND_HEADING_TEXT }, viewportChanged: false, ...changes };
+  }
+
+  it('should decorate the visible ranges of the view it is made for', () => {
+    const view = new EditorClassesView({ state: parsedState(ONE_TO_THREE), visibleRanges: SECOND_HEADING_TEXT });
+    expect(listDecorations(view.decorations)).toEqual([[8, 11, 'cm-header cm-header-1']]);
+  });
+
+  it('should hand the editor the decorations it holds', () => {
+    const view = new EditorClassesView({ state: parsedState(ONE_TO_THREE), visibleRanges: SECOND_HEADING_TEXT });
+    expect(decorationsOf(view)).toBe(view.decorations);
+  });
+
+  it('should keep its decorations when nothing they are built from changed', () => {
+    const state = parsedState(ONE_TO_THREE);
+    const view = new EditorClassesView({ state, visibleRanges: SECOND_HEADING_TEXT });
+    const before = view.decorations;
+    view.update(update({ state }));
+    expect(view.decorations).toBe(before);
+  });
+
+  it('should decorate the new visible ranges when the viewport moves', () => {
+    const state = parsedState(ONE_TO_THREE);
+    const view = new EditorClassesView({ state, visibleRanges: SECOND_HEADING_TEXT });
+    view.update(update({ state, view: { visibleRanges: THIRD_HEADING_TEXT }, viewportChanged: true }));
+    expect(listDecorations(view.decorations)).toEqual([[14, 19, 'cm-header cm-header-1']]);
+  });
+
+  it('should decorate the new document when it changes, whatever the update says of the tree', () => {
+    const view = new EditorClassesView({ state: parsedState(ONE_TO_THREE), visibleRanges: SECOND_HEADING_TEXT });
+    const state = parsedState('# One\n*Two*\n# Three');
+    // The update's two states share the new tree, so only the document change says the decorations are stale.
+    // eslint-disable-next-line unicorn/name-replacements -- CodeMirror's property name.
+    view.update(update({ docChanged: true, startState: state, state }));
+    // The visible range 8-11 now holds `wo*`: the end of the emphasis and its closing mark.
+    expect(listDecorations(view.decorations)).toEqual([[8, 10, 'cm-em'], [10, 11, 'cm-em cm-formatting cm-formatting-em']]);
+  });
+
+  it('should decorate the new tree when the tree changes with the document unchanged, as when the language is switched on', () => {
+    // eslint-disable-next-line unicorn/name-replacements -- CodeMirror's option name.
+    const startState = EditorState.create({ doc: ONE_TO_THREE });
+    const view = new EditorClassesView({ state: startState, visibleRanges: SECOND_HEADING_TEXT });
+    expect(listDecorations(view.decorations)).toEqual([]);
+    view.update(update({ startState, state: parsedState(ONE_TO_THREE) }));
+    expect(listDecorations(view.decorations)).toEqual([[8, 11, 'cm-header cm-header-1']]);
   });
 });

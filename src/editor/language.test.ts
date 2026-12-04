@@ -1,5 +1,8 @@
 import type { Language } from '@codemirror/language';
-import type { Parser } from '@lezer/common';
+import type {
+  Parser,
+  PartialParse
+} from '@lezer/common';
 
 import {
   ensureSyntaxTree,
@@ -12,6 +15,7 @@ import {
   Tree,
   TreeFragment
 } from '@lezer/common';
+import { parser as markdownParser } from '@lezer/markdown';
 import {
   describe,
   expect,
@@ -61,6 +65,9 @@ const PADDING = ' '.repeat(40);
 // How far the host keeps from an edited fragment's edge, as `StreamLanguage` does.
 const OPEN_EDGE_MARGIN = 25;
 const FILLER_LINES = 10;
+// Lines enough to put a viewport more than 100,000 characters past the start, where the host parses from a fresh state.
+const FAR_LINES = 10_000;
+const VIEWPORT_LINES = 20;
 // `TreeFragment.applyChanges` drops a fragment shorter than 128 characters, so a case needs text before it to reuse.
 const FILLER = `${Array.from({ length: FILLER_LINES }, (_, index) => `filler line ${String(index)} with some words in it`).join('\n')}\n\n`;
 // `ParseContext`, whose constructor its types declare private.
@@ -104,6 +111,15 @@ interface Reparse {
   readonly resumedAt: number;
   readonly text: string;
   readonly tree: Tree;
+}
+
+function advanceToEnd(partial: PartialParse): Tree {
+  for (;;) {
+    const done = partial.advance();
+    if (done) {
+      return done;
+    }
+  }
 }
 
 function applyEdit(params: ApplyEditParams): Reparse {
@@ -276,6 +292,103 @@ describe('editorClassLanguage', () => {
 
   it('should refuse more than one range', () => {
     expect(() => editorClassLanguage.parser.startParse('ab', [], [{ from: 0, to: 1 }, { from: 1, to: 2 }])).toThrow('exactly one range');
+  });
+
+  it('should parse to the end of the line it is told to stop at, as the nodes of a whole parse there', () => {
+    const language = createEditorClassLanguage({ chunkSize: TINY_CHUNK_SIZE });
+    const text = Array.from({ length: 20 }, (_, index) => `*line ${String(index)}*`).join('\n');
+    const stopAt = text.indexOf('line 5') + 2;
+    const partial = language.parser.startParse(text);
+    partial.stopAt(stopAt);
+    const tree = advanceToEnd(partial);
+    // A line is parsed whole, with its line break, so the tree reaches the start of the next line.
+    const nextLine = text.indexOf('\n', stopAt) + 1;
+    expect(tree.length).toBe(nextLine);
+    expect(treeNodes(tree)).toEqual(treeNodes(parse(language, text)).filter((node) => node[0] < nextLine));
+  });
+
+  it('should parse no further than its range, nor take chunks of an earlier tree past it', () => {
+    const language = createEditorClassLanguage({ chunkSize: TINY_CHUNK_SIZE });
+    const text = Array.from({ length: 20 }, (_, index) => `line ${String(index)}`).join('\n');
+    const rangeEnd = text.indexOf('\nline 3');
+    const partial = language.parser.startParse(text, TreeFragment.addTree(parse(language, text)), [{ from: 0, to: rangeEnd }]);
+    expect(partial.parsedPos).toBe(0);
+    const tree = advanceToEnd(partial);
+    expect(tree.length).toBe(rangeEnd);
+    const rangeText = text.slice(0, rangeEnd);
+    expect(treeNodes(tree)).toEqual(treeNodes(parse(language, rangeText)));
+  });
+
+  it('should give a range after the start what a fresh parse of it gives, after an edit too', () => {
+    const language = createEditorClassLanguage({ chunkSize: TINY_CHUNK_SIZE });
+    const intro = '# Intro\n';
+    const text = `${intro}${Array.from({ length: 40 }, (_, index) => `*line ${String(index)}*`).join('\n')}`;
+    const range = { from: intro.length, to: text.length };
+    const tree = advanceToEnd(language.parser.startParse(text, [], [range]));
+    const at = text.indexOf('line 30');
+    const newText = `${text.slice(0, at)}x${text.slice(at)}`;
+    const newRange = { from: intro.length, to: newText.length };
+    // The tree's positions start at the range's start, so its fragment is offset by it.
+    const fragments = TreeFragment.applyChanges([new TreeFragment(range.from, range.to, tree, -range.from)], [{ fromA: at, fromB: at, toA: at, toB: at + 1 }]);
+    const parsedAgain = advanceToEnd(language.parser.startParse(newText, fragments, [newRange]));
+    const fresh = advanceToEnd(language.parser.startParse(newText, [], [newRange]));
+    expect(treeNodes(parsedAgain)).toEqual(treeNodes(fresh));
+  });
+
+  it('should take nothing of a tree that starts before its range, whose chunks hold the text before the range', () => {
+    const language = createEditorClassLanguage({ chunkSize: TINY_CHUNK_SIZE });
+    const intro = '# Intro\n';
+    const text = `${intro}${Array.from({ length: 40 }, (_, index) => `*line ${String(index)}*`).join('\n')}`;
+    const range = { from: intro.length, to: text.length };
+    const partial = language.parser.startParse(text, TreeFragment.addTree(parse(language, text)), [range]);
+    expect(partial.parsedPos).toBe(range.from);
+    const fresh = advanceToEnd(language.parser.startParse(text, [], [range]));
+    expect(treeNodes(advanceToEnd(partial))).toEqual(treeNodes(fresh));
+  });
+
+  it('should parse again from the start after an edit when no chunk before it ends where a parse may resume', () => {
+    // A state inside a fenced block is no resume point, so a document that is one open block has none.
+    const language = createEditorClassLanguage({ chunkSize: TINY_CHUNK_SIZE });
+    const text = `\`\`\`css\n${Array.from({ length: 30 }, (_, index) => `a${String(index)} { color: red; }`).join('\n')}`;
+    const at = text.length - 1;
+    const result = applyEdit({ edit: { from: at, insert: 'x', to: at }, language, text, tree: parse(language, text) });
+    expect(result.resumedAt).toBe(0);
+    expect(treeNodes(result.tree)).toEqual(treeNodes(parse(language, result.text)));
+  });
+
+  it('should reuse nothing of a tree another parser made', () => {
+    const language = createEditorClassLanguage({ chunkSize: TINY_CHUNK_SIZE });
+    const text = `# Title\n\n${FILLER}*a* b`;
+    const foreign = markdownParser.parse(text);
+    const partial = language.parser.startParse(text, TreeFragment.addTree(foreign));
+    expect(partial.parsedPos).toBe(0);
+    const tree = advanceToEnd(partial);
+    expect(treeNodes(tree)).toEqual(treeNodes(parse(language, text)));
+    expect(reusedLength(foreign, tree)).toBe(0);
+  });
+
+  it('should parse a viewport far past the parsed text from a fresh state, skipping the text before it', () => {
+    type EditorParseContextConstructor = new (
+      parser: Parser,
+      state: EditorState,
+      fragments: readonly TreeFragment[],
+      tree: Tree,
+      treeLength: number,
+      viewport: ParseRange,
+      skipped: readonly ParseRange[],
+      scheduleOn: null
+    ) => EditorParseContext;
+    const language = createEditorClassLanguage();
+    // A fence before the viewport would make its lines code; a parse from a fresh state reads them as text, like `StreamLanguage`.
+    const text = `\`\`\`\n${'filler line\n'.repeat(FAR_LINES)}*a* b\n${'line\n'.repeat(VIEWPORT_LINES)}`;
+    const viewportLine = text.indexOf('*a* b');
+    const viewport = { from: viewportLine + 1, to: viewportLine + VIEWPORT_LINES };
+    // eslint-disable-next-line unicorn/name-replacements -- CodeMirror's option name.
+    const state = EditorState.create({ doc: text });
+    const context = new (editorParseContext as EditorParseContextConstructor)(language.parser, state, [], Tree.empty, 0, viewport, [], null);
+    expect(context.work(PARSE_TIMEOUT_MS)).toBe(true);
+    expect(context.skipped[0]).toEqual({ from: 0, to: viewportLine });
+    expect(treeNodes(context.tree).filter((node) => node[0] === viewportLine && node[2] === 1)).toEqual([[viewportLine, viewportLine + 1, 1, 'em_formatting_formatting-em']]);
   });
 
   it('should resume after an edit from the chunks before it', () => {
