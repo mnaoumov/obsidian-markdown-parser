@@ -1184,6 +1184,20 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     }
 
     /*
+     * Obsidian: a `[` that opens the label opens link text inside it, which runs to the label's `]:`: the `[` is a link
+     * mark, a later `[` is text, and every token of the label wears the link style once more.
+     */
+    if (isEditor && stream.string.startsWith('[^[') && stream.pos >= 2) {
+      if (stream.pos === 2) {
+        stream.next();
+        setFormatting(state, 'link');
+        return `${getType(state) ?? ''} ${TOKEN_TYPES.linkText}`;
+      }
+      const type = matchRe(stream, /^\[[^\]\\]*/u) ? getType(state) : inlineNormal(stream, state);
+      return `${type ?? ''} ${TOKEN_TYPES.linkText}`;
+    }
+
+    /*
      * Obsidian: the label is read as inline markdown, as the editor reads the line from the label on as a line of its
      * own, so it wears the context styles, while the definition's marks wear none.
      */
@@ -1270,6 +1284,11 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
   function footnoteUrl(stream: Stream, state: MarkdownState): null | string {
     if (stream.eatSpace()) {
       return null;
+    }
+    // Obsidian: math right after the `]:` leaves the next word to be read here, after its spaces, which wear no class.
+    const math = isEditor && state.extensionsAllowed && stream.peek() === '$' ? editor.inlineHook(stream, state) : null;
+    if (math !== null) {
+      return math;
     }
     state.f = inlineNormal;
     state.inline = inlineNormal;

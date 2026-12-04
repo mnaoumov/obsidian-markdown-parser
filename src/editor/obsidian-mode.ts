@@ -32,12 +32,18 @@ import {
 } from './sub-modes.ts';
 
 const TOKEN_BREAK_RE = /[^\\][$|]/u;
+const TABLE_TOKEN_BREAK_RE = /[^\\]\|/u;
 // Obsidian counts a tab in a footnote continuation's indentation as four spaces, wherever it stands.
 const TAB_WIDTH = 4;
 const LIST_RE = /^(?:[*\-+]|^[0-9]+([.)]))\s+/u;
 // An internal link or an embed that its line closes: its embed mark and its text.
 const INTERNAL_LINK_START_RE = /^(!?)\[\[(.*?)\]\]/u;
-const EMAIL_RE = /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/u;
+/*
+ * Obsidian: an email address in inline text ends at a word boundary, and its local part is not quoted. A token that
+ * starts with an emphasis, highlight, strikethrough or code mark, even a single `=` or `~`, or with a comment's `%%`,
+ * is read as that mark first. A backtick is in no address.
+ */
+const EMAIL_RE = /^(?!%%)[^<>()[\]\\.,;:\s@"*_=~`][^<>()[\]\\.,;:\s@"`]*(?:\.[^<>()[\]\\.,;:\s@"`]+)*@(?:\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\]|(?:[a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,})\b/u;
 // Obsidian: an email address that starts a definition's destination ends at a word boundary, and its local part is not quoted.
 const DESTINATION_EMAIL_RE = /^[^<>()[\]\\.,;:\s@"]+(?:\.[^<>()[\]\\.,;:\s@"]+)*@(?:\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\]|(?:[a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,})\b/u;
 // Obsidian: a table's head and delimiter rows, the rows that continue it, and a delimiter cell.
@@ -165,6 +171,12 @@ export function createObsidianMode(): ObsidianMode {
     html: { isInText: isHtmlInText, mode: HTML_MODE }
   });
 
+  /*
+   * Obsidian: the first token after a definition's `]:`, which may be a URL, is never read as an email address, and an
+   * email address does not join a comment mark there.
+   */
+  let isReadingDefinitionBody = false;
+
   function modeOverride(stream: Stream, state: ObsidianState): null | string {
     const exit = state.hmdInnerExitChecker?.(stream, state) ?? null;
     const extraStyle = state.hmdInnerStyle;
@@ -186,7 +198,7 @@ export function createObsidianMode(): ObsidianMode {
       state.hmdInnerState = null;
       state.hmdOverride = null;
     }
-    ans += innerLineClasses(stream, state);
+    ans += innerLineClasses(state);
     if (exit) {
       state.hmdMathBlock = false;
     }
@@ -194,9 +206,10 @@ export function createObsidianMode(): ObsidianMode {
   }
 
   // Obsidian: the line classes of a token read by an inner mode.
-  function innerLineClasses(stream: Stream, state: ObsidianState): string {
+  function innerLineClasses(state: ObsidianState): string {
     let ans = state.hmdMathBlock ? ' line-HyperMD-math' : '';
-    if (stream.eol() && state.quote) {
+    // Obsidian: math anywhere on a quote line makes it a lazy one.
+    if (state.quote) {
       ans += ` line-HyperMD-quote line-HyperMD-quote-${String(state.quote)} line-HyperMD-quote-lazy`;
     }
     return ans;
@@ -210,9 +223,14 @@ export function createObsidianMode(): ObsidianMode {
    */
   function enterMath(stream: Stream, state: ObsidianState): null | string {
     const temporary = matchRe(stream, /^\${1,2}/u, false);
-    if (!temporary) {
-      // A bare URL or email address.
-      return !state.hmdLinkType && (matchRe(stream, URL_RE) || matchRe(stream, EMAIL_RE)) ? `${rawMode.getType(state) ?? ''} url` : null;
+    // A bare URL or email address. Obsidian: an email address that starts its line is read before math.
+    if (!temporary || stream.pos === 0) {
+      if (!state.hmdLinkType && (matchRe(stream, URL_RE) || (!isReadingDefinitionBody && matchRe(stream, EMAIL_RE)))) {
+        return `${rawMode.getType(state) ?? ''} url`;
+      }
+      if (!temporary) {
+        return null;
+      }
     }
     if (state.linkText || state.hmdLinkType === LinkType.Footref) {
       return null;
@@ -239,7 +257,7 @@ export function createObsidianMode(): ObsidianMode {
       state.hmdMathBlock = true;
     }
     state.hmdEnteredMath = true;
-    return ans + innerLineClasses(stream, state);
+    return ans + innerLineClasses(state);
   }
 
   function enterMode(stream: Stream, state: ObsidianState, mode: AnyMode | null, opt: EnterModeOptions): string {
@@ -334,13 +352,14 @@ export function createObsidianMode(): ObsidianMode {
       }
     }
     /*
-     * Obsidian: the token after a line's leading whitespace is read for math before the markdown mode reads the line's
-     * block structure, so math opens there even where that structure would be indented code, unless the line above is
-     * indented code.
+     * Obsidian: the token after a line's leading whitespace or quote marks is read for math before the markdown mode
+     * reads the line's block structure, so math opens there even where that structure would be indented code, unless the
+     * line above is indented code. The markdown mode then reads the rest of the line from its block structure on, so the
+     * whitespace right after such math wears no class.
      */
     if (
       !isBol && isInMarkdownInline && state.f === state.block && stream.peek() === '$' && !state.internalLink
-      && /^\s+$/u.test(stream.string.slice(0, stream.start)) && isMathAt(stream)
+      && /^[\s>]+$/u.test(stream.string.slice(0, stream.start)) && isMathAt(stream)
     ) {
       state.linkText = false;
       const math = enterMath(stream, state);
@@ -461,7 +480,16 @@ export function createObsidianMode(): ObsidianMode {
     if (footrefInternalLink || (isFootrefStart && matchRe(stream, INTERNAL_LINK_START_RE, false))) {
       readState.extensionsAllowed = false;
     }
+    isReadingDefinitionBody = readState.f === rawMode.footnoteUrl;
     ans += ` ${rawMode.token(stream, readState) ?? ''}`;
+    // Obsidian: an email address right after a comment's `%%` mark is read into the mark's token.
+    if (
+      readState === state && !isReadingDefinitionBody && !state.hmdLinkType && /\bcomment-(?:start|end)\b/u.test(ans)
+      && matchRe(stream, EMAIL_RE)
+    ) {
+      ans += ' url';
+    }
+    isReadingDefinitionBody = false;
     if (footrefInternalLink) {
       state.internalLink = { embed: Boolean(footrefInternalLink[1]), hasAlias: (footrefInternalLink[2] ?? '').includes('|'), part: 'target' };
       state.f = rawMode.internalLink;
@@ -512,7 +540,10 @@ export function createObsidianMode(): ObsidianMode {
     const isInCodeFence = state.code === -1;
     isInMarkdown &&= !(isInHTML || isInCodeFence);
     isInMarkdownInline = isInMarkdown && !(state.code || state.quoteFence || state.indentedCode || state.linkHref);
-    if (isInMarkdownInline && !isInPlainDefinition && (temporary = TOKEN_BREAK_RE.exec(stream.current()))) {
+    // Obsidian: a URL or an email address is not broken at a `$`, nor at a `|` outside a table.
+    const isUrl = /\burl\b/u.test(ans);
+    const tokenBreakRe = isUrl ? (state.hmdTable ? TABLE_TOKEN_BREAK_RE : null) : TOKEN_BREAK_RE;
+    if (isInMarkdownInline && !isInPlainDefinition && tokenBreakRe && (temporary = tokenBreakRe.exec(stream.current()))) {
       stream.pos = stream.start + (temporary.index ?? 0) + 1;
     }
     let current = stream.current();
@@ -650,8 +681,11 @@ export function createObsidianMode(): ObsidianMode {
       }
       if (state.hmdLinkType !== LinkType.None) {
         ans += ` ${LINK_STYLE.get(state.hmdLinkType) ?? ''}`;
-        // Obsidian: a footnote label's text between its brackets wears the footnote style twice, and its marks once.
-        if (state.hmdLinkType === LinkType.Footnote && wasLinkText && state.linkText && !ans.includes('formatting-link')) {
+        /*
+         * Obsidian: a footnote label's text between its brackets wears the footnote style twice, and its marks once. A `[`
+         * that opens link text inside the label is its text.
+         */
+        if (state.hmdLinkType === LinkType.Footnote && wasLinkText && state.linkText && (!ans.includes('formatting-link') || current === '[')) {
           ans += ` ${LINK_STYLE.get(state.hmdLinkType) ?? ''}`;
         }
       }

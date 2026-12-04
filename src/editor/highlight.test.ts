@@ -559,4 +559,66 @@ describe('highlight', () => {
     // A fence with no language has no mode of its own.
     expect(resumable).toEqual([true, false, false, true, false, false, true, false, false, true, true, true, true, true]);
   });
+
+  // The classes the live editor of Obsidian 1.15.1 gave these documents.
+  it('should read an email address anywhere in inline text, up to a word boundary', () => {
+    for (const text of ['x@y.zz w', 'x@y.zz, w', 'x@y.zzé', 'a x@y.zz, c', '> a@b.cc $x$ y', 'x@y.zz x@y.zz']) {
+      expect(urlTexts(text)).toContain(text.includes('a@b.cc') ? 'a@b.cc' : 'x@y.zz');
+    }
+    for (const text of ['x@y.zz9', 'x@y.zz_', '"a b"@c.dd e', 'a@b@c.dd e', '`x@y.zz` a', '_a@b.cc_', '[^1]: x@y.zz a', '[a]: x@y.zz b', '[^1]:x@y.zz a']) {
+      expect(urlTexts(text)).toEqual([]);
+    }
+    // A mark that starts the token is read first, even a single `=` or `~`, and the rest is the address.
+    for (const text of ['*x@y.zz a', '**x@y.zz a', '_x@y.zz a', '==x@y.zz==', '~~x@y.zz~~ b', '=x@y.zz a', '~x@y.zz a', '[^1]: =x@y.zz a']) {
+      expect(urlTexts(text)).toEqual(['x@y.zz']);
+    }
+    expect(spanClassesAt('*x@y.zz a', 1)).toBe('em url');
+    expect(spanClassesAt('==x@y.zz==', 2)).toBe('highlight url');
+    // Other characters are part of it, and a `$` or `|` in it breaks no token.
+    for (const text of ['#x@y.zz a', 'a !x@y.zz b', 'a=x@y.zz b', '%x@y.zz a', 'x|y@z.ab c', 'a b$c@d.ee f']) {
+      expect(urlTexts(text)).toEqual([/\S+@[a-z.]+[a-z]/u.exec(text)?.[0]]);
+    }
+    expect(urlTexts('https://a.bb/$x c')).toEqual(['https://a.bb/$x']);
+    // A backtick is in no address.
+    expect(urlTexts('a`b`c@d.ee f')).toEqual(['c@d.ee']);
+    // A comment's `%%` takes the address after it into its token, but not right after a definition's `]:`.
+    expect(urlTexts('%%x@y.zz a%%')).toEqual(['%%x@y.zz']);
+    expect(spanClassesAt('%%x@y.zz a%%', 0)).toBe('comment comment-start formatting url');
+    expect(urlTexts('%%a %%y@z.bb c')).toEqual(['%%y@z.bb']);
+    expect(urlTexts('[^1]: %%x@y.zz a%%')).toEqual(['x@y.zz']);
+    // An address that starts its line is read before math, and nowhere else.
+    expect(urlTexts('$x@y.zz$ a')).toEqual(['$x@y.zz']);
+    for (const text of ['a $x@y.zz$ b', '  $x@y.zz$ a', '> $x@y.zz$ a']) {
+      expect(urlTexts(text)).toEqual([]);
+    }
+  });
+
+  // The classes the live editor of Obsidian 1.15.1 gave these documents.
+  it('should make a quote line with math lazy, and read the line after math that opens its text from its block structure on', () => {
+    for (const text of ['> $x$ y', '> a $x$ y', '> > a $x$ y', '> $x$', '>$x$ y', '> $$x$$ y']) {
+      expect(highlight(text)[0]?.classes).toContain('HyperMD-quote-lazy');
+    }
+    expect(spanClassesAt('> $x$ y', 5)).toBe('');
+    expect(spanClassesAt('> $x$ y', 6)).toBe('quote quote-1');
+    expect(spanClassesAt('> $x$  *y*', 7)).toBe('em formatting formatting-em quote quote-1');
+    expect(spanClassesAt('> a $x$ y', 7)).toBe('quote quote-1');
+    expect(spanClassesAt('> $x$, y', 5)).toBe('quote quote-1');
+    // So is the line after math that opens a lazy definition's destination.
+    expect(spanClassesAt('> a\n[^b]: $x$ y', 13)).toBe('');
+    expect(spanClassesAt('> a\n[^b]: $x$ y', 14)).toBe('quote quote-1');
+  });
+
+  // The classes the live editor of Obsidian 1.15.1 gave these documents.
+  it('should read a `[` that opens a footnote definition\'s label as link text that runs to the label\'s `]:`', () => {
+    const footnoteClasses = 'hmd-barelink hmd-footnote link';
+    expect(spanClassesAt('[^[a]: x', 2)).toBe(`formatting formatting-link ${footnoteClasses}`);
+    expect(highlight('[^[a]: x')[0]?.spans.map((s) => s.classes.filter((c) => c === 'link').length)).toEqual([1, 2, 2, 1]);
+    expect(highlight('[^[[a]: x')[0]?.spans.map((s) => [s.from, s.to])).toEqual([[0, 2], [2, 3], [3, 5], [5, 7]]);
+    expect(spanClassesAt('[^[]: x', 3)).toBe(`formatting formatting-link ${footnoteClasses}`);
+  });
 });
+
+// The text of each span that wears `url`.
+function urlTexts(text: string): string[] {
+  return highlight(text).flatMap((line) => line.spans).filter((s) => s.classes.includes('url')).map((s) => text.slice(s.from, s.to));
+}
