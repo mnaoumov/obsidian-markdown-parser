@@ -70,6 +70,12 @@ describe('the obsidian-markdown oracle', () => {
     expect(sorted(editorDifferences(ORACLE))).toEqual(sorted(familyKeys(EDITOR_DIFFERENCE_FAMILIES)));
   });
 
+  it('reads a file whose app reported no version', () => {
+    const file: ObsidianMarkdownOracleFile = { examples: [], meta: { appVersion: null, userAgent: '' } };
+    expect(metadataDifferences(file)).toEqual([]);
+    expect(editorDifferences(file)).toEqual([]);
+  });
+
   it('keys a read by its suite and number', () => {
     expect(keyOf({ example: 3, suite: 'obsidian-markdown-spec' })).toBe('spec:3');
     expect(keyOf({ example: 3, suite: 'obsidian-markdown-test' })).toBe('test:3');
