@@ -14,6 +14,7 @@ import { createRequire } from 'node:module';
 
 import type { AnyMode } from './mode.ts';
 
+import { ensureNonNullable } from '../shared/ensure-non-nullable.ts';
 import { createMarkdownMode } from './markdown-mode.ts';
 
 interface CodeMirror5 {
@@ -153,7 +154,8 @@ export function isHtmlInText(state: object): boolean {
  */
 function findCodeMode(name: string): AnyMode {
   const info = codeMirror5.findModeByName(name);
-  const spec = info ? info.mime ?? info.mimes?.[0] ?? name : name;
+  // Every language the pinned CodeMirror 5 knows has a MIME type.
+  const spec = info ? ensureNonNullable(info.mime, 'the MIME type of the language') : name;
   if (info && info.mode !== 'null' && info.mode !== 'markdown') {
     try {
       // eslint-disable-next-line import-x/no-dynamic-require -- A fenced block's language mode is a CommonJS/UMD file found by name at run time.

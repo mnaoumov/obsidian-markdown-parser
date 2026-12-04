@@ -41,14 +41,46 @@ export interface DocumentRange {
   readonly to: number;
 }
 
-class EditorClassesView {
+/**
+ * The parts of an editor view the class renderer reads.
+ */
+export type EditorClassesViewSource = Pick<EditorView, 'state' | 'visibleRanges'>;
+
+/**
+ * The parts of a view update the class renderer reads.
+ */
+export interface EditorClassesViewUpdate extends Pick<ViewUpdate, 'docChanged' | 'startState' | 'state' | 'viewportChanged'> {
+  /**
+   * The view the update is for.
+   */
+  readonly view: Pick<EditorView, 'visibleRanges'>;
+}
+
+/**
+ * The plugin value of {@link editorClasses}: the decorations of the visible ranges, rebuilt when the document, the
+ * viewport or the tree changes.
+ */
+export class EditorClassesView {
+  /**
+   * The decorations of the visible ranges.
+   */
   public decorations: DecorationSet;
 
-  public constructor(view: EditorView) {
+  /**
+   * Decorates the view's visible ranges.
+   *
+   * @param view - The editor view.
+   */
+  public constructor(view: EditorClassesViewSource) {
     this.decorations = editorClassDecorations(view.state, view.visibleRanges);
   }
 
-  public update(update: ViewUpdate): void {
+  /**
+   * Rebuilds the decorations when the document, the viewport or the tree changed.
+   *
+   * @param update - The view update.
+   */
+  public update(update: EditorClassesViewUpdate): void {
     if (update.docChanged || update.viewportChanged || syntaxTree(update.startState) !== syntaxTree(update.state)) {
       this.decorations = editorClassDecorations(update.state, update.view.visibleRanges);
     }
@@ -58,7 +90,17 @@ class EditorClassesView {
 /**
  * Renders the classes of the editor-class tree in the visible ranges.
  */
-export const editorClasses = ViewPlugin.fromClass(EditorClassesView, { decorations: (plugin) => plugin.decorations });
+export const editorClasses = ViewPlugin.fromClass(EditorClassesView, { decorations: decorationsOf });
+
+/**
+ * Reads the decorations of the class renderer's plugin value, which the editor draws.
+ *
+ * @param plugin - The plugin value.
+ * @returns Its decorations.
+ */
+export function decorationsOf(plugin: EditorClassesView): DecorationSet {
+  return plugin.decorations;
+}
 
 /**
  * Builds the decorations for the classes of the editor-class tree in the given ranges.

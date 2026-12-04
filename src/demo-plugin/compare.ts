@@ -3,7 +3,7 @@
  *
  * The demo plugin's comparisons, free of Obsidian: the node list of an editor tree as the oracle reads it, where two
  * trees first give a character or a line different classes, where two node lists first differ, where two metadata
- * values first differ, and the median of timings.
+ * values first differ, the median of timings, and a report shortened for display.
  */
 
 import type { Tree } from '@lezer/common';
@@ -12,8 +12,7 @@ import type { OracleNode } from '../oracle/oracle-file.ts';
 
 import {
   classSetsOf,
-  compareCodeUnits,
-  lineStartsOf
+  compareCodeUnits
 } from '../oracle/classes/score.ts';
 
 /**
@@ -66,17 +65,12 @@ const PAIR = 2;
 export function findClassDifference(text: string, expected: readonly OracleNode[], actual: readonly OracleNode[]): ClassDifference | null {
   const expectedSets = classSetsOf(text, expected);
   const actualSets = classSetsOf(text, actual);
-  for (let index = 0; index < text.length; index++) {
-    if (!areSetsEqual(expectedSets.tok[index], actualSets.tok[index])) {
-      return { index, kind: 'character' };
-    }
+  const character = findFirstDifferentSet(expectedSets.tok, actualSets.tok);
+  if (character !== -1) {
+    return { index: character, kind: 'character' };
   }
-  for (const index of lineStartsOf(text).keys()) {
-    if (!areSetsEqual(expectedSets.line[index], actualSets.line[index])) {
-      return { index, kind: 'line' };
-    }
-  }
-  return null;
+  const line = findFirstDifferentSet(expectedSets.line, actualSets.line);
+  return line === -1 ? null : { index: line, kind: 'line' };
 }
 
 /**
@@ -117,12 +111,11 @@ export function findValueDifference(expected: unknown, actual: unknown): null | 
  * @returns The median, or `NaN` for an empty list.
  */
 export function median(values: readonly number[]): number {
-  if (values.length === 0) {
-    return NaN;
-  }
   const sorted = values.toSorted((a, b) => a - b);
   const middle = Math.floor(sorted.length * HALF);
-  return sorted.length % PAIR === 1 ? sorted[middle] ?? NaN : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) * HALF;
+  // The middle value of an odd count, the middle two of an even one, and none of an empty list, whose mean is `NaN`.
+  const middleValues = sorted.slice(middle - 1 + sorted.length % PAIR, middle + 1);
+  return middleValues.reduce((sum, value) => sum + value, 0) / middleValues.length;
 }
 
 /**
@@ -152,10 +145,23 @@ export function readTreeNodes(tree: Tree): OracleNode[] {
   }
 }
 
-function areSetsEqual(a: ReadonlySet<string> | undefined, b: ReadonlySet<string> | undefined): boolean {
-  const left = a ?? new Set<string>();
-  const right = b ?? new Set<string>();
-  return left.size === right.size && [...left].every((item) => right.has(item));
+/**
+ * Shortens a report for display: every list longer than the limit keeps its first entries and ends with a line saying
+ * how many more there are. The report itself is left as it is.
+ *
+ * @param report - The report.
+ * @param maxListed - How many entries of each list to keep.
+ * @returns The shortened copy.
+ */
+export function shortenReport(report: object, maxListed: number): object {
+  return Object.fromEntries(
+    Object.entries(report).map(([key, value]: [string, unknown]) => [
+      key,
+      Array.isArray(value) && value.length > maxListed
+        ? [...value.slice(0, maxListed), `... ${String(value.length - maxListed)} more`]
+        : value
+    ])
+  );
 }
 
 function findDifferenceAt(expected: unknown, actual: unknown, path: string): null | string {
@@ -184,6 +190,12 @@ function findDifferenceAt(expected: unknown, actual: unknown, path: string): nul
   return Object.is(expected, actual) ? null : path;
 }
 
+// The index of the first set that holds other classes than the actual one at its index, or -1. Both lists are as long.
+function findFirstDifferentSet(expected: readonly ReadonlySet<string>[], actual: readonly ReadonlySet<string>[]): number {
+  const actualKeys = actual.map((set) => setKey(set));
+  return expected.map((set) => setKey(set)).findIndex((key, index) => key !== actualKeys[index]);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -191,4 +203,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function normalize(value: unknown): unknown {
   const json = JSON.stringify(value);
   return json === undefined ? undefined : JSON.parse(json);
+}
+
+// A set's classes in one string, the same for the same classes in any order. A class name holds no space.
+function setKey(set: ReadonlySet<string>): string {
+  return [...set].toSorted(compareCodeUnits).join(' ');
 }

@@ -17,6 +17,7 @@ import type { StringStream as CodeMirrorStringStream } from '@codemirror/streamp
 
 import type { AnyMode } from './mode.ts';
 
+import { ensureNonNullable } from '../shared/ensure-non-nullable.ts';
 import {
   copyState,
   startState
@@ -123,7 +124,6 @@ export interface MarkdownState {
   comment: boolean;
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- The line tokenizer updates this state while consuming tokens and resetting lines.
   em: false | string;
-  readonly emoji: boolean;
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- The line tokenizer updates this state while consuming tokens and resetting lines.
   extensionsAllowed: boolean;
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- The line tokenizer updates this state while consuming tokens and resetting lines.
@@ -253,7 +253,6 @@ interface LineInfo {
 const DEFAULT_TOKEN_TYPES = {
   code: 'comment',
   em: 'em',
-  emoji: 'builtin',
   formatting: 'formatting',
   header: 'header',
   hr: 'hr',
@@ -275,7 +274,6 @@ const DEFAULT_TOKEN_TYPES = {
 const EDITOR_TOKEN_TYPES = {
   code: 'inline-code',
   em: 'em',
-  emoji: 'builtin',
   formatting: 'formatting',
   header: 'header',
   hr: 'line-HyperMD-hr line-background-HyperMD-hr-bg hr',
@@ -383,11 +381,10 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     state.highlight = false;
     state.quote = 0;
     state.indentedCode = false;
-    if (state.f === htmlBlock && state.htmlState && config.html.isInText(state.htmlState)) {
-      state.f = inlineNormal;
-      state.block = blockNormal;
-      state.htmlState = null;
-    }
+    /*
+     * The original also leaves an HTML block here when its state is back in text. In this port that never holds at a
+     * blank line: `htmlBlock` leaves the block on the token that brings its state back to text.
+     */
     state.trailingSpace = 0;
     state.trailingSpaceNewLine = false;
     state.prevLine = state.thisLine;
@@ -413,13 +410,14 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
         while (lineIndentation < (state.listStack.at(-1) ?? 0)) {
           state.listStack.pop();
           if (state.listStack.length > 0) {
-            state.indentation = state.listStack.at(-1) ?? 0;
+            state.indentation = ensureNonNullable(state.listStack.at(-1), 'the indentation of the enclosing list item');
           } else {
             state.list = false;
           }
         }
         if (state.list !== false) {
-          state.indentationDiff = lineIndentation - (state.listStack.at(-1) ?? 0);
+          // A list item still open holds its indentation on the stack.
+          state.indentationDiff = lineIndentation - ensureNonNullable(state.listStack.at(-1), 'the indentation of the enclosing list item');
         }
       }
     }
@@ -445,10 +443,10 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     let match: null | RegExpMatchArray = null;
     if (
       isFirstTokenOnLine && state.indentation <= maxNonCodeIndentation && (match = matchRe(stream, ATX_HEADER_RE))
-      && (match[1] ?? '').length <= 6
+      && ensureNonNullable(match[1], 'the heading mark').length <= 6
     ) {
       state.quote = 0;
-      state.header = (match[1] ?? '').length;
+      state.header = ensureNonNullable(match[1], 'the heading mark').length;
       state.thisLine.header = true;
       setFormatting(state, 'header');
       state.f = state.inline;
@@ -462,7 +460,7 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
       // Obsidian: a callout marker joins the quote mark, and is one only before whitespace or the end of its line.
       // A callout opens a quote: on a line's first mark only when the line above is not a quote line, even in a quote fence.
       return isEditor && (!isFirstTokenOnLine || state.lineStartQuote === 0) && matchRe(stream, /^\[![^\]]+\][+-]?(?:\s|$)\s*/u)
-        ? `${getType(state) ?? ''} hmd-callout line-HyperMD-callout`
+        ? `${ensureNonNullable(getType(state), 'the classes of the quote mark')} hmd-callout line-HyperMD-callout`
         : getType(state);
     }
     /*
@@ -475,7 +473,7 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     const isAfterQuoteMark = />\s*$/u.test(stream.string.slice(0, stream.start)) || (state.quoteOpen && state.indentation > maxNonCodeIndentation);
     const isFenceCanOpenBlock = isFirstTokenOnLine && state.indentation <= maxNonCodeIndentation;
     if (isEditor && state.quote && isAfterQuoteMark && !isFenceCanOpenBlock && (match = matchRe(stream, FENCED_CODE_RE))) {
-      state.quoteFence = state.quoteFence ? 0 : (match[1] ?? '').length;
+      state.quoteFence = state.quoteFence ? 0 : ensureNonNullable(match[1], 'the fence').length;
       return withCodeStyle(getType(state));
     }
     if (!isHr && !state.setext && isFirstTokenOnLine && state.indentation <= maxNonCodeIndentation && (match = matchRe(stream, LIST_RE))) {
@@ -539,8 +537,8 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     state.quoteFence = 0;
     state.fenceIndent = stream.indentation();
     state.fenceInList = state.list !== false;
-    state.fencedEndRE = new RegExp(String.raw`^\s*${match[1] ?? ''}+ *$`, 'u');
-    state.localMode = config.getCodeMode(match[2] ?? '');
+    state.fencedEndRE = new RegExp(String.raw`^\s*${ensureNonNullable(match[1], 'the fence')}+ *$`, 'u');
+    state.localMode = config.getCodeMode(ensureNonNullable(match[2], 'the language of the fence'));
     if (state.localMode) {
       state.localState = startState(state.localMode);
     }
@@ -552,8 +550,8 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
   }
 
   function htmlBlock(stream: Stream, state: MarkdownState): null | string {
-    const htmlState = state.htmlState ?? startState(htmlMode);
-    state.htmlState = htmlState;
+    // The HTML block opens with its state, and leaves it on the token that closes it.
+    const htmlState = ensureNonNullable(state.htmlState, 'the state of the HTML block');
     const style = htmlMode.token(stream, htmlState);
     if (config.html.isInText(htmlState) || (state.mdInside && stream.current().includes('>'))) {
       // Obsidian: HTML that ends inside the label of a definition opening its line hands the label back.
@@ -567,7 +565,7 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
   function local(stream: Stream, state: MarkdownState): null | string {
     // Obsidian: a fence line keeps its indentation in its own token, and a fence ignores the end of its list item.
     if (stream.sol()) {
-      state.indentation = (/^\s*/u.exec(stream.string)?.[0] ?? '').replaceAll('\t', () => EXPANDED_TAB).length;
+      state.indentation = ensureNonNullable(/^\s*/u.exec(stream.string), 'the indentation of the line')[0].replaceAll('\t', () => EXPANDED_TAB).length;
     }
     const currentListInd = state.listStack.at(-1) ?? 0;
     const maxFencedEndInd = currentListInd + 3;
@@ -638,9 +636,6 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
         styles.push(`highlight-${state.highlightColor}`);
       }
     }
-    if (state.emoji) {
-      styles.push(TOKEN_TYPES.emoji);
-    }
     if (state.linkText) {
       styles.push(TOKEN_TYPES.linkText);
     }
@@ -688,7 +683,7 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
 
   // Obsidian: a token of a quote fence wears the code style once, whether or not the state already gives it.
   function withCodeStyle(type: null | string): string {
-    return type?.split(' ').includes(TOKEN_TYPES.code) ? type : `${type ?? ''} ${TOKEN_TYPES.code}`;
+    return type?.split(' ').includes(TOKEN_TYPES.code) ? type : [type, TOKEN_TYPES.code].filter(Boolean).join(' ');
   }
 
   // eslint-disable-next-line typescript-dev-toolkit/no-undefined-return-type -- Mirrors CodeMirror 5's markdown mode, whose text handler answers `undefined` for no text, apart from `null`, the style of a token with no class.
@@ -719,8 +714,8 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
         return openFence(stream, state, fence);
       }
       const heading = isEditor ? matchRe(stream, ATX_HEADER_RE) : null;
-      if (heading && (heading[1] ?? '').length <= 6) {
-        state.header = (heading[1] ?? '').length;
+      if (heading && ensureNonNullable(heading[1], 'the heading mark').length <= 6) {
+        state.header = ensureNonNullable(heading[1], 'the heading mark').length;
         setFormatting(state, 'header');
         // The heading mark itself does not wear the list style.
         const list = state.list;
@@ -735,6 +730,9 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     if (state.taskList) {
       const task = matchRe(stream, TASK_LIST_RE);
       state.taskList = false;
+      /* v8 ignore start -- Outside the editor only the CodeMirror 5 `gfm` mode turns task lists on, and a `gfm` block
+       * gets no mode of its own here yet, an open defect: the live editor's classes for one are a known difference in
+       * `highlight.test.ts`. Until then this runs in the editor only, where every branch below takes the editor's side. */
       if (task || isEditor) {
         if (task?.[1] === ' ') {
           state.taskOpen = true;
@@ -742,8 +740,9 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
           state.taskClosed = true;
         }
         setFormatting(state, 'task');
-        return isEditor ? `${getType(state) ?? ''} line-HyperMD-task-line` : getType(state);
+        return isEditor ? `${ensureNonNullable(getType(state), 'the classes of the task mark')} line-HyperMD-task-line` : getType(state);
       }
+      /* v8 ignore stop */
     }
 
     state.taskOpen = false;
@@ -864,7 +863,7 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
       const linkMatch = matchRe(stream, isEmbed ? /^\[\[(.*?)\]\]/u : /^\[(.*?)\]\]/u, false);
       if (linkMatch) {
         stream.pos += isEmbed ? 2 : 1;
-        state.internalLink = { embed: isEmbed, hasAlias: (linkMatch[1] ?? '').includes('|'), part: 'target' };
+        state.internalLink = { embed: isEmbed, hasAlias: ensureNonNullable(linkMatch[1], 'the internal link').includes('|'), part: 'target' };
         state.f = internalLink;
         state.inline = internalLink;
         return `${getType(state) ?? ''} formatting-link formatting-link-start${isEmbed ? ' formatting-embed' : ''}`;
@@ -927,8 +926,7 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
       state.f = linkInline;
       state.inline = linkInline;
       setFormatting(state, 'link');
-      const type = getType(state);
-      return `${type ? `${type} ` : ''}${TOKEN_TYPES.linkEmail}`;
+      return `${ensureNonNullable(getType(state), 'the classes of the link mark')} ${TOKEN_TYPES.linkEmail}`;
     }
 
     if (ch === '<' && matchRe(stream, /^(!--|\?|!\[CDATA\[|[a-z][a-z0-9-]*(?:\s+[a-z_:.-]+(?:\s*=\s*[^>]+)?)*\s*(?:>|$))/iu, false)) {
@@ -1068,7 +1066,7 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     const part = link.part === 'alias' ? ' link-alias' : (link.hasAlias ? ' link-has-alias' : '');
     // Obsidian: a `%%` inside the link opens or closes a comment.
     if (state.extensionsAllowed && stream.match('%%', false)) {
-      return `${inlineNormal(stream, state) ?? ''} hmd-internal-link${embed}${part}`;
+      return [inlineNormal(stream, state), `hmd-internal-link${embed}${part}`].filter(Boolean).join(' ');
     }
     /*
      * Obsidian: any other character of the link is a token of its own, whose classes are a read of it as inline markdown
@@ -1078,7 +1076,7 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
      */
     if (state.list) {
       stream.next();
-      return `${getType(state) ?? ''} hmd-internal-link${embed}${part}`;
+      return `${ensureNonNullable(getType(state), 'the classes of the list item')} hmd-internal-link${embed}${part}`;
     }
     const readState = copyMarkdownState(state);
     readState.f = inlineNormal;
@@ -1117,20 +1115,17 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     return isEditor ? `${TOKEN_TYPES.linkInline} url` : TOKEN_TYPES.linkInline;
   }
 
+  /*
+   * The original also reads whitespace and any other character here, the latter as an error. This port enters it only
+   * when a `(` or a `[` follows the link text, so the token always opens the destination or the label.
+   */
   function linkHref(stream: Stream, state: MarkdownState): null | string {
-    if (stream.eatSpace()) {
-      return null;
-    }
-    const ch = stream.next();
-    if (ch === '(' || ch === '[') {
-      const inside = getLinkHrefInside(ch === '(' ? ')' : ']');
-      state.f = inside;
-      state.inline = inside;
-      setFormatting(state, 'link-string');
-      state.linkHref = true;
-      return getType(state);
-    }
-    return 'error';
+    const inside = getLinkHrefInside(stream.next() === '[' ? ']' : ')');
+    state.f = inside;
+    state.inline = inside;
+    setFormatting(state, 'link-string');
+    state.linkHref = true;
+    return getType(state);
   }
 
   function getLinkHrefInside(endChar: ')' | ']'): TokenFunction {
@@ -1191,10 +1186,10 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
       if (stream.pos === 2) {
         stream.next();
         setFormatting(state, 'link');
-        return `${getType(state) ?? ''} ${TOKEN_TYPES.linkText}`;
+        return `${ensureNonNullable(getType(state), 'the classes of the link mark')} ${TOKEN_TYPES.linkText}`;
       }
       const type = matchRe(stream, /^\[[^\]\\]*/u) ? getType(state) : inlineNormal(stream, state);
-      return `${type ?? ''} ${TOKEN_TYPES.linkText}`;
+      return [type, TOKEN_TYPES.linkText].filter(Boolean).join(' ');
     }
 
     /*
@@ -1266,7 +1261,7 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     if (internalLinkMatch) {
       const isEmbed = internalLinkMatch[1] === '!';
       stream.pos = start + (isEmbed ? 3 : 2);
-      state.internalLink = { embed: isEmbed, hasAlias: (internalLinkMatch[2] ?? '').includes('|'), part: 'target' };
+      state.internalLink = { embed: isEmbed, hasAlias: ensureNonNullable(internalLinkMatch[2], 'the internal link').includes('|'), part: 'target' };
       state.f = internalLink;
       state.inline = internalLink;
       return `${type} formatting-link formatting-link-start${isEmbed ? ' formatting-embed' : ''}`;
@@ -1326,7 +1321,6 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
         code: 0,
         comment: false,
         em: false,
-        emoji: false,
         extensionsAllowed: true,
         f: blockNormal,
         fencedEndRE: null,
@@ -1397,7 +1391,7 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
         if (!state.localState && state.block !== local) {
           state.f = state.block;
           if (state.f !== htmlBlock) {
-            const indentation = (matchRe(stream, /^\s*/u)?.[0] ?? '').replaceAll('\t', () => EXPANDED_TAB).length;
+            const indentation = ensureNonNullable(matchRe(stream, /^\s*/u), 'the indentation of the line')[0].replaceAll('\t', () => EXPANDED_TAB).length;
             state.indentation = indentation;
             state.indentationDiff = null;
             if (indentation > 0) {
