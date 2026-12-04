@@ -45,7 +45,7 @@ Two more functions give the steps on their own:
 
 ## Finding nodes with `unist-util-visit`
 
-The tree is standard mdast, so [`unist-util-visit`](https://github.com/syntax-tree/unist-util-visit) walks it, Obsidian nodes included. A type test narrows the node: `visit(tree, 'internalLink', (node) => ...)` gives an `InternalLink`, and `visit(tree, ['linkReference', 'imageReference'], ...)` gives either of the two. Install it beside this package (`npm install unist-util-visit`).
+The tree is standard mdast, so [`unist-util-visit`](https://github.com/syntax-tree/unist-util-visit) walks it, Obsidian nodes included. A type test narrows the node: `visit(tree, 'internalLink', (node) => ...)` gives an `InternalLink`. A list of types, such as `['linkReference', 'imageReference']`, does not narrow it, so for several types check `node.type` in the visitor, as below. Install it beside this package (`npm install unist-util-visit`).
 
 ```ts
 import { editMarkdown } from '@mnaoumov/obsidian-markdown-parser/mdast';
@@ -53,8 +53,8 @@ import { visit } from 'unist-util-visit';
 
 // Rename footnote 1 to 3. The [^1] in code, math and comments is no footnote node, so it stays.
 const edited = editMarkdown('Text[^1] and `[^1]`\n\n[^1]: The note.\n', (tree, editor) => {
-  visit(tree, ['footnoteReference', 'footnoteDefinition'], (node) => {
-    if (node.identifier === '1') {
+  visit(tree, (node) => {
+    if ((node.type === 'footnoteReference' || node.type === 'footnoteDefinition') && node.identifier === '1') {
       node.identifier = '3';
       node.label = '3';
       editor.rewrite(node);
