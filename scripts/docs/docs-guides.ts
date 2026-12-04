@@ -48,6 +48,7 @@ const GUIDE_ORDER = [
   'remark',
   'metadata',
   'stringify',
+  'edit',
   'cm6-host',
   'demo-plugin',
   'phase-0',

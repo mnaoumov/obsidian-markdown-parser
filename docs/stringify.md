@@ -13,6 +13,8 @@ const tree = parseMdast('See [[old]] and #draft');
 stringifyMdast(tree); // 'See [[new|New]] and #done\n'
 ```
 
+To change part of a note and keep the rest byte for byte, use [`editMarkdown`](edit.md).
+
 The same writer comes in two other forms:
 
 1. `mdastObsidianMarkdownToMarkdown` is a list of `mdast-util-to-markdown` extensions: GFM tables, strikethrough and bare URLs, and `mdastObsidianSyntaxToMarkdown` for the Obsidian syntax. It is the counterpart of `mdastObsidianMarkdown`.
@@ -84,4 +86,4 @@ The writer covers the micromark and mdast tree. It does not cover the tree `pars
 3. A block id on a line of its own is removed from the tree and moved into the previous block's `id`.
 4. A `highlight`'s `color` names an emoji that is no longer in its content.
 
-A writer would have to make up the spelling these fields dropped, so the note it wrote would differ from the source in ways Obsidian reads: an NFD file name, a callout type's case, a highlight's emoji. `parseRemark` is there to give the reading view's HTML and the worker's `CachedMetadata`, which nobody writes back. A tool that changes a note should parse it with `parseMdast` and write it with `stringifyMdast`. A tool that holds the `parseRemark` tree anyway can change the source text at a node's `position` offsets, which keeps everything else as written.
+A writer would have to make up the spelling these fields dropped, so the note it wrote would differ from the source in ways Obsidian reads: an NFD file name, a callout type's case, a highlight's emoji. `parseRemark` is there to give the reading view's HTML and the worker's `CachedMetadata`, which nobody writes back. A tool that changes a note should use `editMarkdown`, which writes only the changed nodes ([edit.md](edit.md)), or write the whole tree with `stringifyMdast`. A tool that holds the `parseRemark` tree anyway can change the source text at a node's `position` offsets, which keeps everything else as written.
