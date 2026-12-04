@@ -43,6 +43,35 @@ Two more functions give the steps on their own:
 1. `collectMarkdownEdits` gives the changes as `{ start, end, text }` edits, sorted and without overlaps. An editor plugin can send them to CodeMirror as one transaction, so the cursor and the undo history stay right.
 2. `applyTextEdits` applies such edits to a text.
 
+## Finding nodes with `unist-util-visit`
+
+The tree is standard mdast, so [`unist-util-visit`](https://github.com/syntax-tree/unist-util-visit) walks it, Obsidian nodes included. A type test narrows the node: `visit(tree, 'internalLink', (node) => ...)` gives an `InternalLink`, and `visit(tree, ['linkReference', 'imageReference'], ...)` gives either of the two. Install it beside this package (`npm install unist-util-visit`).
+
+```ts
+import { editMarkdown } from '@mnaoumov/obsidian-markdown-parser/mdast';
+import { visit } from 'unist-util-visit';
+
+// Rename footnote 1 to 3. The [^1] in code, math and comments is no footnote node, so it stays.
+const edited = editMarkdown('Text[^1] and `[^1]`\n\n[^1]: The note.\n', (tree, editor) => {
+  visit(tree, ['footnoteReference', 'footnoteDefinition'], (node) => {
+    if (node.identifier === '1') {
+      node.identifier = '3';
+      node.label = '3';
+      editor.rewrite(node);
+    }
+  });
+});
+// 'Text[^3] and `[^1]`\n\n[^3]: The note.\n'
+```
+
+1. **Order.** The walk goes in document order, a parent before its children. It has no leave handler. Where a rule needs the nodes around one, the third argument is the parent, and `unist-util-visit-parents` gives every ancestor.
+2. **Skipping.** Return `SKIP` to leave a node's children out, for example after replacing the node, since an edit inside a replaced node overlaps it and throws.
+3. **Code and comments.** Code, math and `%%` comments are literal nodes whose text has no children, so a visitor of links, tags, emphasis or text never reaches inside them.
+4. **Several rules in one walk.** Visit every node and `switch` on `node.type`: each `case` narrows the node.
+5. **Rules that may edit the same node.** Edits may not overlap, so independent rules that may both change one node run one `editMarkdown` each, each on the one before's result, as ESLint runs its fixes again until none is left.
+
+A visitor map built into `editMarkdown`, as ESLint rules have, was measured and not built. On a 618,000-character note of 19,901 nodes, the parse took 512 ms, one walk 11 ms and ten walks 142 ms, so ten rules sharing one walk save about a fifth of one pass, which the `switch` above gets as well. And the cases above are no shorter with a map than with `visit`.
+
 ## How nodes are written
 
 1. **What did not change keeps its source.** In a rewritten node, every child that is the same as before is copied from the source. Changing a heading's level keeps `__bold__` and `&amp;` in it as they are. Text is copied only when the nodes beside it did not change either. List items, table rows and table cells are always written again, but what is inside them is copied.
@@ -69,6 +98,8 @@ Two more functions give the steps on their own:
 | One link or tag replaced: every byte outside it stays | 0 |
 | Every internal link renamed: the result parses as the changed tree | 0 |
 | Every heading's level changed: the result parses as the changed tree | 1 |
+
+`src/syntax/unified/visit.test.ts` pins the `unist-util-visit` section: the walk reaches and narrows every Obsidian node type, and it runs the footnote rename, a link reference removal in a note with comments, and the Linter rules `emphasis-style` and `header-increment`.
 
 The one failure is a setext heading with an indented line `[^1]: d`. Its indent is all that keeps the line from being a footnote definition, and the writer does not keep that indent.
 
