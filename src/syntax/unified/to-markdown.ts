@@ -116,7 +116,7 @@ const OBSIDIAN_UNSAFE: Unsafe[] = [
 ];
 
 // Obsidian's own markers, as its editor writes a new list or rule: `-` bullets and rules, one space after a list marker.
-const DEFAULT_STRINGIFY_OPTIONS: StringifyMdastOptions = {
+export const DEFAULT_STRINGIFY_OPTIONS: StringifyMdastOptions = {
   bullet: '-',
   listItemIndent: 'one',
   rule: '-'

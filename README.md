@@ -26,7 +26,7 @@ What is not done yet is in [the write-up](https://mnaoumov.dev/obsidian-markdown
 | --- | --- |
 | `@mnaoumov/obsidian-markdown-parser/editor` | `highlight` and `highlightLines`: the classes Obsidian's editor puts on every character and line. `editorClassLanguage`: that tokenizer as a CodeMirror 6 `Language`, with incremental re-parsing. |
 | `@mnaoumov/obsidian-markdown-parser/lezer` | `parse`: the `@lezer/markdown` tree with the Obsidian syntax, and `obsidianMarkdown`, the syntax as `@lezer/markdown` extensions. |
-| `@mnaoumov/obsidian-markdown-parser/mdast` | `parseMdast`: an mdast tree with the Obsidian syntax, and the micromark and `mdast-util-from-markdown` extensions behind it. `stringifyMdast`: that tree written back as markdown, also as `mdast-util-to-markdown` extensions and a `remark-stringify` plugin. |
+| `@mnaoumov/obsidian-markdown-parser/mdast` | `parseMdast`: an mdast tree with the Obsidian syntax, and the micromark and `mdast-util-from-markdown` extensions behind it. `stringifyMdast`: that tree written back as markdown, also as `mdast-util-to-markdown` extensions and a `remark-stringify` plugin. `editMarkdown`: a note changed through that tree, every byte outside the changed nodes kept. |
 | `@mnaoumov/obsidian-markdown-parser/markdown-it` | `parseMarkdownIt`: markdown-it tokens with the Obsidian syntax, and `markdownItObsidianSyntax`, the markdown-it plugin. |
 | `@mnaoumov/obsidian-markdown-parser/remark` | `parseRemark`: the tree Obsidian's reading view and metadata worker parse, and `renderRemarkHtml`, its HTML. |
 | `@mnaoumov/obsidian-markdown-parser/metadata` | `parseMetadata`: the `CachedMetadata` Obsidian's metadata worker posts for a note. |

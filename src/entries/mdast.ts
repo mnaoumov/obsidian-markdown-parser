@@ -9,9 +9,26 @@
  * - {@link stringifyMdast} writes such a tree back as markdown, and {@link mdastObsidianMarkdownToMarkdown} and
  *   {@link remarkObsidianStringify} are that writer as `mdast-util-to-markdown` extensions and a `remark-stringify`
  *   plugin.
+ * - {@link editMarkdown} changes a note through its tree and keeps every byte outside the changed nodes,
+ *   {@link collectMarkdownEdits} gives those changes as text edits, and {@link applyTextEdits} applies them.
  * - {@link createMicromarkObsidianMarkdown} takes a preset with any of its flags overridden, and
  *   {@link micromarkQuirksHtml} renders micromark's events with Obsidian's quirks.
  */
+
+export type {
+  CollectMarkdownEditsOptions,
+  EditMarkdownOptions,
+  MarkdownEditor,
+  MarkdownEditorContent,
+  MarkdownTransform,
+  TextEdit
+} from '../syntax/unified/edit.ts';
+
+export {
+  applyTextEdits,
+  collectMarkdownEdits,
+  editMarkdown
+} from '../syntax/unified/edit.ts';
 
 export type {
   BlockId,
