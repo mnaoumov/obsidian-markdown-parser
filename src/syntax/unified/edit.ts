@@ -643,7 +643,29 @@ export function collectMarkdownEdits(source: string, transform: MarkdownTransfor
   const text = source.slice(shift);
   const tree = parseMdast(text, options.parse);
   const editor = new SourceEditor(text, tree, options.stringify ?? {});
-  transform(tree, editor);
+  // The interface's members are function properties, so a caller may pass one on detached, as in `node.children.map(editor.sourceOf)`.
+  transform(tree, {
+    insertAfter: (target, content) => {
+      editor.insertAfter(target, content);
+    },
+    insertBefore: (target, content) => {
+      // eslint-disable-next-line unicorn/prefer-modern-dom-apis -- The editor is no DOM node; its insertBefore takes mdast nodes.
+      editor.insertBefore(target, content);
+    },
+    remove: (target) => {
+      editor.remove(target);
+    },
+    replace: (target, content) => {
+      editor.replace(target, content);
+    },
+    replaceRange: (start, end, replacement) => {
+      editor.replaceRange(start, end, replacement);
+    },
+    rewrite: (target) => {
+      editor.rewrite(target);
+    },
+    sourceOf: (target) => editor.sourceOf(target)
+  });
   return editor.collect().map((edit) => ({ end: edit.end + shift, start: edit.start + shift, text: edit.text }));
 }
 
