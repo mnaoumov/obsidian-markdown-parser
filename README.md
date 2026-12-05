@@ -14,7 +14,7 @@ Tools that read an Obsidian vault outside the app (publishers, linters, static-s
 Released on npm from 1.0.0, following semantic versioning: a breaking change to the API waits for a major version. Measured against Obsidian 1.15.1 on desktop (1.14.4 on Android):
 
 1. **Editor classes:** every character and line of all 46,508 documents in eleven fuzzed corpora gets the live editor's classes ([phase-1.md](https://mnaoumov.dev/obsidian-markdown-parser/guides/phase-1/)).
-2. **Metadata:** `parseMetadata` equals the worker's `CachedMetadata` as JSON, key order included, on 3,846 documents run through the app's own worker and on the live app's metadata of all 674 spec examples ([metadata.md](https://mnaoumov.dev/obsidian-markdown-parser/guides/metadata/)).
+2. **Metadata:** `parseMetadata` equals the worker's `CachedMetadata` as JSON, key order included, on 3,854 documents run through the app's own worker and on the live app's metadata of all 674 spec examples ([metadata.md](https://mnaoumov.dev/obsidian-markdown-parser/guides/metadata/)).
 3. **Spec conformance:** with the `commonmark` preset, the micromark and markdown-it adapters pass all 652 examples of the CommonMark 0.31.2 suite and the Lezer tree passes 651 ([spec-suites.md](https://mnaoumov.dev/obsidian-markdown-parser/guides/spec-suites/)).
 4. **Live parsing:** the editor tokenizer resumes from any line and reuses the old parse after an edit, so an edit at the start of a 100,000-line document re-parses in under 1 ms ([cm6-host.md](https://mnaoumov.dev/obsidian-markdown-parser/guides/cm6-host/)).
 

@@ -27,6 +27,7 @@ import type {
   RemarkRoot
 } from './types.ts';
 
+import { ensureNonNullable } from '../shared/ensure-non-nullable.ts';
 import {
   BLOCK_STARTS,
   BLOCK_TOKENIZERS
@@ -200,10 +201,10 @@ export const OBSIDIAN_TOKENIZERS: RemarkTokenizers = {
     footnoteReference: { locator: locateFootnoteReference, startCharacters: '[', tokenize: footnoteReference },
     highlight: { locator: locateHighlight, startCharacters: '=', tokenize: highlight },
     inlineFootnote: { locator: locateInlineFootnote, startCharacters: '^', tokenize: inlineFootnote },
-    inlineMath: { locator: locateInlineMath, startCharacters: String.raw`\$`, tokenize: inlineMath },
+    inlineMath: { locator: locateInlineMath, startCharacters: '$', tokenize: inlineMath },
     internalLink: { locator: locateInternalLink, startCharacters: '![', tokenize: internalLink },
     reference: {
-      locator: INLINE_TOKENIZERS.reference?.locator ?? locateNothing,
+      locator: ensureNonNullable(INLINE_TOKENIZERS.reference, 'the reference tokenizer').locator,
       startCharacters: '![',
       tokenize: referenceUnlessFootnote
     },
@@ -220,7 +221,7 @@ export const OBSIDIAN_TOKENIZERS: RemarkTokenizers = {
  * is a hard break, however few the spaces.
  */
 export const SOFT_BREAK_AS_HARD_TOKENIZER: InlineTokenizer = {
-  locator: INLINE_TOKENIZERS.break?.locator ?? locateNothing,
+  locator: ensureNonNullable(INLINE_TOKENIZERS.break, 'the break tokenizer').locator,
   startCharacters: ' \n',
   tokenize: softBreakAsHard
 };
@@ -351,29 +352,24 @@ function attachBlockIds(root: RemarkRoot): void {
   }
 }
 
-function blockIdBlock(parser: RemarkParser, eat: Eat, value: string, isSilent: boolean): TokenizerResult {
+// Never asked in silent mode: no interrupt list names it.
+function blockIdBlock(parser: RemarkParser, eat: Eat, value: string, _isSilent: boolean): TokenizerResult {
   const match = BLOCK_ID_RE.exec(value);
   if (!match) {
     return;
   }
-  if (isSilent) {
-    return true;
-  }
   parser.hasFootnoteOrBlockId = true;
-  return eat.add(match[0], { type: 'blockId', value: match.groups?.['id'] ?? '' });
+  return eat.add(match[0], { type: 'blockId', value: ensureNonNullable(match.groups?.['id'], 'the id of a block id') });
 }
 
 // Only the rest of the inline content, to its end, can be a block id.
-function blockIdInline(parser: RemarkParser, eat: Eat, value: string, isSilent: boolean): TokenizerResult {
+function blockIdInline(parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   const match = INLINE_BLOCK_ID_RE.exec(value);
   if (!match) {
     return;
   }
-  if (isSilent) {
-    return true;
-  }
   parser.hasFootnoteOrBlockId = true;
-  return eat.add(match[0], { type: 'blockId', value: match.groups?.['id'] ?? '' });
+  return eat.add(match[0], { type: 'blockId', value: ensureNonNullable(match.groups?.['id'], 'the id of a block id') });
 }
 
 /*
@@ -416,15 +412,12 @@ function commentBlock(parser: RemarkParser, eat: Eat, value: string, isSilent: b
 }
 
 // `%%text%%` on one line.
-function commentInline(parser: RemarkParser, eat: Eat, value: string, isSilent: boolean): TokenizerResult {
+function commentInline(parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   const match = INLINE_COMMENT_RE.exec(value);
   if (!match) {
     return;
   }
-  if (isSilent) {
-    return true;
-  }
-  const content = match.groups?.['content'] ?? '';
+  const content = ensureNonNullable(match.groups?.['content'], 'the content of a comment');
   const start = shifted(eat, DELIMITER_LENGTH);
   // The children are read before the eat, as in `highlight`.
   return eat.add(match[0], { children: parser.tokenizeInline(content, start), type: 'obsidianComment', value: content });
@@ -550,15 +543,12 @@ function footnoteDefinition(parser: RemarkParser, eat: Eat, value: string, isSil
     count = 0;
   }
 
-  const add = eat(value.slice(0, last?.contentEnd ?? 0));
+  const add = eat(value.slice(0, ensureNonNullable(last, 'the last line of a footnote definition').contentEnd));
   const offsets = parser.offset;
   const content: string[] = [];
 
   for (let lineIndex = 0; lineIndex < count; lineIndex++) {
-    const line = lines[lineIndex];
-    if (!line) {
-      continue;
-    }
+    const line = ensureNonNullable(lines[lineIndex], 'a line of a footnote definition');
     const lineNumber = start.line + lineIndex;
     offsets.set(lineNumber, (offsets.get(lineNumber) ?? 0) + line.contentStart - line.start);
     content.push(value.slice(line.contentStart, line.end));
@@ -573,7 +563,7 @@ function footnoteDefinition(parser: RemarkParser, eat: Eat, value: string, isSil
 }
 
 // `[^label]`, with a label of no whitespace.
-function footnoteReference(parser: RemarkParser, eat: Eat, value: string, isSilent: boolean): TokenizerResult {
+function footnoteReference(parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   if (value.charCodeAt(0) !== LEFT_BRACKET || value.charCodeAt(1) !== CARET) {
     return;
   }
@@ -597,9 +587,6 @@ function footnoteReference(parser: RemarkParser, eat: Eat, value: string, isSile
   if (labelEnd === undefined || labelEnd === DELIMITER_LENGTH) {
     return;
   }
-  if (isSilent) {
-    return true;
-  }
 
   const label = value.slice(DELIMITER_LENGTH, labelEnd);
   parser.hasFootnoteOrBlockId = true;
@@ -618,7 +605,8 @@ function forEachListItem(node: RemarkNode, callback: (item: RemarkNode) => void)
 }
 
 // A first line `---`, up to the next line that opens with `---`, at the very start of the document.
-function frontmatter(parser: RemarkParser, eat: Eat, value: string, isSilent: boolean): TokenizerResult {
+// Never asked in silent mode: no interrupt list names it.
+function frontmatter(parser: RemarkParser, eat: Eat, value: string, _isSilent: boolean): TokenizerResult {
   if (!parser.atStart || !value.startsWith(`${FRONTMATTER_FENCE}\n`)) {
     return;
   }
@@ -631,14 +619,14 @@ function frontmatter(parser: RemarkParser, eat: Eat, value: string, isSilent: bo
   if (close === -1) {
     return;
   }
-  return isSilent || eat.add(value.slice(0, close + FRONTMATTER_FENCE.length), { type: 'yaml', value: value.slice(FRONTMATTER_FENCE.length + 1, close - 1) });
+  return eat.add(value.slice(0, close + FRONTMATTER_FENCE.length), { type: 'yaml', value: value.slice(FRONTMATTER_FENCE.length + 1, close - 1) });
 }
 
 /*
  * `==` before a non-space, closed by the first `==` after a character that is no whitespace. Four `=` open nothing. A
  * colored square or circle opening the text gives the highlight its color and is no part of its content.
  */
-function highlight(parser: RemarkParser, eat: Eat, value: string, isSilent: boolean): TokenizerResult {
+function highlight(parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   if (!value.startsWith('==') || value.startsWith('====') || WHITESPACE_RE.test(value.charAt(DELIMITER_LENGTH))) {
     return;
   }
@@ -647,11 +635,8 @@ function highlight(parser: RemarkParser, eat: Eat, value: string, isSilent: bool
   if (content === null) {
     return;
   }
-  if (isSilent) {
-    return true;
-  }
 
-  const marker = String.fromCodePoint(content.codePointAt(0) ?? 0);
+  const marker = String.fromCodePoint(ensureNonNullable(content.codePointAt(0), 'the first character of a highlight'));
   const color = HIGHLIGHT_COLORS[marker] ?? null;
   const markerLength = color ? marker.length : 0;
   const start = shifted(eat, DELIMITER_LENGTH + markerLength);
@@ -690,7 +675,7 @@ function highlightContent(value: string): null | string {
  * `^[text]`, closed by the `]` that balances its brackets, outside code spans and past backslash escapes. The text is
  * inline content.
  */
-function inlineFootnote(parser: RemarkParser, eat: Eat, value: string, isSilent: boolean): TokenizerResult {
+function inlineFootnote(parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   if (value.charCodeAt(0) !== CARET || value.charCodeAt(1) !== LEFT_BRACKET) {
     return;
   }
@@ -745,9 +730,6 @@ function inlineFootnote(parser: RemarkParser, eat: Eat, value: string, isSilent:
   if (contentEnd === undefined) {
     return;
   }
-  if (isSilent) {
-    return true;
-  }
 
   const start = shifted(eat, DELIMITER_LENGTH);
   parser.hasFootnoteOrBlockId = true;
@@ -755,20 +737,14 @@ function inlineFootnote(parser: RemarkParser, eat: Eat, value: string, isSilent:
   return eat.add(value.slice(0, index), { children: parser.tokenizeInline(value.slice(DELIMITER_LENGTH, contentEnd), start), type: 'inlineFootnote' });
 }
 
-function inlineMath(_parser: RemarkParser, eat: Eat, value: string, isSilent: boolean): TokenizerResult {
+function inlineMath(_parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   const length = value.length;
-  const isEscaped = value.charCodeAt(0) === BACKSLASH;
-  let index = isEscaped ? 1 : 0;
-
-  if (value.charCodeAt(index) !== DOLLAR) {
+  // An escaped `\$` is the escape tokenizer's, which is tried first: `$` is one of the characters it escapes.
+  if (value.charCodeAt(0) !== DOLLAR) {
     return;
   }
 
-  index++;
-
-  if (isEscaped) {
-    return isSilent || eat.add(value.slice(0, index), { type: 'text', value: '$' });
-  }
+  let index = 1;
 
   const isDisplay = value.charCodeAt(index) === DOLLAR;
   if (isDisplay) {
@@ -812,7 +788,7 @@ function inlineMath(_parser: RemarkParser, eat: Eat, value: string, isSilent: bo
   if (contentEnd === undefined) {
     return;
   }
-  return isSilent || eat.add(value.slice(0, index), { display: isDisplay, type: 'inlineMath', value: value.slice(contentStart, contentEnd) });
+  return eat.add(value.slice(0, index), { display: isDisplay, type: 'inlineMath', value: value.slice(contentStart, contentEnd) });
 }
 
 function insertAll<Name extends string>(methods: readonly Name[], insertions: readonly (readonly [name: Name, anchor: Name, isAfter?: boolean])[]): Name[] {
@@ -828,15 +804,12 @@ function insertAll<Name extends string>(methods: readonly Name[], insertions: re
  * `[[target|alias]]` or `![[target|alias]]` on one line, closed by the first `]]`, with no `[[` inside. The alias starts
  * at the first `|` that is not the first character.
  */
-function internalLink(_parser: RemarkParser, eat: Eat, value: string, isSilent: boolean): TokenizerResult {
+function internalLink(_parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   const match = INTERNAL_LINK_RE.exec(value);
   const content = match?.groups?.['content']?.trim();
 
   if (!match || content === undefined || content.includes('[[')) {
     return;
-  }
-  if (isSilent) {
-    return true;
   }
 
   return eat.add(match[0], { ...parseInternalLink(content), type: match.groups?.['embed'] ? 'embed' : 'internalLink' });
@@ -866,10 +839,8 @@ function lastBlockId(node: RemarkNode): null | string {
 
 // A `^` at the start of no inline content, after whitespace.
 function locateBlockId(_parser: RemarkParser, value: string, fromIndex: number): number {
+  // The text tokenizer asks from its second character on, so a ^ is never the first one.
   for (let index = value.indexOf('^', fromIndex); index !== -1; index = value.indexOf('^', index + 1)) {
-    if (index <= 0) {
-      return -1;
-    }
     if (WHITESPACE_RE.test(value.charAt(index - 1))) {
       return index;
     }
@@ -904,10 +875,6 @@ function locateInternalLink(_parser: RemarkParser, value: string, fromIndex: num
 }
 
 // A `#` at the start of the inline content, or after whitespace.
-function locateNothing(): number {
-  return -1;
-}
-
 function locateTag(_parser: RemarkParser, value: string, fromIndex: number): number {
   for (let index = value.indexOf('#', fromIndex); index !== -1; index = value.indexOf('#', index + 1)) {
     if (index <= 0 || WHITESPACE_RE.test(value.charAt(index - 1))) {
@@ -1005,12 +972,12 @@ function nextLineEnd(value: string, lineStart: number): number {
 }
 
 // `[` not followed by `^`, or `![` not followed by `^`: a footnote is no link reference.
-function referenceUnlessFootnote(parser: RemarkParser, eat: Eat, value: string, isSilent: boolean): TokenizerResult {
+function referenceUnlessFootnote(parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   const index = value.charCodeAt(0) === EXCLAMATION_MARK ? 1 : 0;
   if (value.charCodeAt(index) !== LEFT_BRACKET || value.charCodeAt(index + 1) === CARET) {
     return;
   }
-  return INLINE_TOKENIZERS.reference?.tokenize(parser, eat, value, isSilent);
+  return INLINE_TOKENIZERS.reference?.tokenize(parser, eat, value);
 }
 
 /*
@@ -1023,10 +990,7 @@ function resolveFootnoteReferences(identifiers: ReadonlySet<string>, references:
       continue;
     }
 
-    const text: RemarkNode = { type: 'text', value: node.identifier };
-    if (node.position) {
-      text.position = node.position;
-    }
+    const text: RemarkNode = { position: ensureNonNullable(node.position, 'the position of a footnote reference'), type: 'text', value: node.identifier };
     parent.children[index] = text;
   }
 }
@@ -1061,24 +1025,24 @@ function skipWhitespace(value: string): number {
   return index;
 }
 
-function softBreakAsHard(_parser: RemarkParser, eat: Eat, value: string, isSilent: boolean): TokenizerResult {
+function softBreakAsHard(_parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   const index = skip(value, 0, SPACE);
   if (value.charCodeAt(index) !== LINE_FEED) {
     return;
   }
-  return isSilent || eat.add(value.slice(0, index + 1), { type: 'break' });
+  return eat.add(value.slice(0, index + 1), { type: 'break' });
 }
 
 /*
  * `#` followed by characters that are no whitespace, ASCII punctuation but `-`, `/` and `_`, or General or
  * Supplemental Punctuation. A name of digits only is no tag.
  */
-function tag(_parser: RemarkParser, eat: Eat, value: string, isSilent: boolean): TokenizerResult {
+function tag(_parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   const match = TAG_RE.exec(value);
   if (!match || NUMBER_TAG_RE.test(match[0])) {
     return;
   }
-  return isSilent || eat.add(match[0], { name: match[0].slice(1), type: 'tag' });
+  return eat.add(match[0], { name: match[0].slice(1), type: 'tag' });
 }
 
 // Visits the tree in document order, but the inside of inline footnotes.
@@ -1087,10 +1051,7 @@ function visit(node: RemarkNode, visitor: (node: RemarkNode, parent: RemarkParen
     return;
   }
   for (let index = 0; index < node.children.length; index++) {
-    const child = node.children[index];
-    if (!child) {
-      continue;
-    }
+    const child = ensureNonNullable(node.children[index], 'a child of the node');
 
     visitor(child, node, index);
     visit(child, visitor);

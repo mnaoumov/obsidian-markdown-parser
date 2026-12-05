@@ -4,11 +4,22 @@ import {
   it
 } from 'vitest';
 
+import type {
+  RemarkNode,
+  RemarkRoot
+} from './types.ts';
+
 import { renderRemarkHtml } from './html.ts';
 import { parseRemark } from './parse.ts';
 
 function render(markdown: string): string {
   return renderRemarkHtml(parseRemark(markdown));
+}
+
+// Renders a tree made by hand: the renderer takes any tree, not only one the parser made.
+function renderNodes(children: readonly unknown[]): string {
+  const root: RemarkRoot = { children: children as RemarkNode[], type: 'root' };
+  return renderRemarkHtml(root);
 }
 
 describe('renderRemarkHtml', () => {
@@ -96,5 +107,50 @@ describe('renderRemarkHtml', () => {
     expect(render('# h\n\n> q\n\n***\n\n~~d~~ **s** `c\nd`')).toBe(
       '<h1>h</h1>\n<blockquote>\n<p>q</p>\n</blockquote>\n<hr>\n<p><del>d</del> <strong>s</strong> <code>c d</code></p>\n'
     );
+  });
+
+  it('drops the whitespace after a hard break from the first text of an element, and leaves an element without text', () => {
+    expect(render('a  \n[ b](c)')).toBe('<p>a<br>\n<a href="c">b</a></p>\n');
+    expect(render('a  \n![](x)')).toBe('<p>a<br>\n<img src="x"></p>\n');
+    expect(render('a  \n<b>x</b>')).toBe('<p>a<br>\n<b>x</b></p>\n');
+  });
+
+  it('encodes a lone surrogate in a URL as the replacement character', () => {
+    expect(render('[a](x\u{D800}y)')).toBe('<p><a href="x%EF%BF%BDy">a</a></p>\n');
+  });
+
+  it('drops a footnote reference or an inline footnote inside an inline footnote, which has no number', () => {
+    expect(render('^[see [^1]]\n\n[^1]: x')).toContain('<li data-footnote-id="fn-1" id="fn-1">see <a');
+    expect(render('^[a ^[b]]')).toContain('<li data-footnote-id="fn-1" id="fn-1">a <a');
+  });
+
+  describe('a tree the parser does not make', () => {
+    const paragraph = { children: [{ type: 'text', value: 'x' }], type: 'paragraph' };
+    const row = { children: [{ children: [{ type: 'text', value: 'c' }], padding: { after: '', before: '' }, type: 'tableCell' }], type: 'tableRow' };
+
+    it('renders a list item outside a list as loose or tight by its own spread', () => {
+      expect(renderNodes([{ checked: null, checklist: null, children: [paragraph], spread: true, type: 'listItem' }])).toBe('<li>\n<p>x</p>\n</li>\n');
+      expect(renderNodes([{ checked: null, checklist: null, children: [paragraph], spread: false, type: 'listItem' }])).toBe('<li>x</li>\n');
+    });
+
+    it('renders a table row outside a table as plain blocks', () => {
+      expect(renderNodes([row])).toBe('<div><div>c</div></div>\n');
+    });
+
+    it('renders a table without alignments by its cells, skipping a child that is no row, and a table with no rows', () => {
+      expect(renderNodes([{ align: [], children: [paragraph, row], type: 'table' }])).toBe(
+        '<table>\n<thead>\n<tr>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>c</td>\n</tr>\n</tbody>\n</table>\n'
+      );
+      expect(renderNodes([{ align: [null], children: [], type: 'table' }])).toBe('<table>\n<thead>\n</thead>\n</table>\n');
+    });
+
+    it('reverts a full reference with an empty label by its identifier', () => {
+      expect(renderNodes([{ children: [{ children: [{ type: 'text', value: 't' }], identifier: 'id', label: '', referenceType: 'full', type: 'linkReference' }], type: 'paragraph' }]))
+        .toBe('<p>[t][id]</p>\n');
+    });
+
+    it('refuses a node type it does not know', () => {
+      expect(() => renderNodes([{ type: 'unknown' }])).toThrow('Unknown node type');
+    });
   });
 });

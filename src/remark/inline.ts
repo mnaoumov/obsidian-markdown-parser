@@ -25,6 +25,7 @@ import type {
   RemarkReferenceType
 } from './types.ts';
 
+import { ensureNonNullable } from '../shared/ensure-non-nullable.ts';
 import {
   HTML_TAG_RE,
   isWhitespaceCharacter,
@@ -84,7 +85,7 @@ export const INLINE_TOKENIZERS: Readonly<Partial<Record<InlineTokenizerName, Inl
   url: { locator: locateUrl, notInLink: true, startCharacters: 'hHw', tokenize: literalUrl }
 };
 
-function autoLink(parser: RemarkParser, eat: Eat, value: string, silent: boolean): TokenizerResult {
+function autoLink(parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   let subvalue = '';
   const length = value.length;
   let index = 0;
@@ -155,10 +156,6 @@ function autoLink(parser: RemarkParser, eat: Eat, value: string, silent: boolean
     return;
   }
 
-  if (silent) {
-    return true;
-  }
-
   linkValue += queue;
   let content = linkValue;
   subvalue += linkValue + character;
@@ -198,7 +195,7 @@ function countOf(value: string, character: string): number {
   return count;
 }
 
-function email(parser: RemarkParser, eat: Eat, value: string, silent: boolean): TokenizerResult {
+function email(parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   let index = 0;
   const length = value.length;
   let firstDot = -1;
@@ -245,10 +242,6 @@ function email(parser: RemarkParser, eat: Eat, value: string, silent: boolean): 
 
   const content = value.slice(0, index);
 
-  if (silent) {
-    return true;
-  }
-
   const children = withTextOnly(parser, () => parser.tokenizeInline(content, eat.now()));
 
   return eat.add(content, {
@@ -259,7 +252,7 @@ function email(parser: RemarkParser, eat: Eat, value: string, silent: boolean): 
   });
 }
 
-function emphasis(parser: RemarkParser, eat: Eat, value: string, silent: boolean): TokenizerResult {
+function emphasis(parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   const character = value.charAt(0);
 
   if (character !== '*' && character !== '_') {
@@ -270,10 +263,6 @@ function emphasis(parser: RemarkParser, eat: Eat, value: string, silent: boolean
 
   if (close === -1) {
     return;
-  }
-
-  if (silent) {
-    return true;
   }
 
   // The content is everything between the markers, escapes included.
@@ -289,15 +278,11 @@ function emphasis(parser: RemarkParser, eat: Eat, value: string, silent: boolean
   });
 }
 
-function escape(_parser: RemarkParser, eat: Eat, value: string, silent: boolean): TokenizerResult {
+function escape(_parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   if (value.startsWith('\\')) {
     const character = value.charAt(1);
 
     if (character && isEscapable(character)) {
-      if (silent) {
-        return true;
-      }
-
       return eat.add(`\\${character}`, character === '\n' ? { type: 'break' } : { type: 'text', value: character });
     }
   }
@@ -310,7 +295,8 @@ function escape(_parser: RemarkParser, eat: Eat, value: string, silent: boolean)
  * opener that never closes scans to the end of its text, so a run of them cost the square of the text. The scan's state
  * at a marker is its index, whether the character before was the marker and whether the content so far holds more
  * than whitespace, and the same state always ends the same way, so each is remembered by its index in the text and a
- * later opener stops at the first state an earlier one passed.
+ * later opener stops at the first state an earlier one passed. Only a scan that found no close is remembered: one that
+ * found a close is eaten up to it, so no later opener of the text reaches a state it passed.
  */
 function findEmphasisClose(parser: RemarkParser, value: string, marker: string): number {
   const memo = parser.scanMemo(marker === '*' ? 'emphasis*' : 'emphasis_', value);
@@ -327,10 +313,7 @@ function findEmphasisClose(parser: RemarkParser, value: string, marker: string):
 
     if (memo && value.charCodeAt(index) === markerCode) {
       const key = ((memo.base + index) * 4) + (previous === marker ? 2 : 0) + (hasContent ? 1 : 0);
-      const known = memo.map.get(key);
-
-      if (known !== undefined) {
-        close = known === -1 ? -1 : known - memo.base;
+      if (memo.map.has(key)) {
         break;
       }
 
@@ -371,18 +354,16 @@ function findEmphasisClose(parser: RemarkParser, value: string, marker: string):
     index++;
   }
 
-  if (memo) {
-    const found = close === -1 ? -1 : memo.base + close;
-
+  if (memo && close === -1) {
     for (const key of visited) {
-      memo.map.set(key, found);
+      memo.map.set(key, -1);
     }
   }
 
   return close;
 }
 
-function hardBreak(_parser: RemarkParser, eat: Eat, value: string, silent: boolean): TokenizerResult {
+function hardBreak(_parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   const length = value.length;
   let index = -1;
   let queue = '';
@@ -393,10 +374,6 @@ function hardBreak(_parser: RemarkParser, eat: Eat, value: string, silent: boole
     if (character === '\n') {
       if (index < MIN_BREAK_LENGTH) {
         return;
-      }
-
-      if (silent) {
-        return true;
       }
 
       queue += character;
@@ -423,7 +400,7 @@ function hasClosingBracket(parser: RemarkParser, value: string): boolean {
   return (scope ? scope.indexOf(value, ']', 1) : locateClosingBracket(parser, value, 1)) !== -1;
 }
 
-function inlineCode(_parser: RemarkParser, eat: Eat, value: string, silent: boolean): TokenizerResult {
+function inlineCode(_parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   let length = value.length;
   let index = 0;
   let closingFenceStart: number | undefined;
@@ -465,10 +442,6 @@ function inlineCode(_parser: RemarkParser, eat: Eat, value: string, silent: bool
     return;
   }
 
-  if (silent) {
-    return true;
-  }
-
   // Remove the first and last space or line feed, when both exist and the content holds other characters.
   index = openingFenceEnd;
   length = closingFenceStart;
@@ -502,7 +475,7 @@ function inlineCode(_parser: RemarkParser, eat: Eat, value: string, silent: bool
   });
 }
 
-function inlineHtml(parser: RemarkParser, eat: Eat, value: string, silent: boolean): TokenizerResult {
+function inlineHtml(parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   const length = value.length;
 
   if (!value.startsWith('<') || length < 3) {
@@ -519,10 +492,6 @@ function inlineHtml(parser: RemarkParser, eat: Eat, value: string, silent: boole
 
   if (!match) {
     return;
-  }
-
-  if (silent) {
-    return true;
   }
 
   const subvalue = match[0];
@@ -560,7 +529,7 @@ function isWordCharacter(character: string): boolean {
   return WORD_CHARACTER_RE.test(character.charAt(0));
 }
 
-function link(parser: RemarkParser, eat: Eat, value: string, silent: boolean): TokenizerResult {
+function link(parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   let subvalue = '';
   let index = 0;
   let character = value.charAt(0);
@@ -806,10 +775,6 @@ function link(parser: RemarkParser, eat: Eat, value: string, silent: boolean): T
     return;
   }
 
-  if (silent) {
-    return true;
-  }
-
   subvalue += ')';
 
   url = parser.decodeRaw(parser.unescape(url), eat.test(beforeUrl).end, false);
@@ -840,7 +805,7 @@ function link(parser: RemarkParser, eat: Eat, value: string, silent: boolean): T
   });
 }
 
-function literalUrl(parser: RemarkParser, eat: Eat, value: string, silent: boolean): TokenizerResult {
+function literalUrl(parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   const length = value.length;
   let protocolless = false;
   let index = 0;
@@ -900,14 +865,10 @@ function literalUrl(parser: RemarkParser, eat: Eat, value: string, silent: boole
   }
 
   // An underscore in the last two domain parts ends it: `www.sub_domain.example.com` is a link, `www.ex_ample.com` is not.
-  const lastTwoPartsStart = dots.length < 2 ? start : (dots.at(-2) ?? 0) + 1;
+  const lastTwoPartsStart = dots.length < 2 ? start : ensureNonNullable(dots.at(-2), 'the dot before the last') + 1;
 
   if (value.slice(lastTwoPartsStart, index).includes('_')) {
     return;
-  }
-
-  if (silent) {
-    return true;
   }
 
   let end = index;
@@ -1048,12 +1009,9 @@ function locateEachAfterStart(markers: Markers, value: string, base: number, ent
 
   let nearest = -1;
   for (let alternative = 0; alternative < count; alternative++) {
-    const last = alternatives[alternative];
-    if (!last) {
-      continue;
-    }
+    const last = ensureNonNullable(alternatives[alternative], 'the entry of a marker');
     if (!(last.from <= from && (last.at === -1 || from <= last.at))) {
-      const index = value.indexOf(prefixes[alternative] ?? '', 1);
+      const index = value.indexOf(ensureNonNullable(prefixes[alternative], 'a marker'), 1);
       last.at = index === -1 ? -1 : base + index;
       last.from = from;
     }
@@ -1120,7 +1078,7 @@ function locateFirst(markers: Markers, value: string, fromIndex: number): number
 
     // An indexed loop: an `entries()` iterator per character cost more than the scan itself on long notes.
     for (let alternative = 0; alternative < count; alternative++) {
-      if (firstCodes[alternative] === code && value.startsWith(prefixes[alternative] ?? '', index)) {
+      if (firstCodes[alternative] === code && value.startsWith(ensureNonNullable(prefixes[alternative], 'a marker'), index)) {
         return index;
       }
     }
@@ -1172,11 +1130,8 @@ function nearestAfterStart(parser: RemarkParser, value: string, scope: TokenizeS
   const nearest = scope.nearest;
   const tokenizers = parser.inlineTokenizers;
 
+  // A run eats up to the nearest construct, so the next run starts at it at the earliest, and it is never still ahead.
   if (nearest.from <= from && nearest.tokenizers === tokenizers) {
-    if (from <= nearest.at) {
-      return nearest.at;
-    }
-
     const passed = from <= nearest.otherAt ? textLocatorsOf(parser)[nearest.locatorIndex] : undefined;
 
     if (passed) {
@@ -1234,7 +1189,7 @@ function nearestAfterStart(parser: RemarkParser, value: string, scope: TokenizeS
   return nearestAt;
 }
 
-function reference(parser: RemarkParser, eat: Eat, value: string, silent: boolean): TokenizerResult {
+function reference(parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   let character = value.charAt(0);
   let index = 0;
   const length = value.length;
@@ -1351,10 +1306,6 @@ function reference(parser: RemarkParser, eat: Eat, value: string, silent: boolea
     return;
   }
 
-  if (silent) {
-    return true;
-  }
-
   const now = eat.now();
   now.column += intro.length;
   now.offset += intro.length;
@@ -1383,7 +1334,7 @@ function reference(parser: RemarkParser, eat: Eat, value: string, silent: boolea
   });
 }
 
-function strikethrough(parser: RemarkParser, eat: Eat, value: string, silent: boolean): TokenizerResult {
+function strikethrough(parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   let character = '';
   let previous = '';
   let preceding = '';
@@ -1403,10 +1354,6 @@ function strikethrough(parser: RemarkParser, eat: Eat, value: string, silent: bo
     character = value.charAt(index);
 
     if (character === '~' && previous === '~' && (!preceding || !isWhitespaceCharacter(preceding))) {
-      if (silent) {
-        return true;
-      }
-
       // The children are read before the eat, as in `emphasis`.
       return eat.add(`~~${subvalue}~~`, {
         children: parser.tokenizeInline(subvalue, now),
@@ -1422,7 +1369,7 @@ function strikethrough(parser: RemarkParser, eat: Eat, value: string, silent: bo
   return;
 }
 
-function strong(parser: RemarkParser, eat: Eat, value: string, silent: boolean): TokenizerResult {
+function strong(parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   let index = 0;
   let character = value.charAt(index);
 
@@ -1446,10 +1393,6 @@ function strong(parser: RemarkParser, eat: Eat, value: string, silent: boolean):
       if (character !== marker) {
         if (!queue.trim()) {
           return;
-        }
-
-        if (silent) {
-          return true;
         }
 
         const now = eat.now();
@@ -1476,11 +1419,7 @@ function strong(parser: RemarkParser, eat: Eat, value: string, silent: boolean):
   return;
 }
 
-function text(parser: RemarkParser, eat: Eat, value: string, silent: boolean): TokenizerResult {
-  if (silent) {
-    return true;
-  }
-
+function text(parser: RemarkParser, eat: Eat, value: string): TokenizerResult {
   let min = value.length;
   const valueScope = parser.scopeOf(value);
   const scope = valueScope && valueScope.length >= scanMemoSettings.minLocatorMemoLength ? valueScope : null;
@@ -1499,12 +1438,12 @@ function text(parser: RemarkParser, eat: Eat, value: string, silent: boolean): T
 
   const subvalue = value.slice(0, min);
 
-  // Without an ampersand the run is one text node, as `decode` would make it, with no point or handler to make first.
+  /*
+   * Without an ampersand the run is one text node, as `decode` would make it, with no point or handler to make first. A
+   * run is never empty: every locator searches from the second character.
+   */
   if (!subvalue.includes('&')) {
-    if (subvalue) {
-      eat.add(subvalue, { type: 'text', value: subvalue });
-    }
-
+    eat.add(subvalue, { type: 'text', value: subvalue });
     return;
   }
 
@@ -1547,7 +1486,7 @@ function withTextOnly(parser: RemarkParser, read: () => RemarkNode[]): RemarkNod
   // One text-only set per set, so its list and dispatch are built once rather than at every autolink.
   let textOnly = TEXT_ONLY_TOKENIZERS.get(tokenizers);
   if (!textOnly) {
-    textOnly = tokenizers.text ? { text: tokenizers.text } : {};
+    textOnly = { text: ensureNonNullable(tokenizers.text, 'the text tokenizer') };
     TEXT_ONLY_TOKENIZERS.set(tokenizers, textOnly);
   }
   parser.inlineTokenizers = textOnly;

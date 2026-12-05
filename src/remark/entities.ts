@@ -208,13 +208,8 @@ export function decodeEntities(value: string, options: DecodeEntitiesOptions = {
       } else {
         const code = Number.parseInt(characters, BASES[type]);
 
-        if (isProhibited(code)) {
-          reference = String.fromCharCode(REPLACEMENT_CHARACTER);
-        } else if (Object.hasOwn(INVALID, code)) {
-          reference = INVALID[code] ?? null;
-        } else {
-          reference = String.fromCodePoint(code);
-        }
+        // A code with a replacement of its own takes it, as Windows-1252 decodes it.
+        reference = isProhibited(code) ? String.fromCharCode(REPLACEMENT_CHARACTER) : (INVALID[code] ?? String.fromCodePoint(code));
       }
 
       if (reference) {

@@ -5,7 +5,10 @@ import {
 } from 'vitest';
 
 import { parseRemark } from '../remark/parse.ts';
-import { parseMetadata } from './metadata.ts';
+import {
+  parseMetadata,
+  workerFailureOf
+} from './metadata.ts';
 
 describe('parseMetadata', () => {
   it('lists a heading of the document with its source, and none inside a quote', () => {
@@ -118,5 +121,22 @@ describe('parseRemark with soft line breaks read as hard', () => {
     expect(paragraph && 'children' in paragraph ? paragraph.children.map((child) => child.type) : []).toEqual(['text', 'break', 'text']);
     const [strict] = parseRemark('a\nb').children;
     expect(strict && 'children' in strict ? strict.children.map((child) => child.type) : []).toEqual(['text']);
+  });
+});
+
+describe('an error that is no worker failure', () => {
+  // Options whose version cannot be read: the error comes from outside the worker's own failures, and is no answer.
+  const brokenOptions = {
+    get obsidianVersion(): string {
+      throw new Error('unreadable version');
+    }
+  };
+
+  it('propagates from parseMetadata', () => {
+    expect(() => parseMetadata('a', brokenOptions)).toThrow('unreadable version');
+  });
+
+  it('propagates from workerFailureOf', () => {
+    expect(() => workerFailureOf('a', brokenOptions)).toThrow('unreadable version');
   });
 });
