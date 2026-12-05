@@ -15,9 +15,11 @@ import type {
   RemarkParent,
   RemarkPoint,
   RemarkPosition,
-  RemarkRoot
+  RemarkRoot,
+  RemarkText
 } from './types.ts';
 
+import { ensureNonNullable } from '../shared/ensure-non-nullable.ts';
 import { decodeEntities } from './entities.ts';
 
 /**
@@ -134,9 +136,10 @@ export interface InlineTokenizer {
   readonly startCharacters?: string;
 
   /**
-   * Eats inline content at the start of `value`.
+   * Eats inline content at the start of `value`. Unlike a block tokenizer it has no silent mode: upstream asks one only
+   * whether a block would interrupt another.
    */
-  readonly tokenize: (parser: RemarkParser, eat: Eat, value: string, isSilent: boolean) => TokenizerResult;
+  readonly tokenize: (parser: RemarkParser, eat: Eat, value: string) => TokenizerResult;
 }
 
 /**
@@ -238,11 +241,6 @@ const blockTokenizeBuilt = new WeakMap<RemarkTokenizers, BlockTokenizeBuilt>();
 const inlineTokenizeBuilt = new WeakMap<Partial<Record<InlineTokenizerName, InlineTokenizer>>, InlineTokenizeBuilt>();
 
 type Interruptors = readonly BlockTokenizerName[];
-
-interface PositionCarrier {
-  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- The parser attaches source positions after the node has been constructed.
-  position?: RemarkPosition;
-}
 
 interface TokenizeDispatch {
   // Indexed by the code of an ASCII first character; a table read is cheaper than hashing a one-character string.
@@ -621,14 +619,7 @@ export class RemarkParser {
    * @param handler - Called with each run of text and each reference, and the reference's source.
    */
   public decode(value: string, position: RemarkPoint, handler: (content: string, source?: string) => void): void {
-    // Without an ampersand there is no reference, and the whole value is one run of text.
-    if (!value.includes('&')) {
-      if (value) {
-        handler(value);
-      }
-      return;
-    }
-
+    // The one caller, `text`, makes a value without an ampersand one text node itself, so no shortcut for it is kept here.
     decodeEntities(value, {
       indent: this.indentFrom(position),
       onReference: (content, _range, source) => {
@@ -796,7 +787,7 @@ export class RemarkParser {
    */
   public scopeOf(value: string): null | TokenizeScope {
     const scope = this.scope;
-    return scope?.isValid && value.length <= scope.length ? scope : null;
+    return scope && value.length <= scope.length ? scope : null;
   }
 
   /**
@@ -870,14 +861,14 @@ export class RemarkParser {
    */
   public toOffset(line: number, column: number): number {
     const lineStarts = this.lineStarts;
-    const last = lineStarts.at(-1) ?? 0;
     let offset = -1;
     if (line >= 1 && line <= lineStarts.length) {
       // Line 1 starts at 0. Reading `lineStarts[-1]` for it instead is a property lookup off the array's fast path, and
       // every point of every node asks for an offset.
-      offset = (line === 1 ? 0 : lineStarts[line - 2] ?? 0) + column - 1 || 0;
+      offset = (line === 1 ? 0 : ensureNonNullable(lineStarts[line - 2], 'the start of a line of the document')) + column - 1 || 0;
     }
-    return offset > -1 && offset < last ? offset : -1;
+    // The last line start is the one past the end of the text.
+    return offset > -1 && offset <= this.text.length ? offset : -1;
   }
 
   /**
@@ -909,25 +900,11 @@ export class RemarkParser {
     return queue.join('');
   }
 
-  // Upstream's `add`: adjacent text merges; blockquotes do not in `commonmark` and `gfm` modes.
-  private addEaten<Node extends RemarkNode>(frame: TokenizeFrame, node: Node, parent?: RemarkParent): Node {
-    const children = parent ? parent.children : frame.tokens;
-    const previous = children.at(-1);
-    let result: RemarkNode = node;
-
-    if (previous?.type === 'text' && node.type === 'text' && isMergeable(previous) && isMergeable(node)) {
-      previous.value += node.value;
-      result = previous;
-    }
-
-    if (result !== previous) {
-      children.push(result);
-    }
-
-    return result as Node;
-  }
-
-  // Adds a node at the range eaten from `current`, as the function an eat returns does.
+  /*
+   * Adds a node at the range eaten from `current`, as the function an eat returns does. Upstream's `add` merges adjacent
+   * text; blockquotes do not merge in `commonmark` and `gfm` modes. Upstream also places a node that already has a
+   * position, which no tokenizer of the port ever adds.
+   */
   private applyEaten<Node extends RemarkNode>(
     frame: TokenizeFrame,
     current: RemarkPoint,
@@ -935,9 +912,7 @@ export class RemarkParser {
     node: Node,
     parent?: RemarkParent
   ): Node {
-    if (node.position) {
-      return this.place(frame, this.addEaten(frame, this.place(frame, node, current), parent), current, indentation);
-    }
+    const children = parent ? parent.children : frame.tokens;
 
     /*
      * A new text node that merges into the text before it is never placed: its position would be read only to decide the
@@ -945,7 +920,7 @@ export class RemarkParser {
      * start, and most of those runs merge, so most of them need no position of their own.
      */
     if (node.type === 'text') {
-      const previous = (parent ? parent.children : frame.tokens).at(-1);
+      const previous = children.at(-1);
       if (
         previous?.type === 'text'
         && isMergeable(previous)
@@ -957,12 +932,11 @@ export class RemarkParser {
       }
     }
 
-    // A new node gets the position the two placings give it at once: the first leaves an empty indent that the second
-    // copies the eaten lines' indentation after. Merging reads only its start and end. The indentation is the caller's
-    // own copy, since a later merge into this node appends to its indent.
+    // A new node gets its position at once, with the eaten lines' indentation. The indentation is the caller's own copy,
+    // since a later merge into this node appends to its indent.
     node.position = { end: this.pointOf(frame), indent: indentation, start: current };
-    const result = this.addEaten(frame, node, parent);
-    return result === node ? node : this.place(frame, result, current, indentation);
+    children.push(node);
+    return node;
   }
 
   /*
@@ -1016,12 +990,17 @@ export class RemarkParser {
     const wasAtStart = this.atStart;
     const current = this.consume(frame, subvalue);
     const indentation = this.indentationAfter(current.line, frame.line);
-    const after = frame.value;
     const result = this.applyEaten(frame, current, indentation, node, parent);
 
+    /*
+     * The text is put back as the string it was eaten from rather than `subvalue + value`: the concatenation would be
+     * flattened into a fresh copy of the rest of the document by the next slice, and every node value sliced from it
+     * would keep that copy alive, so a long note held one copy per reset. Nothing between the eat and here eats, so the
+     * value is still what the eat left.
+     */
     frame.line = startLine;
     frame.column = startColumn;
-    frame.value = this.putBack(frame, subvalue, before, after);
+    frame.value = before;
     this.atStart = wasAtStart;
 
     return result;
@@ -1032,12 +1011,11 @@ export class RemarkParser {
     const startColumn = frame.column;
     const before = frame.value;
     const start = this.consume(frame, subvalue);
-    const after = frame.value;
     const result: RemarkPosition = { end: this.pointOf(frame), indent: [], start };
 
     frame.line = startLine;
     frame.column = startColumn;
-    frame.value = this.putBack(frame, subvalue, before, after);
+    frame.value = before;
 
     return result;
   }
@@ -1070,7 +1048,7 @@ export class RemarkParser {
     let line = position.line;
 
     while (this.offset.has(++line)) {
-      result.push((this.offset.get(line) ?? 0) + 1);
+      result.push(ensureNonNullable(this.offset.get(line), 'the offset of a line that has one') + 1);
     }
 
     return result;
@@ -1086,37 +1064,34 @@ export class RemarkParser {
     return this.isReadOnly ? NO_INDENT : [];
   }
 
-  // Upstream's `position()` made this a closure over `before` for every eat.
-  private place<Carrier extends PositionCarrier>(frame: TokenizeFrame, node: Carrier, before: RemarkPoint, indent?: number[]): Carrier {
-    const previous = node.position;
-    const start = previous ? previous.start : before;
-    let nodeIndent = indent;
+  /*
+   * Upstream's `position()`, which made this a closure over `before` for every eat: here only for a text node that a new
+   * run merged into. Its start stays, and the indent between the two parts, which is empty, is filled in. Upstream copies
+   * the node's indent and the new one into a new array; the node's own indent, which nothing else holds, is extended in
+   * place instead.
+   */
+  private place(frame: TokenizeFrame, node: RemarkText, before: RemarkPoint, indent: number[]): RemarkText {
+    const previous = ensureNonNullable(node.position, 'the position of a text node already added');
+    const previousIndent = ensureNonNullable(previous.indent, 'the indent of a node the parser placed');
+    // The shared empty indent of a read-only tree is never extended: the node takes an array of its own first.
+    const combined = previousIndent === NO_INDENT ? [] : previousIndent;
+    let n = previous.end.line;
+    const l = before.line;
 
-    // A merged node: its start stays, and the indent between the two parts, which is empty, is filled in. Upstream
-    // copies the node's indent and the new one into a new array; the node's own indent, which nothing else holds, is
-    // extended in place instead.
-    if (previous && nodeIndent && previous.indent) {
-      // The shared empty indent of a read-only tree is never extended: the node takes an array of its own first.
-      const combined = previous.indent === NO_INDENT ? [] : previous.indent;
-      let n = previous.end.line;
-      const l = before.line;
-
-      if (n < l) {
-        while (++n < l) {
-          combined.push((this.offset.get(n) ?? 0) + 1);
-        }
-
-        combined.push(before.column);
+    if (n < l) {
+      while (++n < l) {
+        combined.push((this.offset.get(n) ?? 0) + 1);
       }
 
-      const added = nodeIndent === combined ? [...nodeIndent] : nodeIndent;
-      for (const column of added) {
-        combined.push(column);
-      }
-      nodeIndent = combined;
+      combined.push(before.column);
     }
 
-    node.position = { end: this.pointOf(frame), indent: nodeIndent ?? this.noIndent(), start };
+    // Never the same array: the indentation passed is new, or the shared empty one, which `combined` never is.
+    for (const column of indent) {
+      combined.push(column);
+    }
+
+    node.position = { end: this.pointOf(frame), indent: combined, start: previous.start };
 
     return node;
   }
@@ -1135,21 +1110,6 @@ export class RemarkParser {
       frame.point = point;
     }
     return point;
-  }
-
-  /*
-   * Putting the text back restores the string it was eaten from rather than `subvalue + value`: the concatenation is
-   * flattened into a fresh copy of the rest of the document by the next slice, and every node value sliced from it keeps
-   * that copy alive, so a long note held one copy per reset.
-   */
-  private putBack(frame: TokenizeFrame, subvalue: string, before: string, after: string): string {
-    if (frame.value === after) {
-      return before;
-    }
-
-    // The text no longer ends as the call's text does, so no index of it is an index into that text.
-    frame.scope.isValid = false;
-    return subvalue + frame.value;
   }
 
   private tokenize(
@@ -1195,7 +1155,7 @@ export class RemarkParser {
         const value = frame.value;
         let matched = false;
         // Most tokenizers fail at once on any other first character, and are tried at every position the text reaches.
-        const candidates = dispatch ? (dispatch.byCode[value.codePointAt(0) ?? ASCII_CODE_COUNT] ?? dispatch.ungated) : methods;
+        const candidates = dispatch ? (dispatch.byCode[ensureNonNullable(value.codePointAt(0), 'the first character of a value left')] ?? dispatch.ungated) : methods;
 
         // A block's first characters are read once per place, and only when a block tokenizer asks.
         let firstCode = NaN;
@@ -1209,7 +1169,7 @@ export class RemarkParser {
 
           if (dispatch && method.blockStart) {
             if (!isMeasured) {
-              firstCode = value.codePointAt(0) ?? NaN;
+              firstCode = ensureNonNullable(value.codePointAt(0), 'the first character of a value left');
               afterIndentCode = codeAfterIndent(value);
               isMeasured = true;
             }
@@ -1275,12 +1235,6 @@ export class RemarkParser {
  * A scan that would run to the end of the text once per position can then reuse what an earlier position found.
  */
 export class TokenizeScope {
-  /**
-   * Whether every value is still a suffix of the text. Text put back by a reset after more was eaten is not, and turns
-   * the memos off for the rest of the call.
-   */
-  public isValid = true;
-
   /**
    * The text's length.
    */
@@ -1374,7 +1328,6 @@ export class TokenizeScope {
    */
   public reuse(length: number): void {
     this.length = length;
-    this.isValid = true;
     // Reset here, once per text, rather than checked at every look-up: `text` asks every locator at every run.
     const locatedIndices = this.locatedIndices;
     if (locatedIndices && this.isLocatedUsed) {
@@ -1426,7 +1379,7 @@ function dispatchOf(methods: readonly TokenizeMethod[]): TokenizeDispatch {
   for (const method of methods) {
     const startCharacters = method.startCharacters ?? '';
     for (const character of startCharacters) {
-      const code = character.codePointAt(0) ?? ASCII_CODE_COUNT;
+      const code = ensureNonNullable(character.codePointAt(0), 'the code of a start character');
       if (code >= ASCII_CODE_COUNT) {
         throw new Error(`A start character must be ASCII: ${character}`);
       }
@@ -1446,12 +1399,9 @@ function frozenEmptyIndent(): number[] {
   return indent;
 }
 
-function isMergeable(node: RemarkNode): boolean {
-  if (node.type !== 'text' || !node.position) {
-    return true;
-  }
-
-  const { end, start } = node.position;
+// Both callers ask only of text nodes that have been placed.
+function isMergeable(node: RemarkText): boolean {
+  const { end, start } = ensureNonNullable(node.position, 'the position of a text node already added');
 
   return start.line !== end.line || end.column - start.column === node.value.length;
 }

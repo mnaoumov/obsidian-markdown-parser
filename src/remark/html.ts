@@ -22,6 +22,8 @@ import type {
   RemarkTable
 } from './types.ts';
 
+import { ensureNonNullable } from '../shared/ensure-non-nullable.ts';
+
 interface EmbedSize {
   readonly height: number;
   readonly width: number;
@@ -351,11 +353,9 @@ function numberFootnotes(tree: RemarkRoot): Footnotes {
         indexes.set(node.identifier, index);
         footnotes.notes.push({ content: definitions.get(node.identifier) ?? [], count: 0, isInline: false });
       }
-      const note = footnotes.notes[index];
-      if (note) {
-        footnotes.numbers.set(node, { number: index + 1, repeat: note.count });
-        note.count++;
-      }
+      const note = ensureNonNullable(footnotes.notes[index], 'the note of a footnote reference');
+      footnotes.numbers.set(node, { number: index + 1, repeat: note.count });
+      note.count++;
     }
   });
 
@@ -535,9 +535,7 @@ function serialize(node: HastNode): string {
     case 'text': {
       return escapeText(node.value);
     }
-    default: {
-      throw new Error('Unknown node type');
-    }
+      // No default
   }
 }
 

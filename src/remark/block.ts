@@ -36,6 +36,8 @@ import type {
   RemarkTableRow
 } from './types.ts';
 
+import { ensureNonNullable } from '../shared/ensure-non-nullable.ts';
+
 type HtmlSequence = readonly [open: RegExp, close: RegExp, interruptsParagraph: boolean];
 
 // How far a walk over a line's indentation got: the indentation reached, and the index of the character that reached it.
@@ -373,7 +375,8 @@ function atxHeading(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], va
   });
 }
 
-function blankLine(_parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], value: string, silent: boolean): TokenizerResult {
+// Never asked in silent mode: no interrupt list names it.
+function blankLine(_parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], value: string, _silent: boolean): TokenizerResult {
   let index = 0;
   const length = value.length;
 
@@ -403,10 +406,6 @@ function blankLine(_parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], va
 
   if (subvalue === '') {
     return;
-  }
-
-  if (silent) {
-    return true;
   }
 
   eat(subvalue);
@@ -571,7 +570,7 @@ function blockquote(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], va
   const add = eat(values.join('\n'));
 
   while (++index < length) {
-    offsets.set(currentLine, (offsets.get(currentLine) ?? 0) + (indents[index] ?? 0));
+    offsets.set(currentLine, (offsets.get(currentLine) ?? 0) + ensureNonNullable(indents[index], 'the indent of a quoted line'));
     currentLine++;
   }
 
@@ -579,7 +578,8 @@ function blockquote(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], va
   const children: RemarkNode[] = [];
   // Obsidian's edit: a callout's title, the rest of its first line, is tokenized on its own.
   if (callout && contents[0]) {
-    children.push(...parser.tokenizeBlock(contents.shift() ?? '', now));
+    const title = ensureNonNullable(contents.shift(), 'the title line of a callout');
+    children.push(...parser.tokenizeBlock(title, now));
     now.line += 1;
   }
   children.push(...parser.tokenizeBlock(contents.join('\n'), now));
@@ -589,12 +589,12 @@ function blockquote(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], va
 }
 
 function calloutOf(header: RegExpExecArray): RemarkCallout {
-  const text = header.groups?.['header'] ?? '';
+  const text = ensureNonNullable(header.groups?.['header'], 'the header of a callout');
   const pipe = text.indexOf('|');
   const type = pipe === -1 ? text : text.slice(0, pipe);
   return {
     data: pipe === -1 ? '' : text.slice(pipe + 1),
-    fold: header.groups?.['fold'] ?? '',
+    fold: ensureNonNullable(header.groups?.['fold'], 'the fold sign of a callout, empty when there is none'),
     type: type.trim().toLowerCase().replaceAll(WHITESPACE_RUN_RE, '-')
   };
 }
@@ -1070,8 +1070,8 @@ function getIndentation(value: string): number {
  * does: upstream's stop for that column.
  */
 function getIndentationStop(value: string, column: number): number {
-  const { indent, index } = walkIndentation(value, column);
-  return indent >= column ? index : -1;
+  // Asked only for a column the line's indentation reaches, so the walk always stops at it.
+  return walkIndentation(value, column).index;
 }
 
 /**
@@ -1180,7 +1180,7 @@ function indentedCode(_parser: RemarkParser, eat: Parameters<BlockTokenizer>[1],
 }
 
 function isDecimalCharacter(character: string): boolean {
-  const code = character.codePointAt(0) ?? 0;
+  const code = ensureNonNullable(character.codePointAt(0), 'a character inside the value');
   return code >= 48 && code <= 57;
 }
 
@@ -1368,9 +1368,8 @@ function list(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], value: s
 
       prefixed = true;
     } else {
-      if (item) {
-        indented = size >= item.indent || size > TAB_SIZE;
-      }
+      // The first line opens an item, so a later line without a marker always has one to continue.
+      indented = size >= ensureNonNullable(item, 'the item a line continues').indent || size > TAB_SIZE;
 
       prefixed = false;
       index = startIndex;
@@ -1414,9 +1413,7 @@ function list(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], value: s
         break;
       }
 
-      if (item) {
-        appendLines(item.value, emptyLines, line);
-      }
+      appendLines(ensureNonNullable(item, 'the item a line continues').value, emptyLines, line);
       appendLines(allLines, emptyLines, line);
       emptyLines = [];
     }
@@ -1438,10 +1435,7 @@ function list(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], value: s
   length = items.length;
 
   while (++index < length) {
-    const draft = items[index];
-    if (!draft) {
-      continue;
-    }
+    const draft = ensureNonNullable(items[index], 'a list item');
     const itemValue = draft.value.join('\n');
     const now = eat.now();
 
@@ -1473,9 +1467,9 @@ function listItem(parser: RemarkParser, value: string, position: RemarkPoint): R
 
   if (task) {
     const indent = task[0].length;
-    checklist = task.groups?.['character'] ?? '';
+    checklist = ensureNonNullable(task.groups?.['character'], 'the character of a task');
     checked = checklist !== ' ';
-    offsets.set(position.line, (offsets.get(position.line) ?? 0) + indent);
+    offsets.set(position.line, ensureNonNullable(offsets.get(position.line), 'the offset normalListItem set for the first line of the item') + indent);
     itemValue = itemValue.slice(indent);
   }
 
@@ -1491,31 +1485,25 @@ function listItem(parser: RemarkParser, value: string, position: RemarkPoint): R
 function normalListItem(parser: RemarkParser, value: string, position: RemarkPoint): string {
   const offsets = parser.offset;
   let line = position.line;
-  let max = '';
-  let bullet = '';
-  let rest = '';
-
   const lines = value.split('\n');
-  const match = BULLET_RE.exec(value);
+  // A list item's value starts with its bullet, so the match is always there.
+  const match = ensureNonNullable(BULLET_RE.exec(value), 'the bullet of a list item');
 
   // Replace the bullet with spaces, so the indentation removal below strips it. The match ends with the first line.
-  if (match) {
-    const groups = match.groups ?? {};
-    const indent = groups['indent'] ?? '';
-    let marker = groups['marker'] ?? '';
-    const spacing = groups['spacing'] ?? '';
-    bullet = indent + marker + spacing;
-    rest = groups['rest'] ?? '';
+  const groups = ensureNonNullable(match.groups, 'the groups of a bullet');
+  const indent = ensureNonNullable(groups['indent'], 'the indent of a bullet');
+  let marker = ensureNonNullable(groups['marker'], 'the marker of a bullet');
+  const spacing = ensureNonNullable(groups['spacing'], 'the spacing after a bullet');
+  const bullet = indent + marker + spacing;
+  const rest = ensureNonNullable(groups['rest'], 'the rest of the bullet line');
 
-    // The first nine numbered items can indent with an extra space, when the bullet did not take a final space.
-    if (Number(marker) < 10 && bullet.length % 2 === 1) {
-      marker = ` ${marker}`;
-    }
-
-    max = indent + ' '.repeat(marker.length) + spacing;
-    lines[0] = max + rest;
+  // The first nine numbered items can indent with an extra space, when the bullet did not take a final space.
+  if (Number(marker) < 10 && bullet.length % 2 === 1) {
+    marker = ` ${marker}`;
   }
 
+  const max = indent + ' '.repeat(marker.length) + spacing;
+  lines[0] = max + rest;
   const trimmedLines = removeIndentation(lines, getIndentation(max));
 
   // The first line may have lost more than its bullet above.
@@ -1525,14 +1513,15 @@ function normalListItem(parser: RemarkParser, value: string, position: RemarkPoi
   line++;
 
   for (let index = 1; index < lines.length; index++) {
-    offsets.set(line, (offsets.get(line) ?? 0) + (lines[index]?.length ?? 0) - (trimmedLines[index]?.length ?? 0));
+    offsets.set(line, (offsets.get(line) ?? 0) + ensureNonNullable(lines[index], 'a line of a list item').length - ensureNonNullable(trimmedLines[index], 'a line of a list item').length);
     line++;
   }
 
   return trimmedLines.join('\n');
 }
 
-function paragraph(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], value: string, silent: boolean): TokenizerResult {
+// Never asked in silent mode: no interrupt list names it.
+function paragraph(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], value: string, _silent: boolean): TokenizerResult {
   let index = value.indexOf('\n');
   const length = value.length;
 
@@ -1591,10 +1580,6 @@ function paragraph(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], val
 
   let subvalue = value.slice(0, index);
 
-  if (silent) {
-    return true;
-  }
-
   const now = eat.now();
   subvalue = withoutTrailingLineFeeds(subvalue);
 
@@ -1609,10 +1594,13 @@ function paragraph(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], val
  * Removes the smallest indentation of the lines from every line. Obsidian's edit: a line with no indentation, a lazy
  * line, does not stop the removal; it is left as it is.
  */
-// Each line loses its indentation, up to `maximum`; `values` itself comes back when none loses any.
+// Each line loses its indentation, up to `maximum`.
 function removeIndentation(values: string[], maximum: number): string[] {
-  // Upstream measures a line of `maximum` spaces and a `!` with the others, so the removal is at most `maximum`.
-  let minIndent = maximum > 0 ? maximum : Infinity;
+  /*
+   * Upstream measures a line of `maximum` spaces and a `!` with the others, so the removal is at most `maximum`. It is
+   * the width of a bullet, never 0, so upstream's case of no indentation at all never arises.
+   */
+  let minIndent = maximum;
   /*
    * Each line is measured only up to the smallest indentation so far: a deeper line cannot lower it, and loses exactly
    * the final smallest, so how much deeper it is never matters. Measured whole, every line of a list nested n deep was
@@ -1628,14 +1616,10 @@ function removeIndentation(values: string[], maximum: number): string[] {
     return indent;
   });
 
-  if (minIndent === Infinity) {
-    return values;
-  }
-
   // Each line loses its indentation up to `minIndent`: everything to the character that reached it, or reached the line's
   // whole indentation when that is less. A line with none is left as it is.
   return values.map((line, position) => {
-    const column = Math.min(minIndent, indents[position] ?? 0);
+    const column = Math.min(minIndent, ensureNonNullable(indents[position], 'the indent of a line'));
     return column === 0 ? line : line.slice(getIndentationStop(line, column) + 1);
   });
 }
@@ -1826,7 +1810,7 @@ function table(parser: RemarkParser, eat: Parameters<BlockTokenizer>[1], value: 
   const node = eat.reset<RemarkTable>(subvalue, { align, children: rows, type: 'table' });
 
   while (++position < lineCount) {
-    const line = lines[position] ?? '';
+    const line = ensureNonNullable(lines[position], 'a line of the table');
     const row: RemarkTableRow = { children: [], type: 'tableRow' };
 
     // Eat a line feed when this is not the first row.
@@ -1926,8 +1910,9 @@ function thematicBreak(_parser: RemarkParser, eat: Parameters<BlockTokenizer>[1]
   let markerCount = 1;
   let queue = '';
 
-  while (++index < length) {
-    character = value.charAt(index);
+  // Read past the end too: there the character is '', on which every branch below ends.
+  for (;;) {
+    character = value.charAt(++index);
 
     if (character === marker) {
       markerCount++;
@@ -1947,8 +1932,6 @@ function thematicBreak(_parser: RemarkParser, eat: Parameters<BlockTokenizer>[1]
       return;
     }
   }
-
-  return;
 }
 
 function walkIndentation(value: string, column: number): IndentationWalk {

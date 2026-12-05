@@ -20,7 +20,6 @@ import type {
   RemarkFootnoteDefinition,
   RemarkHeading,
   RemarkImage,
-  RemarkList,
   RemarkListItem,
   RemarkNode,
   RemarkPoint,
@@ -47,6 +46,7 @@ import type {
 
 import { normalizeLinkPath } from '../remark/obsidian.ts';
 import { parseRemarkTree } from '../remark/parse.ts';
+import { ensureNonNullable } from '../shared/ensure-non-nullable.ts';
 import {
   frontmatterLinksOf,
   parseFrontmatter
@@ -117,7 +117,7 @@ interface MutableMetadata {
 
 interface Walk {
   readonly inlineIndexes: ReadonlyMap<RemarkNode, number>;
-  readonly listParents: Map<RemarkList, RemarkListItem>;
+  readonly listParents: Map<RemarkNode, RemarkListItem>;
   readonly metadata: MutableMetadata;
   readonly text: string;
 }
@@ -134,11 +134,9 @@ interface WorkerRelease {
 const TRAILING_BLOCK_ID_RE = /^\s*\^[a-zA-Z0-9-]+/u;
 const LINE_BREAKS_RE = /\r\n|\r/gu;
 const IMAGE_SIZE_RE = /^\s*\d+\s*(?:x\s*\d+\s*)?$/u;
-const DEFAULT_HEADING_LEVEL = 1;
 const BYTE_ORDER_MARK_CODE = 0xFE_FF;
 const DELETED_WHEN_EMPTY = new Set(['embeds', 'footnoteRefs', 'footnotes', 'headings', 'links', 'listItems', 'referenceLinks', 'sections', 'tags']);
 
-const ORIGIN: RemarkPoint = { column: 1, line: 1, offset: 0 };
 const VERSION_RE = /^(?<major>\d+)\.(?<minor>\d+)(?:\.(?<patch>\d+))?/u;
 // The first release whose worker posts `v` and reads a front matter key `hasOwnProperty`.
 const FORMAT_VERSION_RELEASE = '1.15.1';
@@ -251,16 +249,12 @@ function displayTextOf(walk: Walk, node: RemarkNode): string {
     }
     case 'inlineFootnote': {
       // A numbered inline footnote has given its content to the footnotes section, and holds only its number.
-      value = walk.inlineIndexes.has(node) ? '' : childrenText(walk, node.children);
+      // Every one outside another is numbered, and the text of one inside another is never read.
+      value = '';
       break;
     }
     case 'internalLink': {
       value = node.displayText;
-      break;
-    }
-    case 'link': {
-      // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- An empty title falls through to the children, as in the worker.
-      value = node.title || childrenText(walk, node.children);
       break;
     }
     case 'tag': {
@@ -283,10 +277,8 @@ function displayTextOf(walk: Walk, node: RemarkNode): string {
  * later takes out of the tree included, at that block's end offset.
  */
 function footnoteSectionPosition(text: string, root: RemarkRoot): Pos {
-  const last = root.children.at(-1)?.position?.end;
-  if (!last) {
-    return positionOf({ end: ORIGIN, start: ORIGIN });
-  }
+  // Only a document with a footnote has the section, so the root has a last block.
+  const last = ensureNonNullable(root.children.at(-1)?.position?.end, 'the end of the last block');
 
   const normalized = text.replaceAll(LINE_BREAKS_RE, '\n');
   let { line, offset } = last;
@@ -301,9 +293,10 @@ function footnoteSectionPosition(text: string, root: RemarkRoot): Pos {
 
 // The source of a heading's content, trimmed: from its first child's start to its last child's end.
 function headingTextOf(text: string, heading: RemarkHeading): string {
-  const first = heading.children.at(0)?.position?.start ?? heading.position?.end;
-  const last = heading.children.at(-1)?.position?.end ?? heading.position?.end;
-  return text.slice(first?.offset ?? 0, last?.offset ?? 0).trim();
+  const end = ensureNonNullable(heading.position, 'the position of a heading').end;
+  const first = heading.children.at(0)?.position?.start ?? end;
+  const last = heading.children.at(-1)?.position?.end ?? end;
+  return text.slice(first.offset, last.offset).trim();
 }
 
 /*
@@ -326,7 +319,7 @@ function isAtLeast(obsidianVersion: string | undefined, release: string): boolea
   const parts = versionParts(obsidianVersion);
   const releaseParts = versionParts(release);
   for (const [index, part] of parts.entries()) {
-    const releasePart = releaseParts[index] ?? 0;
+    const releasePart = ensureNonNullable(releaseParts[index], 'a part of the release, which has as many as the version');
     if (part !== releasePart) {
       return part > releasePart;
     }
@@ -348,6 +341,11 @@ function lastBlockId(node: RemarkNode, isInlineFootnoteHidden: boolean): null | 
   return id;
 }
 
+// The line a node starts on, from 1.
+function lineOf(node: RemarkNode): number {
+  return ensureNonNullable(node.position, 'the position of a node').start.line;
+}
+
 function listItemOf(walk: Walk, item: RemarkListItem, parent: RemarkNode): ListItemCache {
   const position = positionOf(item.position);
   let end = position.end;
@@ -360,18 +358,16 @@ function listItemOf(walk: Walk, item: RemarkListItem, parent: RemarkNode): ListI
   if (item.children.length + (hasCheckbox ? 1 : 0) > 1) {
     for (const child of item.children.toReversed()) {
       if (child.type !== 'list') {
-        end = locOf(child.position?.end ?? ORIGIN);
+        end = locOf(ensureNonNullable(child.position, 'the position of a list item child').end);
         break;
       }
       walk.listParents.set(child, item);
     }
   }
 
-  let parentLine = 0;
-  if (parent.type === 'list') {
-    const parentItem = walk.listParents.get(parent);
-    parentLine = parentItem ? (parentItem.position?.start.line ?? 1) - 1 : -((parent.position?.start.line ?? 1) - 1) || -1;
-  }
+  // A list item's parent is always its list.
+  const parentItem = walk.listParents.get(parent);
+  const parentLine = parentItem ? lineOf(parentItem) - 1 : -(lineOf(parent) - 1) || -1;
 
   const listItem: MutableListItemCache = { position: { start: position.start, end }, parent: parentLine };
   if (typeof item.checklist === 'string') {
@@ -486,15 +482,17 @@ function numberFootnotes(root: RemarkRoot): FootnoteNumbering {
       notes.push({ children: node.children, isInline: true });
     } else if (node.type === 'footnoteReference' && !numbered.has(node.identifier)) {
       numbered.add(node.identifier);
-      notes.push({ children: definitions.get(node.identifier)?.children ?? [], isInline: false });
+      notes.push({ children: ensureNonNullable(definitions.get(node.identifier), 'the definition of a footnote reference, which the parser makes only with one').children, isInline: false });
     }
   }
 
   return { inlineIndexes, notes };
 }
 
+// Every node the parser makes has a position.
 function positionOf(position: RemarkPosition | undefined): Pos {
-  return { start: locOf(position?.start ?? ORIGIN), end: locOf(position?.end ?? ORIGIN) };
+  const { end, start } = ensureNonNullable(position, 'the position of a node');
+  return { start: locOf(start), end: locOf(end) };
 }
 
 function sectionType(node: RemarkNode): string {
@@ -528,9 +526,8 @@ function walkNode(walk: Walk, node: RemarkNode, parent: RemarkNode, isInNote: bo
 
   switch (node.type) {
     case 'definition': {
-      if (node.url) {
-        metadata.referenceLinks.push({ position: positionOf(node.position), id: node.label || node.identifier, link: node.url });
-      }
+      // A definition always has a destination: one with an empty `<>` is a paragraph.
+      metadata.referenceLinks.push({ position: positionOf(node.position), id: ensureNonNullable(node.label, 'the label of a definition, which is never empty'), link: node.url });
       break;
     }
     case 'embed': {
@@ -550,7 +547,7 @@ function walkNode(walk: Walk, node: RemarkNode, parent: RemarkNode, isInNote: bo
     }
     case 'heading': {
       if (parent.type === 'root') {
-        metadata.headings.push({ position: positionOf(node.position), heading: headingTextOf(text, node), level: node.depth || DEFAULT_HEADING_LEVEL });
+        metadata.headings.push({ position: positionOf(node.position), heading: headingTextOf(text, node), level: node.depth });
       }
       break;
     }

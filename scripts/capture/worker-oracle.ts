@@ -153,7 +153,19 @@ const PINNED = [
   '10. a\n\t- b',
   '1. a\n  b',
   '- a\n\n   - b',
-  '- a\n\n    - b'
+  '- a\n\n    - b',
+  // The rarer paths of a link's display text: an embed, an image with no alternative text, a nested inline footnote, a
+  // hard break at its end.
+  '[![[x]]](c.md)',
+  '[![](http://x "t")](c.md)',
+  '[![](http://x)](c.md)',
+  '[![][r]](c.md)\n\n[r]: http://u',
+  '[^[a ^[b]]](c.md)',
+  '[a  \n](b.md)',
+  // The footnotes section after a block id the worker takes out of the tree.
+  'a ^[n]\n\n^abc',
+  // Front matter strings that look like markdown links: no `](`, an enclosed destination, and an unclosed `<`.
+  '---\nk: "[a] (b)"\nl: "[t](<a b.md>)"\nm: "[t](<ab)"\n---\n'
 ];
 
 /*

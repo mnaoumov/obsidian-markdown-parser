@@ -38,8 +38,10 @@ export const config = defineConfig({
         'src/demo-plugin/**': FULL_COVERAGE,
         'src/editor/**': FULL_COVERAGE,
         'src/entries/**': FULL_COVERAGE,
+        'src/metadata/**': FULL_COVERAGE,
         'src/oracle/obsidian-markdown/**': FULL_COVERAGE,
         'src/oracle/remark-obsidian/**': FULL_COVERAGE,
+        'src/remark/**': FULL_COVERAGE,
         'src/shared/**': FULL_COVERAGE,
         'statements': FLOOR_STATEMENTS_PERCENT
       }

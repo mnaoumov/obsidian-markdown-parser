@@ -25,6 +25,7 @@ import type {
 } from './types.ts';
 
 import { parseInternalLink } from '../remark/obsidian.ts';
+import { ensureNonNullable } from '../shared/ensure-non-nullable.ts';
 import {
   isLinkPath,
   WorkerFailure
@@ -59,7 +60,7 @@ const BROWSER_BINARY: ScalarTag = {
   identify: (value) => value instanceof Uint8Array,
   resolve(source) {
     const binary = atob(source.replaceAll(LINE_BREAKS_RE, ''));
-    return Uint8Array.from(binary, (character) => character.codePointAt(0) ?? 0);
+    return Uint8Array.from(binary, (character) => ensureNonNullable(character.codePointAt(0), 'a character of the decoded binary'));
   },
   tag: BINARY_TAG
 };
@@ -135,7 +136,7 @@ function addLinksOf(links: FrontmatterLinkCache[], parentKey: string, key: strin
   } catch {
     // The worker keeps a destination `decodeURI` refuses as it is.
   }
-  links.push({ key: path, link, original: value, displayText: groups['text'] ?? '' });
+  links.push({ key: path, link, original: value, displayText: ensureNonNullable(groups['text'], 'the text of a markdown link, which the pattern always captures') });
 }
 
 function addLinksOfObject(links: FrontmatterLinkCache[], path: string, value: unknown, options: FrontmatterLinksOfOptions): void {

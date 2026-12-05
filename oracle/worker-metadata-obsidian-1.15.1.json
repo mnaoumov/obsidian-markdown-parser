@@ -129361,6 +129361,242 @@
       "metadata": {
         "links": [
           {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 14, "offset": 14 }
+            },
+            "link": "c.md",
+            "original": "[![[x]]](c.md)",
+            "displayText": "x"
+          }
+        ],
+        "embeds": [
+          {
+            "position": { "start": { "line": 0, "col": 1, "offset": 1 }, "end": { "line": 0, "col": 7, "offset": 7 } },
+            "link": "x",
+            "original": "![[x]]",
+            "displayText": "x"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 14, "offset": 14 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "pinned",
+      "text": "[![[x]]](c.md)"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 25, "offset": 25 }
+            },
+            "link": "c.md",
+            "original": "[![](http://x \"t\")](c.md)",
+            "displayText": "t"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 25, "offset": 25 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "pinned",
+      "text": "[![](http://x \"t\")](c.md)"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 21, "offset": 21 }
+            },
+            "link": "c.md",
+            "original": "[![](http://x)](c.md)",
+            "displayText": ""
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 21, "offset": 21 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "pinned",
+      "text": "[![](http://x)](c.md)"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 14, "offset": 14 }
+            },
+            "link": "c.md",
+            "original": "[![][r]](c.md)",
+            "displayText": ""
+          }
+        ],
+        "referenceLinks": [
+          {
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 16 },
+              "end": { "line": 2, "col": 13, "offset": 29 }
+            },
+            "id": "r",
+            "link": "http://u"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 14, "offset": 14 } }
+          },
+          {
+            "type": "definition",
+            "position": {
+              "start": { "line": 2, "col": 0, "offset": 16 },
+              "end": { "line": 2, "col": 13, "offset": 29 }
+            }
+          }
+        ],
+        "v": 1
+      },
+      "set": "pinned",
+      "text": "[![][r]](c.md)\n\n[r]: http://u"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
+            "position": {
+              "start": { "line": 0, "col": 0, "offset": 0 },
+              "end": { "line": 0, "col": 17, "offset": 17 }
+            },
+            "link": "c.md",
+            "original": "[^[a ^[b]]](c.md)",
+            "displayText": ""
+          }
+        ],
+        "footnotes": [
+          {
+            "position": { "start": { "line": 0, "col": 3, "offset": 3 }, "end": { "line": 0, "col": 9, "offset": 9 } },
+            "id": "[inline0"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 17, "offset": 17 } }
+          },
+          {
+            "type": "text",
+            "position": { "start": { "line": 1, "col": 0, "offset": 17 }, "end": { "line": 1, "col": 0, "offset": 17 } }
+          },
+          {
+            "type": "element",
+            "position": { "start": { "line": 1, "col": 0, "offset": 17 }, "end": { "line": 1, "col": 0, "offset": 17 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "pinned",
+      "text": "[^[a ^[b]]](c.md)"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 7, "offset": 12 } },
+            "link": "b.md",
+            "original": "[a  \n](b.md)",
+            "displayText": "a"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 1, "col": 7, "offset": 12 } }
+          }
+        ],
+        "v": 1
+      },
+      "set": "pinned",
+      "text": "[a  \n](b.md)"
+    },
+    {
+      "metadata": {
+        "footnotes": [
+          {
+            "position": { "start": { "line": 0, "col": 4, "offset": 4 }, "end": { "line": 0, "col": 5, "offset": 5 } },
+            "id": "[inline0"
+          }
+        ],
+        "sections": [
+          {
+            "type": "paragraph",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 6, "offset": 6 } },
+            "id": "abc"
+          },
+          {
+            "type": "text",
+            "position": { "start": { "line": 3, "col": 0, "offset": 12 }, "end": { "line": 3, "col": 0, "offset": 12 } }
+          },
+          {
+            "type": "element",
+            "position": { "start": { "line": 3, "col": 0, "offset": 12 }, "end": { "line": 3, "col": 0, "offset": 12 } }
+          }
+        ],
+        "blocks": {
+          "abc": {
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 6, "offset": 6 } },
+            "id": "abc"
+          }
+        },
+        "v": 1
+      },
+      "set": "pinned",
+      "text": "a ^[n]\n\n^abc"
+    },
+    {
+      "metadata": {
+        "sections": [
+          {
+            "type": "yaml",
+            "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 4, "col": 3, "offset": 53 } }
+          }
+        ],
+        "v": 1,
+        "frontmatter": { "k": "[a] (b)", "l": "[t](<a b.md>)", "m": "[t](<ab)" },
+        "frontmatterPosition": {
+          "start": { "line": 0, "col": 0, "offset": 0 },
+          "end": { "line": 4, "col": 3, "offset": 53 }
+        },
+        "frontmatterLinks": [
+          { "key": "l", "link": "a b.md", "original": "[t](<a b.md>)", "displayText": "t" },
+          { "key": "m", "link": "<ab", "original": "[t](<ab)", "displayText": "t" }
+        ]
+      },
+      "set": "pinned",
+      "text": "---\nk: \"[a] (b)\"\nl: \"[t](<a b.md>)\"\nm: \"[t](<ab)\"\n---\n"
+    },
+    {
+      "metadata": {
+        "links": [
+          {
             "position": { "start": { "line": 0, "col": 0, "offset": 0 }, "end": { "line": 0, "col": 8, "offset": 8 } },
             "link": "page",
             "original": "[[page]]",

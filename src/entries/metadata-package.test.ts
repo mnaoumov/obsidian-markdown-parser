@@ -58,10 +58,10 @@ describe('the metadata package', () => {
     }
   });
 
-  it('builds from the remark engine and the metadata projection only, with no editor or adapter module', () => {
+  it('builds from the remark engine, the metadata projection and the shared helpers only, with no editor or adapter module', () => {
     const sourceFolder = join(root, 'src');
     const folders = new Set(closure.files.map((file) => toPosix(relative(sourceFolder, dirname(file)))));
-    expect([...folders].toSorted(compareCodeUnits)).toEqual(['entries', 'metadata', 'remark']);
+    expect([...folders].toSorted(compareCodeUnits)).toEqual(['entries', 'metadata', 'remark', 'shared']);
   });
 
   it('exports each entry it builds, and only those', () => {
