@@ -15,6 +15,7 @@ import type {
   ObsidianSyntaxOptions
 } from '../syntax/options.ts';
 
+import { ensureNonNullable } from '../shared/ensure-non-nullable.ts';
 import { parseWithLinkReferences } from '../syntax/lezer/lezer-commonmark.ts';
 import { renderLezerHtml } from '../syntax/lezer/lezer-html.ts';
 import { createObsidianParser } from '../syntax/lezer/lezer.ts';
@@ -51,6 +52,12 @@ const ATTRIBUTE_PARTS_RE = /^(?<name>[^\s/=>]+)(?:="(?<value>[^"]*)")?$/u;
 const EMBED_RE = /<span(?<attributes>(?:\s+[^\s/=>]+(?:="[^"]*")?)*\s+class="(?:[^"]*\s)?internal-embed(?:\s[^"]*)?"(?:\s+[^\s/=>]+(?:="[^"]*")?)*)\s*>[\s\S]*?<\/span>/gu;
 const CODE_BLOCK_RE = /<pre(?<attributes>(?:\s+[^\s/=>]+(?:="[^"]*")?)*)\s*>(?=<code[\s>])/gu;
 const CLASS_LIST_RE = /\s+/u;
+
+// The name and attributes of an opening tag.
+interface TagParts {
+  readonly attributes: string[];
+  readonly name: string;
+}
 
 // What the oracle takes off the reading view's DOM: what the view adds to links, headings and blocks.
 const DROPPED_ATTRIBUTES: ReadonlySet<string> = new Set(['aria-label', 'data-heading', 'data-href', 'data-tooltip-position', 'dir', 'referrerpolicy', 'rel', 'target']);
@@ -128,7 +135,7 @@ export function normalizeHtml(html: string): string {
 
 // The attributes of the tag that opens `html`.
 function attributesOf(html: string): string[] {
-  return TAG_PARTS_RE.exec(html)?.groups?.['attributes']?.match(ATTRIBUTE_RE) ?? [];
+  return tagParts(html).attributes;
 }
 
 function decodeTarget(attribute: string): string {
@@ -137,7 +144,7 @@ function decodeTarget(attribute: string): string {
     return attribute;
   }
   try {
-    return `${groups['name'] ?? ''}="${decodeURI(groups['value'] ?? '')}"`;
+    return `${ensureNonNullable(groups['name'], 'the name of a target')}="${decodeURI(ensureNonNullable(groups['value'], 'the value of a target'))}"`;
   } catch {
     // A target that is not valid percent-encoding is compared as it is, as the oracle compares it.
     return attribute;
@@ -151,27 +158,35 @@ function embedImage(embed: string): string {
 }
 
 function normalizeAttribute(attribute: string): null | string {
-  const groups = ATTRIBUTE_PARTS_RE.exec(attribute)?.groups;
-  const name = groups?.['name'] ?? '';
+  // `ATTRIBUTE_RE` found the attribute, and `ATTRIBUTE_PARTS_RE` reads the same shape.
+  const groups = ensureNonNullable(ATTRIBUTE_PARTS_RE.exec(attribute)?.groups, 'the parts of an attribute');
+  const name = ensureNonNullable(groups['name'], 'the name of an attribute');
   if (DROPPED_ATTRIBUTES.has(name)) {
     return null;
   }
   if (name === 'class') {
-    const classes = (groups?.['value'] ?? '').split(CLASS_LIST_RE).filter((value) => value !== '' && !DROPPED_CLASSES.has(value));
+    const classes = (groups['value'] ?? '').split(CLASS_LIST_RE).filter((value) => value !== '' && !DROPPED_CLASSES.has(value));
     return classes.length > 0 ? `class="${classes.join(' ')}"` : null;
   }
   return decodeTarget(attribute);
 }
 
 function normalizeTag(tag: string): string {
-  const groups = TAG_PARTS_RE.exec(tag)?.groups;
-  const attributes = (groups?.['attributes']?.match(ATTRIBUTE_RE) ?? []).map((attribute) => normalizeAttribute(attribute)).filter((attribute) => attribute !== null);
-  return `<${[groups?.['name'] ?? '', ...attributes.toSorted(compareKeys)].join(' ')}>`;
+  const parts = tagParts(tag);
+  const attributes = parts.attributes.map((attribute) => normalizeAttribute(attribute)).filter((attribute) => attribute !== null);
+  return `<${[parts.name, ...attributes.toSorted(compareKeys)].join(' ')}>`;
 }
 
 // An opening tag without one of its attributes.
 function openingWithout(tag: string, name: string): string {
-  const groups = TAG_PARTS_RE.exec(tag)?.groups;
-  const kept = attributesOf(tag).filter((attribute) => attribute !== name && !attribute.startsWith(`${name}=`));
-  return `<${groups?.['name'] ?? ''}${kept.map((attribute) => ` ${attribute}`).join('')}>`;
+  const parts = tagParts(tag);
+  const kept = parts.attributes.filter((attribute) => attribute !== name && !attribute.startsWith(`${name}=`));
+  return `<${parts.name}${kept.map((attribute) => ` ${attribute}`).join('')}>`;
+}
+
+// The name and attributes of the tag that opens `html`: one `TAG_RE`, `EMBED_RE` or `CODE_BLOCK_RE` found, whose shape
+// `TAG_PARTS_RE` reads too.
+function tagParts(html: string): TagParts {
+  const groups = ensureNonNullable(TAG_PARTS_RE.exec(html)?.groups, 'the parts of a tag');
+  return { attributes: groups['attributes']?.match(ATTRIBUTE_RE) ?? [], name: ensureNonNullable(groups['name'], 'the name of a tag') };
 }

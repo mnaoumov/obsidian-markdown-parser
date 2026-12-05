@@ -147,3 +147,15 @@ describe('the remark-parse 8 engine', () => {
     expect(ENGINE_RAW_HTML.filter((key) => differences.has(key))).toEqual(['commonmark:171']);
   });
 });
+
+// An example read with a reading view and a worker reading alone.
+function readOf(html: string, metadata: unknown): SpecOracleRead {
+  return { editorNodes: [], example: 1, html, htmlStrict: html, markdown: '', metadata, section: 'Test', specDom: '', specHtml: '', suite: 'commonmark' };
+}
+
+describe('the worker section check', () => {
+  it('reads a worker that gave no metadata as giving no sections', () => {
+    const file: SpecOracleFile = { examples: [readOf('', null), readOf('<p>a</p>', null), readOf('<p>a</p>', { sections: [{ type: 'paragraph' }] })], meta: { appVersion: null, userAgent: 'test' } };
+    expect(workerSectionMismatches(file)).toEqual(['commonmark:1']);
+  });
+});

@@ -4,8 +4,10 @@ import {
   it
 } from 'vitest';
 
+import type { RemarkRoot } from '../../remark/types.ts';
 import type { SelfCheckFinding } from './self-check.ts';
 
+import { parseMetadata } from '../../metadata/metadata.ts';
 import { CORPUS_TEST_TIMEOUT_MS } from '../oracle-location.ts';
 import { judgeEngines } from './engine-differential.ts';
 import { generateNotes } from './note-grammar.ts';
@@ -66,6 +68,9 @@ const CLEAN_NOTES: readonly string[] = [
   'Text[^1].\n\n[^1]: The note.\n',
   'para ^blockid\n\n| a | b |\n| - | - |\n| [[target]] | x |\n'
 ];
+
+// A note the worker throws on: a markdown link with no destination in its front matter.
+const THROWING_NOTE = '---\nk: "[t]()"\n---\n';
 
 function keysOf(findings: readonly SelfCheckFinding[]): string[] {
   return [...new Set(findings.map((finding) => finding.key))].toSorted((left, right) => left.localeCompare(right));
@@ -142,6 +147,50 @@ describe('the self-check judges', () => {
 
   it('name the reference alone when the references disagree, and leave the engine unjudged', () => {
     expect(keysOf(judgeEngines('"\n>2)\n'))).toEqual(['engines:references:micromark-alone:p-vs-ol']);
+  });
+
+  it('judge nothing on a note the worker throws on, or with no metadata given', () => {
+    expect(judgeNote(THROWING_NOTE)).toEqual([]);
+    expect(judgeIndependence(THROWING_NOTE)).toEqual([]);
+    expect(judgeIndependence(`Intro\n\n${THROWING_NOTE}`)).toEqual([]);
+    expect(judgeOffsets('a\n', null)).toEqual([]);
+    expect(judgePadding('a\n', null)).toEqual([]);
+    expect(judgeRename('a\n', null)).toEqual([]);
+    expect(judgeRender('a\n', { metadata: null })).toEqual([]);
+    expect(judgeShape('a\n', null)).toEqual([]);
+    expect(judgeShift('a\n', null)).toEqual([]);
+  });
+
+  it('see padding make the worker throw', () => {
+    expect(keysOf(judgePadding(`${THROWING_NOTE}lorem\n`, {}))).toEqual(['padding:throws']);
+  });
+
+  it('skip a column probe the worker throws on', () => {
+    const note = '---\nk: "[t]()"\n---\na [[b]]\n';
+    expect(judgeShape(note, parseMetadata('---\nk: "abcde"\n---\na [[b]]\n'))).toEqual([]);
+  });
+
+  it('name the root for a word no node holds, in a tree without positions', () => {
+    const tree: RemarkRoot = { children: [{ children: [{ type: 'text', value: 'word' }], type: 'paragraph' }], type: 'root' };
+    expect(keysOf(judgeConservation('word', tree))).toEqual(['conservation:root']);
+    expect(judgeFidelity('word', tree)).toEqual([]);
+    expect(judgeEscapes('word', tree)).toEqual([]);
+    expect(judgeRender('word', { metadata: parseMetadata('word'), tree })).toEqual([]);
+  });
+
+  it('see an item only the cache has outside a comment, and leave a link to a URL out', () => {
+    const position = { end: { col: 1, line: 0, offset: 1 }, start: { col: 0, line: 0, offset: 0 } };
+    expect(keysOf(judgeRender('a\n', { metadata: { links: [{ displayText: 'x', link: 'x', original: '[[x]]', position }] } }))).toEqual(['render:links-only-in-cache']);
+    expect(judgeRender('![a](https://example.com/a.png) [b](https://example.com)\n')).toEqual([]);
+  });
+
+  it('place a block id on a line of its own after the block it names', () => {
+    expect(judgeOffsets('- a\n\n^abc\n')).toEqual([]);
+  });
+
+  it('give back a note that lacks the key, or whose judge is unknown', () => {
+    expect(reduceFinding('plain\n', 'render:headings-only-in-render')).toBe('plain\n');
+    expect(reduceFinding('plain\n', 'unknown:key')).toBe('plain\n');
   });
 
   it('rediscover the families wrong only by the spec from generated notes of CommonMark and GFM alone', { timeout: ENGINE_TEST_TIMEOUT_MS }, () => {

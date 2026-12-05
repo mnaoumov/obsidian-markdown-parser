@@ -11,6 +11,8 @@
  * Each note keeps its top-level blocks and the separator before each, so a judge can read a block alone and in context.
  */
 
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
+
 /**
  * One generated note.
  */
@@ -186,7 +188,28 @@ const CODE_INDENT_WIDTH = 4;
 const FOUR_SPACES = ' '.repeat(CODE_INDENT_WIDTH);
 const COIN_SIDES = 2;
 
+// What a container draws, around the block it holds.
+interface ContainerDraw {
+  readonly grammar: Grammar;
+  readonly inner: readonly string[];
+  readonly isLazy: boolean;
+  readonly rand: Rand;
+}
+
 type LeafBlock = (rand: Rand, blockId: string, grammar: Grammar) => string[];
+
+const CONTAINERS: Readonly<Record<ContainerKind, (draw: ContainerDraw) => string[]>> = {
+  callout: ({ grammar, inner, isLazy, rand }) => {
+    const type = pick(rand, CALLOUT_TYPES);
+    const title = isHeads(rand) ? '' : ` ${inline(rand, 0, grammar)}`;
+    return [`> [!${type}]${title}`, ...prefixLines(inner, '> ', isLazy ? '' : '> ')];
+  },
+  list: ({ grammar, inner, isLazy, rand }) => {
+    const marker = pick(rand, grammar.listMarkers);
+    return prefixLines(inner, marker, isLazy ? '' : ' '.repeat(marker.replace(/\[.\] $/u, '').length));
+  },
+  quote: ({ inner, isLazy }) => prefixLines(inner, '> ', isLazy ? '' : '> ')
+};
 
 function definition(rand: Rand): string[] {
   return [isHeads(rand) ? '[ref]: https://example.com' : '[ref]: page.md "Title"'];
@@ -207,7 +230,7 @@ function paragraph(rand: Rand, blockId: string, grammar: Grammar): string[] {
   if (rand(SECOND_LINE_ONE_IN) === 0) {
     lines.push(inline(rand, 0, grammar));
   }
-  return [...lines.slice(0, -1), `${lines.at(-1) ?? ''}${blockId}`];
+  return [...lines.slice(0, -1), `${ensureNonNullable(lines.at(-1), 'the last line of a paragraph')}${blockId}`];
 }
 
 function setextHeading(rand: Rand, _blockId: string, grammar: Grammar): string[] {
@@ -333,23 +356,7 @@ function block(rand: Rand, depth: number, grammar: Grammar): string[] {
 function container(rand: Rand, depth: number, grammar: Grammar): string[] {
   const inner = block(rand, depth - 1, grammar);
   const isLazy = rand(LAZY_ONE_IN) === 0;
-  switch (pick(rand, grammar.containerKinds)) {
-    case 'callout': {
-      const type = pick(rand, CALLOUT_TYPES);
-      const title = isHeads(rand) ? '' : ` ${inline(rand, 0, grammar)}`;
-      return [`> [!${type}]${title}`, ...prefixLines(inner, '> ', isLazy ? '' : '> ')];
-    }
-    case 'list': {
-      const marker = pick(rand, grammar.listMarkers);
-      return prefixLines(inner, marker, isLazy ? '' : ' '.repeat(marker.replace(/\[.\] $/u, '').length));
-    }
-    case 'quote': {
-      return prefixLines(inner, '> ', isLazy ? '' : '> ');
-    }
-    default: {
-      throw new Error('Unknown container kind');
-    }
-  }
+  return CONTAINERS[pick(rand, grammar.containerKinds)]({ grammar, inner, isLazy, rand });
 }
 
 function inline(rand: Rand, lead: number, grammar: Grammar): string {
@@ -389,12 +396,9 @@ function mulberry32(seed: number): Rand {
 }
 /* eslint-enable no-bitwise -- Only Mulberry32 needs them. */
 
+// Every list the grammar picks from has items.
 function pick<Item>(rand: Rand, items: readonly Item[]): Item {
-  const item = items[rand(items.length)];
-  if (item === undefined) {
-    throw new Error('Cannot pick from an empty list');
-  }
-  return item;
+  return ensureNonNullable(items[rand(items.length)], 'an item to pick');
 }
 
 function prefixLines(lines: readonly string[], first: string, rest: string): string[] {

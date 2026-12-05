@@ -141,11 +141,11 @@ export function diffFamilies(from: readonly FamilyCount[], to: readonly FamilyCo
   const older = new Map(from.map((family) => [family.id, family]));
   const newer = new Map(to.map((family) => [family.id, family]));
   const rows: FamilyDifference[] = [];
-  const ids = new Set([...older.keys(), ...newer.keys()]);
-  for (const id of ids) {
-    const before = older.get(id);
-    const after = newer.get(id);
-    rows.push({ change: changeOf(before, after), from: before?.total ?? 0, id, kind: after?.kind ?? before?.kind ?? '', to: after?.total ?? 0 });
+  // Each family once, with the newer table's verdict where it has one.
+  for (const family of [...to, ...from.filter((entry) => !newer.has(entry.id))]) {
+    const before = older.get(family.id);
+    const after = newer.get(family.id);
+    rows.push({ change: changeOf(before, after), from: before?.total ?? 0, id: family.id, kind: family.kind, to: after?.total ?? 0 });
   }
   return rows.toSorted((left, right) => CHANGE_ORDER.indexOf(left.change) - CHANGE_ORDER.indexOf(right.change) || compareCodeUnits(left.id, right.id));
 }
@@ -192,17 +192,15 @@ export function formatDifferential(versions: DifferentialVersions, tables: reado
  * @returns The families, by count, then by identifier.
  */
 export function liveSurfaceFamilyCounts(file: LiveSurfaceFile): FamilyCount[] {
-  const totals = new Map<string, number>();
-  const kinds = new Map<string, string>();
+  const counts = new Map<string, FamilyCount>();
   for (const findings of judgeLiveSurfaceFile(file).values()) {
     for (const finding of findings) {
       const family = selfCheckFamilyOf(finding.key, finding.excerpt);
       const id = family?.id ?? `unclassified:${finding.key}`;
-      totals.set(id, (totals.get(id) ?? 0) + 1);
-      kinds.set(id, family?.kind ?? 'unclassified');
+      counts.set(id, { id, kind: family?.kind ?? 'unclassified', total: (counts.get(id)?.total ?? 0) + 1 });
     }
   }
-  return [...totals].map(([id, total]) => ({ id, kind: kinds.get(id) ?? 'unclassified', total }))
+  return [...counts].map(([, count]) => count)
     .toSorted((left, right) => right.total - left.total || compareCodeUnits(left.id, right.id));
 }
 

@@ -24,6 +24,8 @@ import type {
   SpecOracleRead
 } from './spec-oracle-file.ts';
 
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
+
 /**
  * One behaviour behind a difference between Obsidian and the specs.
  */
@@ -521,7 +523,8 @@ function readingViewBlocks(read: SpecOracleRead): string[] {
       depth--;
       continue;
     }
-    const name = match.groups?.['name'] ?? '';
+    // TAG_RE always captures a name.
+    const name = ensureNonNullable(match.groups?.['name'], 'the name of a tag');
     if (depth === 0) {
       blocks.push(SECTION_OF_TAG[name] ?? 'html');
     }

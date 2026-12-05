@@ -24,6 +24,11 @@ describe('classSetsOf', () => {
     expect([...(sets.tok[0] ?? [])]).toEqual(['formatting', 'header']);
     expect([...(sets.tok[2] ?? [])]).toEqual(['header']);
   });
+
+  it('should leave the line break inside a token node without classes', () => {
+    const sets = classSetsOf('a\nb', [[0, 3, 1, 'strong']]);
+    expect(sets.tok.map((classes) => [...classes])).toEqual([['strong'], [], ['strong']]);
+  });
 });
 
 describe('toNodes', () => {
@@ -32,6 +37,7 @@ describe('toNodes', () => {
       [0, 1, 1, 'A_B'],
       [0, 1, 2, 'x_y']
     ]);
+    expect(toNodes([{ classes: [], from: 0, spans: [{ classes: ['x'], from: 0, to: 1 }], to: 1 }])).toEqual([[0, 1, 1, 'x']]);
   });
 });
 
@@ -39,5 +45,7 @@ describe('compareDocument', () => {
   it('should report each class the prediction misses or adds', () => {
     const comparison = compareDocument({ id: 'x', nodes: [[0, 1, 1, 'em']], set: 'hand', text: 'a' });
     expect(comparison.differences).toEqual([{ cls: 'em', kind: 'missed', line: 0, pos: 0 }]);
+    const extra = compareDocument({ id: 'y', nodes: [], set: 'hand', text: '#t' });
+    expect(extra.differences.map((difference) => difference.kind)).toContain('extra');
   });
 });

@@ -12,6 +12,7 @@ import type { Tree } from '@lezer/common';
 
 import type { ClassSets } from './score.ts';
 
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 import { obsidianParser } from '../../syntax/lezer/lezer.ts';
 import { ObsidianNode } from '../../syntax/spec.ts';
 import { lineStartsOf } from './score.ts';
@@ -273,13 +274,13 @@ function footnoteDefinitionOffsets(sets: ClassSets, text: string): Set<number> {
  */
 function isCompared(params: ComparedParams, n: number): boolean {
   const { construct, inComment, starts, text } = params;
-  const offset = construct.isLine ? firstNonSpaceOf(text, starts[n] ?? 0) : n;
-  return (construct.isLine || !/\s/u.test(text[n] ?? '')) && (construct.name === COMMENT || !inComment.has(offset));
+  const offset = construct.isLine ? firstNonSpaceOf(text, ensureNonNullable(starts[n], 'the start of a line')) : n;
+  return (construct.isLine || !/\s/u.test(ensureNonNullable(text[n], 'a character of the text'))) && (construct.name === COMMENT || !inComment.has(offset));
 }
 
 function lineIndexOf(starts: readonly number[], pos: number): number {
   let index = 0;
-  while (index + 1 < starts.length && (starts[index + 1] ?? 0) <= pos) {
+  while (index + 1 < starts.length && ensureNonNullable(starts[index + 1], 'the start of a line') <= pos) {
     index++;
   }
   return index;

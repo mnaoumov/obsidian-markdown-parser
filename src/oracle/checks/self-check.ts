@@ -34,6 +34,7 @@ import type {
 import { parseMetadata } from '../../metadata/metadata.ts';
 import { renderRemarkHtml } from '../../remark/html.ts';
 import { parseRemark } from '../../remark/parse.ts';
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 import { compareCodeUnits } from '../classes/score.ts';
 import { minimizeNote } from '../ddmin.ts';
 import { judgeEngines } from './engine-differential.ts';
@@ -192,8 +193,8 @@ export function judgeConservation(text: string, tree: RemarkRoot = parseRemark(t
       const blankLine = text.slice(range.from, range.to).search(BLANK_LINE_PATTERN);
       covered.push({ from: range.from, to: blankLine < 0 ? range.to : range.from + blankLine });
     } else if (node.type === 'footnoteDefinition') {
-      const labelEnd = text.indexOf(']:', range.from);
-      covered.push({ from: range.from, to: labelEnd === -1 ? range.from : labelEnd + ']:'.length });
+      // A footnote definition opens on its label and `]:`.
+      covered.push({ from: range.from, to: text.indexOf(']:', range.from) + ']:'.length });
     }
   });
   for (const match of text.matchAll(CALLOUT_MARK_PATTERN)) {
@@ -276,7 +277,7 @@ export function judgeFidelity(text: string, tree: RemarkRoot = parseRemark(text)
     const expected = collapse(source.split('\n').map((line, index) => (index === 0 ? line : line.replace(CONTAINER_MARK_PATTERN, ''))).join('\n').replaceAll(ESCAPABLE_PATTERN, '$<character>'));
     const actual = collapse(node.value.replaceAll(ESCAPABLE_PATTERN, '$<character>'));
     if (actual !== expected) {
-      findings.push({ detail: `text ${JSON.stringify(node.value)} stands for ${JSON.stringify(source)}`, judge: 'fidelity', key: `fidelity:${parent?.type ?? 'root'}` });
+      findings.push({ detail: `text ${JSON.stringify(node.value)} stands for ${JSON.stringify(source)}`, judge: 'fidelity', key: `fidelity:${ensureNonNullable(parent, 'the parent of a text node').type}` });
     }
   });
   return findings;
@@ -317,7 +318,8 @@ export function judgeIndependence(text: string): SelfCheckFinding[] {
     const inContext = independenceFacts(whole, start, start + chunk.length);
     const byItself = independenceFacts(alone, prefix.length, prefix.length + chunk.length);
     for (const [field, facts] of byItself) {
-      const contextFacts = inContext.get(field) ?? [];
+      // Both hold every field.
+      const contextFacts = ensureNonNullable(inContext.get(field), 'the facts of a field in context');
       if (facts.join('\n') !== contextFacts.join('\n')) {
         findings.push({
           detail: `block ${String(index)} alone gives ${field} ${JSON.stringify(facts)}, after the blocks before it ${JSON.stringify(contextFacts)}`,
@@ -421,7 +423,8 @@ export function judgePadding(text: string, metadata: CachedMetadata | null = par
       }
       const after = structureOf(padded);
       for (const [field, value] of before) {
-        const paddedValue = after.get(field) ?? '';
+        // Both hold every field.
+        const paddedValue = ensureNonNullable(after.get(field), 'the padded structure of a field');
         if (value !== paddedValue) {
           findings.push({ detail: `padding by ${String(length)} at ${String(at)} changes ${field} from ${value} to ${paddedValue}`, judge: 'padding', key: `padding:${field}` });
         }
@@ -457,7 +460,7 @@ export function judgeRename(text: string, metadata: CachedMetadata | null = pars
     if (isLinked && afterOthers.join('\n') === others.join('\n')) {
       continue;
     }
-    const line = renamedText.split('\n')[start.line] ?? '';
+    const line = ensureNonNullable(renamedText.split('\n')[start.line], 'the line of a renamed link');
     findings.push({ detail: `renaming ${JSON.stringify(item.original)} gives the line ${JSON.stringify(line)}`, judge: 'rename', key: `rename:${field}` });
   }
   return findings;
@@ -485,7 +488,7 @@ export function judgeRender(text: string, options: JudgeRenderOptions = {}): Sel
       return field === 'headings' ? lineOf(text, offset) : offset;
     }
     const cacheList = cacheOffsets(metadata, field);
-    const treeList = (fromTree.get(field) ?? []).filter((item) => !item.isInComment);
+    const treeList = ensureNonNullable(fromTree.get(field), 'the reading view items of a field').filter((item) => !item.isInComment);
     const cacheStarts = new Set(cacheList.map((offset) => startOf(offset)));
     const treeStarts = new Set(treeList.map((item) => startOf(item.from)));
     for (const offset of cacheList) {
@@ -504,11 +507,14 @@ export function judgeRender(text: string, options: JudgeRenderOptions = {}): Sel
   }
   walk(tree, (node) => {
     const range = rangeOf(node);
+    if (range === null) {
+      return;
+    }
     // A highlight's color marker goes, and nothing it leaves shows: no space after it, no variation selector or joiner of the emoji.
     if (node.type === 'highlight' && node.color !== null && /^(?:\s|\u{200D}|\u{FE0F})/u.test(shownText(node))) {
-      findings.push({ detail: `the colored highlight ${JSON.stringify(text.slice(range?.from ?? 0, range?.to ?? 0))} shows as ${JSON.stringify(shownText(node))}`, judge: 'render', key: 'render:highlight-color-residue' });
+      findings.push({ detail: `the colored highlight ${JSON.stringify(text.slice(range.from, range.to))} shows as ${JSON.stringify(shownText(node))}`, judge: 'render', key: 'render:highlight-color-residue' });
     }
-    if (range === null || node.type !== 'heading') {
+    if (node.type !== 'heading') {
       return;
     }
     const cached = metadata.headings?.find((heading) => heading.position.start.offset === range.from);
@@ -550,18 +556,17 @@ export function judgeShape(text: string, metadata: CachedMetadata | null = parse
     const probe = COLUMN_PROBES[kind];
     const probed = parseMetadata(text.slice(0, target.start.offset) + probe + text.slice(target.start.offset));
     const moved = (probed?.[target.field] ?? []).find((item) => item.position.start.offset === target.start.offset + probe.length);
-    if (moved === undefined) {
+    const graphemes = [...segmenter.segment(probe)].length;
+    // Where the probed note no longer has the construct there, there is no column to judge.
+    const shift = moved === undefined ? graphemes : moved.position.start.col - target.start.col;
+    if (shift === graphemes) {
       continue;
     }
-    const graphemes = [...segmenter.segment(probe)].length;
-    const shift = moved.position.start.col - target.start.col;
-    if (shift !== graphemes) {
-      findings.push({
-        detail: `inserting ${JSON.stringify(probe)}, ${String(graphemes)} graphemes, moves the column of ${target.field} by ${String(shift)}`,
-        judge: 'shape',
-        key: `shape:columns-${kind}`
-      });
-    }
+    findings.push({
+      detail: `inserting ${JSON.stringify(probe)}, ${String(graphemes)} graphemes, moves the column of ${target.field} by ${String(shift)}`,
+      judge: 'shape',
+      key: `shape:columns-${kind}`
+    });
   }
   return findings;
 }
@@ -578,17 +583,18 @@ export function judgeShift(text: string, metadata: CachedMetadata | null = parse
   if (metadata === null || text.startsWith('---')) {
     return [];
   }
-  // The prefix once and twice, so no list starts on line 0 or 1, whose parent the cache gives as -1 alike.
-  const base = parseMetadata(SHIFT_PREFIX + text);
-  const shifted = parseMetadata(SHIFT_PREFIX + SHIFT_PREFIX + text);
-  if (base === null || shifted === null) {
-    return [{ detail: 'the prefix makes the worker throw', judge: 'shift', key: 'shift:throws' }];
-  }
+  /*
+   * The prefix once and twice, so no list starts on line 0 or 1, whose parent the cache gives as -1 alike. The worker
+   * throws only on front matter, which the prefix makes none.
+   */
+  const base = ensureNonNullable(parseMetadata(SHIFT_PREFIX + text), 'the metadata of the note after the prefix');
+  const shifted = ensureNonNullable(parseMetadata(SHIFT_PREFIX + SHIFT_PREFIX + text), 'the metadata of the note after the prefix twice');
   const findings: SelfCheckFinding[] = [];
   for (const field of [...ITEM_FIELDS, 'sections'] as const) {
-    const baseValue = field === 'sections' ? (base.sections ?? []).slice(1) : base[field] ?? null;
+    // The prefix is a section of its own, so both have sections.
+    const baseValue = field === 'sections' ? ensureNonNullable(base.sections, 'the sections after the prefix').slice(1) : base[field] ?? null;
     const expected = String(JSON.stringify(shiftValue(baseValue, SHIFT_PREFIX.length, field)));
-    const actual = JSON.stringify(field === 'sections' ? (shifted.sections ?? []).slice(SHIFT_PREFIX_SECTIONS) : shifted[field] ?? null);
+    const actual = JSON.stringify(field === 'sections' ? ensureNonNullable(shifted.sections, 'the sections after the prefix twice').slice(SHIFT_PREFIX_SECTIONS) : shifted[field] ?? null);
     if (expected !== actual) {
       findings.push({ detail: `${field} after the prefix is ${actual}, not ${expected}`, judge: 'shift', key: `shift:${field}` });
     }
@@ -658,9 +664,7 @@ function independenceFacts(metadata: CachedMetadata, from: number, to: number): 
     if (position.start.offset < from || position.start.offset >= to) {
       return;
     }
-    const list = facts.get(field) ?? [];
-    list.push(`${String(position.start.offset - from)} ${payload}`);
-    facts.set(field, list);
+    ensureNonNullable(facts.get(field), 'the facts of a field').push(`${String(position.start.offset - from)} ${payload}`);
   }
   const { blocks = {}, embeds = [], footnotes = [], headings = [], links = [], referenceLinks = [], sections = [], tags = [] } = metadata;
   const lists: readonly (readonly [string, readonly (readonly [Pos, null | string])[]])[] = [

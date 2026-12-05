@@ -39,8 +39,13 @@ export const config = defineConfig({
         'src/editor/**': FULL_COVERAGE,
         'src/entries/**': FULL_COVERAGE,
         'src/metadata/**': FULL_COVERAGE,
+        'src/oracle/*.ts': FULL_COVERAGE,
+        'src/oracle/checks/**': FULL_COVERAGE,
+        'src/oracle/classes/**': FULL_COVERAGE,
+        'src/oracle/modes/**': FULL_COVERAGE,
         'src/oracle/obsidian-markdown/**': FULL_COVERAGE,
         'src/oracle/remark-obsidian/**': FULL_COVERAGE,
+        'src/oracle/spec/**': FULL_COVERAGE,
         'src/remark/**': FULL_COVERAGE,
         'src/shared/**': FULL_COVERAGE,
         'statements': FLOOR_STATEMENTS_PERCENT

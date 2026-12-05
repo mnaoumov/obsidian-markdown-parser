@@ -72,4 +72,9 @@ describe('compareSyntax', () => {
     const none = classSetsOf(text, []);
     expect(compareSyntax(text, none).get('tag')).toEqual({ editorCount: 0, extra: [2, 3], missed: [], treeCount: 2 });
   });
+
+  it('should compare an indented line construct from its first character that is no space', () => {
+    const text = 'a\n  > [!note] x';
+    expect(compareSyntax(text, classSetsOf(text, [])).get('callout')).toEqual({ editorCount: 0, extra: [1], missed: [], treeCount: 1 });
+  });
 });

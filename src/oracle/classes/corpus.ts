@@ -6,6 +6,8 @@
  * may give its documents a first line of their own.
  */
 
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
+
 /**
  * Options of {@link buildCorpus}.
  */
@@ -150,9 +152,9 @@ export function buildCorpus(options: BuildCorpusOptions = {}): CorpusDocument[] 
     for (let index = 0; index < perSet; index++) {
       const length = 1 + rand(MAX_LINES);
       const lead = LEADS.get(name);
-      const lines: string[] = lead ? [lead[rand(lead.length)] ?? ''] : [];
+      const lines: string[] = lead ? [ensureNonNullable(lead[rand(lead.length)], 'a lead line')] : [];
       for (let index_ = 0; index_ < length; index_++) {
-        lines.push(pieces[rand(pieces.length)] ?? '');
+        lines.push(ensureNonNullable(pieces[rand(pieces.length)], 'a piece'));
       }
       const frontmatter = rand(FRONTMATTER_ONE_IN) === 0 ? '---\na: 1\n---\n' : '';
       const trailingNewline = rand(TRAILING_NEWLINE_ONE_IN) ? '\n' : '';
