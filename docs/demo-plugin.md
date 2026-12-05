@@ -188,7 +188,7 @@ Measured on 2026-11-25 with other bulk jobs holding the machine, so these are no
 | 10,000 wikilinks on one line | 13.3 ms | 11.9 ms | 10.2 ms | 1.05 to 1.17 |
 | Quote nested 600 deep | 0.28 ms | 0.29 ms | 0.28 ms | 1.00 to 1.18 |
 
-The vault note's minimum fell by about 40%, and the time spent in garbage collection fell from 19% to 15% of its CPU profile. The CPU time per parse, counted over all threads, stayed at about 60 ms, so under this load the gain shows in the best runs rather than in the average. The vault note and the backtick runs are still slower than the worker by minimum. The wikilinks and the nested quote are now within the noise of these runs. These rows still need a run on an idle machine.
+The vault note's minimum fell by about 40%, and the time spent in garbage collection fell from 19% to 15% of its CPU profile. The CPU time per parse, counted over all threads, stayed at about 60 ms, so under this load the gain shows in the best runs rather than in the average. The vault note and the backtick runs are still slower than the worker by minimum. The wikilinks and the nested quote are now within the noise of these runs. They were timed again on an idle machine after the fifth round ([below](#on-an-idle-machine-after-the-fifth-round)).
 
 ### After the fourth round
 
@@ -211,7 +211,7 @@ The fourth round went after the bytes the third left, measured the same way. The
 | Vault notes, 10,000 lines | 150 | 1.00 (0.67 to 1.35) | 0.84 (0.57 to 1.30) |
 | 10,000 unclosed backtick runs | 3,000 | 1.45 (0.82 to 3.95) | 1.46 (0.91 to 3.49) |
 
-The quartiles are in brackets. The vault note's median ratio fell by about a sixth. The backtick runs did not move. Their gap is not in allocation, since the parser now allocates less than the worker there. It lies in the work done per inline node. Both rows still need a run on an idle machine.
+The quartiles are in brackets. The vault note's median ratio fell by about a sixth. The backtick runs did not move. Their gap is not in allocation, since the parser now allocates less than the worker there. It lies in the work done per inline node. Both rows were timed again on an idle machine after the fifth round ([below](#on-an-idle-machine-after-the-fifth-round)).
 
 ### After the fifth round
 
@@ -229,4 +229,38 @@ The metadata is the same as the 1.15.1 worker's on both texts. `main`, the branc
 | Vault notes, 10,000 lines | 100 | 0.93 (0.80 to 1.11) | 0.90 (0.77 to 1.07) |
 | 10,000 unclosed backtick runs | 1,500 | 1.36 (1.29 to 1.43) | 0.95 (0.91 to 1.00) |
 
-A second run of 1,500 triples on the backtick runs gave 1.37 and 0.99. They now take no longer than the worker does, and allocate 0.79 MB per parse against 0.99 MB before.
+A second run of 1,500 triples on the backtick runs gave 1.37 and 0.99. The backtick runs now allocate 0.79 MB per parse against 0.99 MB before. Under that load they took no longer than the worker. On an idle machine they still take a little longer (below).
+
+### On an idle machine, after the fifth round
+
+The same bench on 2026-12-04 at `e85c235`, on the same machine, with no other bulk job or build running. Two background processes each kept one of its 12 logical processors busy throughout. The vault has grown since 2026-11-24, so the vault rows hold slightly more characters than in the first idle run. `parseMetadata` and the 1.15.1 worker each give the median of 5 runs. The last column is the ratio of their minimums over 31 interleaved runs (`parseMetadata`'s over the worker's), in the same process. The table is the first of two full runs. In the second, every ratio came within 0.1 of the first, except the 100,000-line note (1.02) and the nested quote (1.32), whose times are under half a millisecond.
+
+| Text | Characters | `parseMetadata` | Worker 1.15.1 | Ratio of minimums |
+| :--- | ---------: | --------------: | ------------: | ----------------: |
+| Vault notes, 10,000 lines | 380,544 | 35.6 ms | 30.4 ms | 1.28 |
+| Vault notes, 100,000 lines | 3,678,029 | 305 ms | 280 ms | 1.12 |
+| List nested 500 deep | 254,889 | 102 ms | 522 ms | 0.18 |
+| List nested 600 deep | 365,889 | 158 ms | 856 ms | 0.17 |
+| Quote nested 600 deep | 1,206 | 0.66 ms | 0.74 ms | 1.20 |
+| 10,000 unclosed emphasis openers | 60,000 | 23.0 ms | 1,212 ms | 0.02 |
+| 10,000 unclosed brackets | 30,000 | 8.62 ms | 2,754 ms | below 0.01 |
+| 10,000 unclosed backtick runs | 69,991 | 1.55 ms | 1.48 ms | 1.14 |
+| 10,000 wikilinks on one line | 90,000 | 15.2 ms | 12.3 ms | 1.04 |
+| Footnote definition of 100,000 characters | 100,023 | 4.09 ms | 5.22 ms | 0.27 |
+| Reference definition title of 100,000 characters | 100,017 | 1.18 ms | 2.20 ms | 0.55 |
+
+The metadata is the same as the 1.15.1 worker's on every text. `parseMetadata` and the worker were then timed as back-to-back pairs, in shuffled order, as the fourth and fifth rounds timed their triples, and each time was divided by the worker's in the same pair. The median of those ratios, quartiles in brackets, in two runs each:
+
+| Text | Pairs | `parseMetadata` / worker |
+| :--- | ----: | -----------------------: |
+| Vault notes, 10,000 lines | 150 | 1.21 (1.03 to 1.36) and 1.19 (1.01 to 1.37) |
+| 10,000 unclosed backtick runs | 3,000 | 1.13 (1.02 to 1.27) and 1.11 (1.00 to 1.24) |
+
+Against the first idle run, on 2026-11-24, the gap on ordinary text narrowed but did not close:
+
+1. The 100,000-line note went from 1.30 to 1.02 and 1.12 by minimum.
+2. The backtick runs went from 1.50 to 1.08 and 1.14.
+3. The wikilinks went from 1.25 to 1.03 and 1.04, within the noise.
+4. The 10,000-line note stayed at 1.28 and 1.30, and the nested quote stayed under half a millisecond on both sides.
+
+The loaded runs of the fourth and fifth rounds put the vault note at 0.90 and the backtick runs at 0.95 to 0.99 times the worker. On an idle machine both are about 1.1 to 1.2 times the worker, so the load favoured `parseMetadata`. The rows where `parseMetadata` was faster stayed faster. By minimum it takes a fifth of the worker's time or less on the nested lists and the unclosed emphasis openers and brackets, and between a fifth and about half on the two long definitions.
