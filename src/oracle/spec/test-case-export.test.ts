@@ -5,7 +5,10 @@ import {
 } from 'vitest';
 
 import type { EditingModesFile } from '../modes/editing-modes.ts';
-import type { ForumIssueFile } from '../modes/forum-issues.ts';
+import type {
+  ForumIssueFile,
+  ForumIssueRead
+} from '../modes/forum-issues.ts';
 import type { QuirkProbeFile } from './quirk-probes.ts';
 import type { GfmReferenceFile } from './reference-html.ts';
 import type { SpecOracleFile } from './spec-oracle-file.ts';
@@ -84,6 +87,15 @@ interface LinkPoint {
 interface LinkPosition {
   readonly end: LinkPoint;
   readonly start: LinkPoint;
+}
+
+// The oracles a test swaps in for the pinned ones.
+interface OracleOverrides {
+  readonly editingModes?: EditingModesFile;
+  readonly forum?: ForumIssueFile;
+  readonly probes?: QuirkProbeFile;
+  readonly spec?: SpecOracleFile;
+  readonly worker?: WorkerMetadataOracleFile;
 }
 
 interface WithLinks {
@@ -215,5 +227,49 @@ describe('the exported test cases', () => {
       expect(suite.obsidianVersion).toBe(WORKER.meta.appVersion);
       expect(new Set(suite.cases.map((testCase) => testCase.obsidianVersion))).toEqual(new Set([suite.obsidianVersion]));
     }
+  });
+});
+
+describe('the test case export, on oracles that do not fit together', () => {
+  const noSpec: SpecOracleFile = { ...SPEC, examples: [] };
+  const noProbes: QuirkProbeFile = { ...PROBES, probes: [] };
+
+  function build(overrides: OracleOverrides): void {
+    buildTestCaseSuites(overrides.spec ?? noSpec, overrides.probes ?? noProbes, overrides.worker ?? { ...WORKER, docs: [] }, overrides.forum ?? FORUM, GFM_REFERENCE, overrides.editingModes ?? EDITING_MODES);
+  }
+
+  it('needs every oracle to name its Obsidian version', () => {
+    expect(() => {
+      build({ spec: { ...noSpec, meta: { ...noSpec.meta, appVersion: null } } });
+    }).toThrow('The oracle names no Obsidian version');
+  });
+
+  it('needs a note for every quirk a probe shows', () => {
+    const [probe] = PROBES.probes;
+    if (probe === undefined) {
+      throw new Error('The probe oracle holds no probe');
+    }
+    expect(() => {
+      build({ probes: { ...noProbes, probes: [{ ...probe, preset: 'commonmark', quirk: 'unnamed' as typeof probe.quirk }] } });
+    }).toThrow('No note for the quirk unnamed');
+  });
+
+  it('needs a read of every judged sample and every forum sample, with both editing modes for an editor sample', () => {
+    expect(() => {
+      build({ editingModes: { ...EDITING_MODES, reads: [] } });
+    }).toThrow(`The editing mode oracle has no read of ${JUDGED_SAMPLES[0]?.id ?? ''}`);
+    expect(() => {
+      build({ forum: { ...FORUM, reads: [] } });
+    }).toThrow('The forum issue oracle has no read of');
+    const withoutModes: ForumIssueRead[] = FORUM.reads.map((read) => ({ html: read.html, markdown: read.markdown, metadata: read.metadata, nodes: read.nodes }));
+    expect(() => {
+      build({ forum: { ...FORUM, reads: withoutModes } });
+    }).toThrow('The forum issue oracle has no editing mode read of');
+  });
+
+  it('needs a known trigger for every document the worker threw on', () => {
+    expect(() => {
+      build({ worker: { ...WORKER, docs: [{ metadata: null, set: 'plain', text: 'Plain text.\n' }] } });
+    }).toThrow('The worker threw on plain-1, and no known trigger explains it');
   });
 });

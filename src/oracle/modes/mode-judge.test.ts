@@ -6,6 +6,7 @@ import {
 
 import type { ForumIssueFile } from './forum-issues.ts';
 
+import { compareCodeUnits } from '../classes/score.ts';
 import {
   forumIssueOracleFileName,
   readOracleFile
@@ -21,7 +22,8 @@ import {
   judgeModes,
   judgeModesPredicted,
   parseDifferenceKey,
-  reduceDifference
+  reduceDifference,
+  signatureOf
 } from './mode-judge.ts';
 
 const FORUM = readOracleFile(forumIssueOracleFileName()) as ForumIssueFile;
@@ -86,6 +88,16 @@ describe('the mode judge', () => {
 
   it('reduces a note to a minimal one that keeps the difference', () => {
     expect(reduceDifference('Some text.\n\n> # Heading\n\nMore text.\n', 'readingView:heading-1')).toBe('>#');
+  });
+
+  it('gives back a note that lacks the difference', () => {
+    expect(reduceDifference('plain\n', 'readingView:heading-1')).toBe('plain\n');
+  });
+
+  it('signs a list of differences by each key once, sorted', () => {
+    const differences = judgeModesPredicted('Some text.\n\n> # Heading\n');
+    expect(signatureOf([...differences, ...differences])).toBe([...new Set(differences.map((difference) => differenceKey(difference)))].toSorted(compareCodeUnits).join(' '));
+    expect(signatureOf([])).toBe('');
   });
 
   it('keeps the differing line\'s facts on both sides, so a reduction keeps its cause', () => {

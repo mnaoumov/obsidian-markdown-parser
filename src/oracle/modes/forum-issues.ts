@@ -14,6 +14,8 @@
 import type { OracleNode } from '../oracle-file.ts';
 import type { SpecOracleMeta } from '../spec/spec-oracle-file.ts';
 
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
+
 /**
  * An editing mode, as Obsidian's UI names them: Source mode and Live Preview.
  */
@@ -518,10 +520,9 @@ export function forumIssueDocuments(): string[] {
 // Moves the first link `by` characters along its line and gives it the source text it then covers, `[[target]]`.
 function withFirstLinkShifted(metadata: unknown, by: number): unknown {
   const { links = [] } = metadata as WithLinks;
-  const [first, ...rest] = links;
-  if (first === undefined) {
-    throw new Error('No link to move');
-  }
+  // Every sample this fixes holds a link.
+  const [maybeFirst, ...rest] = links;
+  const first = ensureNonNullable(maybeFirst, 'a link to move');
   function shift(point: LinkPoint): LinkPoint {
     return { ...point, col: point.col + by, offset: point.offset + by };
   }
@@ -555,10 +556,8 @@ function withoutEmptySections(metadata: unknown, blockId: null | string): unknow
   if (blockId === null) {
     return { ...(metadata as object), sections: kept };
   }
-  const definition = kept.find((section) => section.type === 'footnoteDefinition');
-  if (definition === undefined) {
-    throw new Error('No footnote definition to give the block id to');
-  }
+  // A sample with a block id holds a footnote definition to give it to.
+  const definition = ensureNonNullable(kept.find((section) => section.type === 'footnoteDefinition'), 'a footnote definition to give the block id to');
   return {
     ...(metadata as object),
     blocks: { ...blocks, [blockId]: { id: blockId, position: definition.position } },

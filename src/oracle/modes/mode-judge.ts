@@ -18,6 +18,7 @@ import type { OracleNode } from '../oracle-file.ts';
 
 import { highlight } from '../../editor/highlight.ts';
 import { parseRemark } from '../../remark/parse.ts';
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 import {
   classSetsOf,
   compareCodeUnits,
@@ -215,10 +216,8 @@ export function editorFactsOf(text: string, sets: ClassSets): ModeFacts {
   const characters = Array.from({ length: text.length }, () => new Set<CharacterFact>());
   const inComment = commentOffsets(sets);
   for (const [index, classes] of sets.tok.entries()) {
-    const facts = characters[index];
-    if (facts === undefined) {
-      continue;
-    }
+    // The classes hold a set for every character of the note.
+    const facts = ensureNonNullable(characters[index], 'the facts of a character');
     for (const [fact, names] of CHARACTER_FACT_CLASSES) {
       if (names.some((name) => classes.has(name))) {
         facts.add(fact);
@@ -234,7 +233,7 @@ export function editorFactsOf(text: string, sets: ClassSets): ModeFacts {
     // A heading indented by a space has its token classes and no line class.
     const lineEnd = (starts[line + 1] ?? text.length + 1) - 1;
     const isCodeBlockLine = classes.has('HyperMD-codeblock');
-    const tokenClasses = isCodeBlockLine ? [] : sets.tok.slice(starts[line] ?? 0, lineEnd).flatMap((set) => [...set]);
+    const tokenClasses = isCodeBlockLine ? [] : sets.tok.slice(ensureNonNullable(starts[line], 'the start of a line'), lineEnd).flatMap((set) => [...set]);
     const headerClasses = tokenClasses.filter((className) => /^header-\d$/u.test(className)).map((className) => `HyperMD-${className}`);
     for (const name of [...classes, ...headerClasses]) {
       const heading = /^HyperMD-header-(?<level>\d)$/u.exec(name)?.groups?.['level'];
@@ -280,13 +279,10 @@ export function factDifferences(text: string, editor: ModeFacts, readingView: Mo
     count: text.length,
     differences,
     factsOf: (index, side) => {
-      if (/\s/u.test(text[index] ?? '')) {
+      if (/\s/u.test(ensureNonNullable(text[index], 'a character of the note'))) {
         return null;
       }
-      const facts = side === 'editor' ? editor.characters[index] : readingView.characters[index];
-      if (facts === undefined) {
-        return new Set<CharacterFact>();
-      }
+      const facts = ensureNonNullable(side === 'editor' ? editor.characters[index] : readingView.characters[index], 'the facts of a character');
       if (isInComment(index)) {
         return new Set<CharacterFact>([...facts].filter((fact) => fact === 'comment'));
       }
@@ -306,7 +302,7 @@ export function factDifferences(text: string, editor: ModeFacts, readingView: Mo
     count: starts.length,
     differences,
     factsOf: (line, side) => {
-      const start = starts[line] ?? 0;
+      const start = ensureNonNullable(starts[line], 'the start of a line');
       const end = (starts[line + 1] ?? text.length + 1) - 1;
       const lineText = text.slice(start, end);
       if (lineText.trim() === '') {
@@ -317,7 +313,7 @@ export function factDifferences(text: string, editor: ModeFacts, readingView: Mo
       if (isCodeOnBothSides || isInComment(first)) {
         return null;
       }
-      return (side === 'editor' ? editor.lines[line] : readingView.lines[line]) ?? new Set<LineFact>();
+      return ensureNonNullable(side === 'editor' ? editor.lines[line] : readingView.lines[line], 'the facts of a line');
     },
     isLine: true,
     spansLines: () => false
@@ -373,8 +369,10 @@ export function readingViewFacts(text: string): ModeFacts {
     const fact = REMARK_CHARACTER_FACTS[node.type];
     // The editor gives an internal link's brackets only the link's formatting classes, so they are no part of it here either.
     const brackets = node.type === 'internalLink' || node.type === 'embed' ? INTERNAL_LINK_BRACKETS[node.type] : [0, 0] as const;
-    const from = (node.position?.start.offset ?? 0) + brackets[0];
-    const to = (node.position?.end.offset ?? 0) - brackets[1];
+    // The engine gives every node of a parsed note its position.
+    const position = ensureNonNullable(node.position, 'the position of a parsed node');
+    const from = position.start.offset + brackets[0];
+    const to = position.end.offset - brackets[1];
     if (fact !== undefined) {
       for (let index = from; index < to; index++) {
         characters[index]?.add(fact);
@@ -420,8 +418,9 @@ export function signatureOf(differences: readonly ModeDifference[]): string {
 
 // Adds a block's line facts and returns the quote depth inside it.
 function addLineFacts(node: RemarkNode, lines: readonly Set<LineFact>[], quoteDepth: number): number {
-  const firstLine = (node.position?.start.line ?? 1) - 1;
-  const lastLine = (node.position?.end.line ?? 1) - 1;
+  const position = ensureNonNullable(node.position, 'the position of a parsed node');
+  const firstLine = position.start.line - 1;
+  const lastLine = position.end.line - 1;
   function addToEach(fact: LineFact): void {
     for (let line = firstLine; line <= lastLine; line++) {
       lines[line]?.add(fact);
@@ -533,5 +532,5 @@ function commentOffsets(sets: ClassSets): Set<number> {
 }
 
 function lineFactsOf(facts: ModeFacts, line: number): string {
-  return [...(facts.lines[line] ?? [])].toSorted(compareCodeUnits).join(',');
+  return [...ensureNonNullable(facts.lines[line], 'the facts of a line')].toSorted(compareCodeUnits).join(',');
 }

@@ -4,6 +4,8 @@
  * The families the self-check judges' findings fall into, each with its verdict.
  */
 
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
+
 /**
  * A family of self-check findings.
  */
@@ -72,7 +74,7 @@ const AUTOLINK_AFTER_TEXT_PATTERN = /[^\s*_~(]https?:\/\//u;
 const LAZY_AFTER_QUOTE_PATTERN = /^>.*\n(?!>)|^(?:[-*+]|\d{1,9}[.)])[ \t]+>.*\n>/mu;
 
 function judgeOf(key: string): string {
-  return key.split(':', 1)[0] ?? '';
+  return ensureNonNullable(key.split(':', 1)[0], 'the judge of a key');
 }
 
 // The engine differential's families: the two from the spec alone first, then what `remark-parse` 8 is known to read otherwise.

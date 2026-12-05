@@ -28,6 +28,7 @@ import type { SpecDifference } from './spec-quirks.ts';
 import type { WorkerMetadataOracleFile } from './worker-metadata.ts';
 
 import { workerFailureOf } from '../../metadata/metadata.ts';
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 import {
   EDITING_MODES_PER_SET,
   JUDGED_SET
@@ -520,10 +521,7 @@ export function buildTestCaseSuites(spec: SpecOracleFile, probes: QuirkProbeFile
 function buildEditorAndReadingViewSuite(forum: ForumIssueFile, editingModes: EditingModesFile): TestCaseSuite<EditorAndReadingViewCase> {
   const obsidianVersion = requireVersion(editingModes.meta.appVersion);
   const forumCases = EDITOR_VS_READING_VIEW_SAMPLES.map((sample): EditorAndReadingViewCase => {
-    const read = forumRead(forum, sample.markdown);
-    if (read.sourceModeHtml === undefined || read.livePreviewHtml === undefined) {
-      throw new Error(`The forum issue oracle has no editing mode read of ${JSON.stringify(sample.markdown)}`);
-    }
+    const read = forumEditingModeRead(forum, sample.markdown);
     return {
       id: sample.id,
       markdown: sample.markdown,
@@ -577,10 +575,7 @@ function buildEditorVsReadingViewSuite(forum: ForumIssueFile, editingModes: Edit
     };
   });
   const forumCases = EDITOR_VS_READING_VIEW_SAMPLES.map((sample): EditorVsReadingViewCase => {
-    const read = forumRead(forum, sample.markdown);
-    if (read.sourceModeHtml === undefined || read.livePreviewHtml === undefined) {
-      throw new Error(`The forum issue oracle has no editing mode read of ${JSON.stringify(sample.markdown)}`);
-    }
+    const read = forumEditingModeRead(forum, sample.markdown);
     return {
       differsIn: sample.differsIn,
       forumUrl: sample.forumUrl,
@@ -751,6 +746,16 @@ function buildSpecSuite(spec: SpecOracleFile, specCases: readonly SpecCase[], su
   };
 }
 
+// A forum sample's read with both editing modes, which the editor issue samples have.
+function forumEditingModeRead(forum: ForumIssueFile, markdown: string): ForumIssueRead & Required<Pick<ForumIssueRead, 'livePreviewHtml' | 'sourceModeHtml'>> {
+  const read = forumRead(forum, markdown);
+  const { livePreviewHtml, sourceModeHtml } = read;
+  if (sourceModeHtml === undefined || livePreviewHtml === undefined) {
+    throw new Error(`The forum issue oracle has no editing mode read of ${JSON.stringify(markdown)}`);
+  }
+  return { ...read, livePreviewHtml, sourceModeHtml };
+}
+
 function forumRead(forum: ForumIssueFile, markdown: string): ForumIssueRead {
   const read = forum.reads.find((candidate) => candidate.markdown === markdown);
   if (read === undefined) {
@@ -759,12 +764,9 @@ function forumRead(forum: ForumIssueFile, markdown: string): ForumIssueRead {
   return read;
 }
 
+// Every issue a worker failure names has a forum sample.
 function forumUrlOf(issue: string): string {
-  const sample = METADATA_ISSUE_SAMPLES.find((candidate) => candidate.issue === issue);
-  if (sample === undefined) {
-    throw new Error(`No forum sample of ${issue}`);
-  }
-  return sample.forumUrl;
+  return ensureNonNullable(METADATA_ISSUE_SAMPLES.find((candidate) => candidate.issue === issue), `a forum sample of ${issue}`).forumUrl;
 }
 
 function requireVersion(version: null | string): string {

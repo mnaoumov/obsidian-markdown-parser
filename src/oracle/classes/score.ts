@@ -18,6 +18,7 @@ import type {
 } from '../oracle-file.ts';
 
 import { highlight } from '../../editor/highlight.ts';
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 
 const LINE_NODE_DEPTH = 1;
 const NESTED_NODE_DEPTH = 2;
@@ -102,9 +103,9 @@ export function classSetsOf(text: string, nodes: readonly OracleNode[]): ClassSe
   for (const [from, to, depth, name] of nodes) {
     const names = name.split('_').filter(Boolean);
     if (depth === LINE_NODE_DEPTH && names.length > 0 && names.every((n) => n.startsWith('HyperMD-'))) {
-      const lineSet = line[lineIndexOf(starts, from)];
+      const lineSet = ensureNonNullable(line[lineIndexOf(starts, from)], 'the classes of a line');
       for (const n of names) {
-        lineSet?.add(n);
+        lineSet.add(n);
       }
       continue;
     }
@@ -146,16 +147,17 @@ export function compareDocument(oracleDocument: OracleDocument, options: Compare
   const oracle = classSetsOf(text, oracleDocument.nodes);
   const predicted = classSetsOf(text, toNodes(highlight(text, options)));
   const differences: Difference[] = [];
-  function compare(o: ReadonlySet<string> | undefined, p: ReadonlySet<string> | undefined, line: number, pos: null | number): void {
-    const oracleClasses = o ?? [];
-    for (const cls of oracleClasses) {
-      if (!p?.has(cls)) {
+  // Both sides have a set for every character and every line.
+  function compare(oracleSet: ReadonlySet<string> | undefined, predictedSet: ReadonlySet<string> | undefined, line: number, pos: null | number): void {
+    const o = ensureNonNullable(oracleSet, 'the oracle classes of a character or line');
+    const p = ensureNonNullable(predictedSet, 'the predicted classes of a character or line');
+    for (const cls of o) {
+      if (!p.has(cls)) {
         differences.push({ cls, kind: 'missed', line, pos });
       }
     }
-    const predictedClasses = p ?? [];
-    for (const cls of predictedClasses) {
-      if (!o?.has(cls)) {
+    for (const cls of p) {
+      if (!o.has(cls)) {
         differences.push({ cls, kind: 'extra', line, pos });
       }
     }
@@ -212,7 +214,7 @@ function lineIndexOf(starts: readonly number[], pos: number): number {
   let hi = starts.length - 1;
   while (lo < hi) {
     const mid = Math.ceil((lo + hi) / HALVES);
-    if ((starts[mid] ?? 0) <= pos) {
+    if (ensureNonNullable(starts[mid], 'the start of a line') <= pos) {
       lo = mid;
     } else {
       hi = mid - 1;

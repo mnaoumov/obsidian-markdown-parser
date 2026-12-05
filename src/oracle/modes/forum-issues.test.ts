@@ -19,6 +19,7 @@ import {
 } from '../oracle-location.ts';
 import {
   forumIssueDocuments,
+  METADATA_ISSUE_SAMPLES,
   OWNER_REPORT_SAMPLES
 } from './forum-issues.ts';
 import { familyOf } from './mode-families.ts';
@@ -98,4 +99,12 @@ describe('the owner\'s report samples, as the pinned Obsidian reads them', () =>
     const families = judgeModesPredicted(markdown).map((difference) => differenceKey(difference)).filter((key) => key.startsWith('editor:quote')).map((key) => familyOf(key, reduceDifference(markdown, key)));
     expect(families.map((family) => [family?.id, family?.kind, family?.forumUrl])).toEqual([['quote-onto-indented-list-item', 'known', 'https://forum.obsidian.md/t/57053']]);
   }, CORPUS_TEST_TIMEOUT_MS);
+});
+
+describe('the expected metadata of the hasOwnProperty samples', () => {
+  it('puts the key back and keeps every other key of the stand-in', () => {
+    const sample = METADATA_ISSUE_SAMPLES.find((candidate) => candidate.id === 'issue-2-1');
+    const standIn = { frontmatter: { hasOwnPropertx: 1, other: 2 }, links: [] };
+    expect(sample?.expectedOf?.(null, standIn)).toEqual({ frontmatter: { hasOwnProperty: 1, other: 2 }, links: [] });
+  });
 });

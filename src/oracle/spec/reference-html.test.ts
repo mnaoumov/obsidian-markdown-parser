@@ -76,3 +76,10 @@ describe('the reference implementations', () => {
     expect(outputs.filter((html) => html.includes('<?') || /\w="[^"]*[<>]/u.test(html))).toEqual([]);
   });
 });
+
+describe('the cmark-gfm reference lookup', () => {
+  it('says to capture a document the reference file has no read of', () => {
+    const file: GfmReferenceFile = { documents: [], meta: { extensions: [], implementation: 'cmark-gfm@0', via: 'test@0' } };
+    expect(() => gfmReferenceHtml(file, 'x')).toThrow('The cmark-gfm reference file has no read of "x"; run scripts/capture/reference-oracle.ts');
+  });
+});

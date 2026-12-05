@@ -18,6 +18,7 @@ import type { SpecOracleMeta } from '../spec/spec-oracle-file.ts';
 
 import { parseMetadata } from '../../metadata/metadata.ts';
 import { parseRemark } from '../../remark/parse.ts';
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 import { compareCodeUnits } from '../classes/score.ts';
 import { generateNotes } from './note-grammar.ts';
 import { shownText } from './self-check.ts';
@@ -438,14 +439,15 @@ export function judgeOutline(read: LiveSurfaceRead): LiveSurfaceFinding[] {
     }
     const depth = levels.length;
     levels.push(heading.level);
-    const item = read.outline[index];
-    const excerpt = lines[heading.position.start.line] ?? '';
-    if (item?.depth !== depth) {
-      findings.push({ detail: `the heading ${JSON.stringify(heading.heading)} is nested at ${String(item?.depth)}, not ${String(depth)}`, excerpt, judge: 'outline', key: 'outline:depth' });
+    // The view lists as many items as the cache has headings, checked above.
+    const item = ensureNonNullable(read.outline[index], 'the outline item of a heading');
+    const excerpt = ensureNonNullable(lines[heading.position.start.line], 'the line of a heading');
+    if (item.depth !== depth) {
+      findings.push({ detail: `the heading ${JSON.stringify(heading.heading)} is nested at ${String(item.depth)}, not ${String(depth)}`, excerpt, judge: 'outline', key: 'outline:depth' });
     }
     const expected = shown.get(heading.position.start.offset) ?? collapse(heading.heading);
-    if (collapse(item?.text ?? '') !== expected) {
-      findings.push({ detail: `the Outline view shows ${String(JSON.stringify(item?.text))} where Reading view shows ${JSON.stringify(expected)}`, excerpt, judge: 'outline', key: 'outline:text' });
+    if (collapse(item.text) !== expected) {
+      findings.push({ detail: `the Outline view shows ${JSON.stringify(item.text)} where Reading view shows ${JSON.stringify(expected)}`, excerpt, judge: 'outline', key: 'outline:text' });
     }
   }
   return findings;
@@ -547,7 +549,9 @@ export function judgeResolvedLinks(read: LiveSurfaceRead): LiveSurfaceFinding[] 
         continue;
       }
       const lines = read.markdown.split('\n');
-      const excerpt = (itemsByKey.get(key) ?? []).map((item) => item.position === null ? item.original : lines[item.position.start.line] ?? '').join('\n') || read.markdown;
+      const excerpt = (itemsByKey.get(key) ?? [])
+        .map((item) => item.position === null ? item.original : ensureNonNullable(lines[item.position.start.line], 'the line of a link'))
+        .join('\n') || read.markdown;
       findings.push({
         detail: `${side}Links counts ${JSON.stringify(key)} ${String(actual[key] ?? 0)} times, the cache ${String(expected[key] ?? 0)}`,
         excerpt,
@@ -568,12 +572,15 @@ export function judgeResolvedLinks(read: LiveSurfaceRead): LiveSurfaceFinding[] 
  * @returns The renamed note.
  */
 export function simulateRename(text: string, cache: CachedMetadata): string {
+  interface PositionedLinkItem extends LinkItem {
+    readonly position: Pos;
+  }
   const items = linkItems(cache).filter((item) => resolveLinkpath(item.link) !== null);
   let renamed = text;
-  const positioned = items.filter((item) => item.position !== null).toSorted((left, right) => (right.position?.start.offset ?? 0) - (left.position?.start.offset ?? 0));
+  const positioned = items.filter((item): item is PositionedLinkItem => item.position !== null)
+    .toSorted((left, right) => right.position.start.offset - left.position.start.offset);
   for (const item of positioned) {
-    const { end, start } = item.position ?? { end: { offset: 0 }, start: { offset: 0 } };
-    renamed = renamed.slice(0, start.offset) + renamedOriginal(item) + renamed.slice(end.offset);
+    renamed = renamed.slice(0, item.position.start.offset) + renamedOriginal(item) + renamed.slice(item.position.end.offset);
   }
   const frontMatterEnd = cache.frontmatterPosition?.end.offset ?? 0;
   let frontMatter = renamed.slice(0, frontMatterEnd);
@@ -620,12 +627,10 @@ function linkItems(cache: CachedMetadata): LinkItem[] {
   return [...(cache.links ?? []), ...(cache.embeds ?? []), ...(cache.frontmatterLinks ?? [])].map((item) => linkItemOf(item as LinkItemSource));
 }
 
-// The new text of a link to a target: the name it wrote, with or without its extension, swapped for the new name.
+// The new text of a link to a target, which it resolves to: the name it wrote, with or without its extension, swapped
+// for the new name.
 function renamedOriginal(item: LinkItem): string {
-  const target = LIVE_SURFACE_TARGETS.find((entry) => entry.path === resolveLinkpath(item.link));
-  if (target === undefined) {
-    return item.original;
-  }
+  const target = ensureNonNullable(LIVE_SURFACE_TARGETS.find((entry) => entry.path === resolveLinkpath(item.link)), 'the target of a renamed link');
   const linkpath = item.link.replace(SUBPATH_PATTERN, '');
   const name = target.renamedPath.slice(LIVE_SURFACE_FOLDER.length + 1);
   const newName = linkpath.endsWith('.md') || !name.endsWith('.md') ? name : name.slice(0, -'.md'.length);

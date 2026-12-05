@@ -10,6 +10,7 @@ import type { OutlineEntry } from '../syntax/conformance.ts';
 import type { ObsidianNodeName } from '../syntax/spec.ts';
 
 import { parseRemark } from '../remark/parse.ts';
+import { ensureNonNullable } from '../shared/ensure-non-nullable.ts';
 import { ObsidianNode as N } from '../syntax/spec.ts';
 /*
  * The nodes the engine's tree and the conformance outline both have. The engine keeps no marks, and its tree has no
@@ -101,6 +102,8 @@ function containsBlockId(node: RemarkNode, id: string): boolean {
   return node.type === 'blockId' ? node.value === id : 'children' in node && node.children.some((child) => containsBlockId(child, id));
 }
 
+// The engine gives every node of a parsed document its position.
 function textOf(markdown: string, node: RemarkNode): string {
-  return markdown.slice(node.position?.start.offset ?? 0, node.position?.end.offset ?? 0);
+  const { end, start } = ensureNonNullable(node.position, 'the position of a parsed node');
+  return markdown.slice(start.offset, end.offset);
 }

@@ -4,9 +4,13 @@ import {
   it
 } from 'vitest';
 
+import type { LiveSurfaceRead } from './checks/live-surfaces.ts';
+
+import { parseMetadata } from '../metadata/metadata.ts';
 import {
   diffFamilies,
-  formatDifferential
+  formatDifferential,
+  liveSurfaceFamilyCounts
 } from './release-differential.ts';
 
 describe('the release differential', () => {
@@ -32,5 +36,37 @@ describe('the release differential', () => {
     expect(report).toContain('Judged 10 documents on 1.0.0 and 12 on 1.1.0.\n\nThe two versions\' oracles hold different documents');
     expect(report.match(/hold different documents/gu)).toHaveLength(1);
     expect(report).toContain('Skipped: no worker oracle of 1.1.0.');
+  });
+
+  it('orders rows of one change by identifier, and writes a table without document counts or a skip reason', () => {
+    expect(diffFamilies([], [{ id: 'b', kind: 'bug', total: 1 }, { id: 'a', kind: 'bug', total: 1 }]).map((row) => row.id)).toEqual(['a', 'b']);
+    const report = formatDifferential({ from: '1.0.0', to: '1.1.0' }, [
+      { from: [], name: 'Mode judge', to: [{ id: 'a', kind: 'bug', total: 2 }] },
+      { from: [], name: 'Live surfaces' }
+    ]);
+    expect(report).toContain('1 families: 0 findings on 1.0.0, 2 on 1.1.0.\n');
+    expect(report).toContain('Skipped: no table on one of the versions.');
+  });
+
+  it('counts unclassified live surface findings by their key, ties by identifier', () => {
+    const read: LiveSurfaceRead = {
+      backlinks: {},
+      cache: parseMetadata('x\n'),
+      cacheAfterOpen: null,
+      id: 'n',
+      markdown: 'x\n',
+      outline: [{ depth: 0, text: 'X' }],
+      processedText: null,
+      processError: 'boom',
+      renamedText: 'x\n',
+      resolvedLinks: {},
+      roundTripText: 'x\n',
+      unresolvedLinks: {}
+    };
+    const counts = liveSurfaceFamilyCounts({ meta: { appVersion: null, userAgent: 'test' }, paneCounts: {}, reads: [read, { ...read, id: 'm' }] });
+    expect(counts).toEqual([
+      { id: 'unclassified:outline:count', kind: 'unclassified', total: 2 },
+      { id: 'unclassified:processFrontMatter:throws', kind: 'unclassified', total: 2 }
+    ]);
   });
 });

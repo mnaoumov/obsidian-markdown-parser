@@ -48,6 +48,7 @@ import type { SelfCheckFinding } from './self-check.ts';
 
 import { renderRemarkHtml } from '../../remark/html.ts';
 import { parseRemark } from '../../remark/parse.ts';
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 
 /**
  * An engine of the differential.
@@ -117,10 +118,7 @@ export function engineTokens(engine: DifferentialEngine, text: string): string[]
  */
 export function judgeEngines(text: string): SelfCheckFinding[] {
   const references = referenceTokens(text);
-  const [first] = references;
-  if (first === undefined) {
-    return [];
-  }
+  const first = ensureNonNullable(references[0], 'the first reference');
   const dissenters = references.filter((reference) => firstDifference(reference.tokens, first.tokens) !== null);
   if (dissenters.length > 0) {
     return [splitFinding(references, dissenters)];
@@ -270,16 +268,15 @@ function pushTokens(nodes: readonly ChildNode[], isReference: boolean, tokens: s
       tokens.push(`<!--${node.data}-->`);
       continue;
     }
-    if (!isElement(node)) {
+    // A fragment holds elements, text and comments alone: its parser drops a document type.
+    const element = node as Element;
+    if (element.tagName === 'li') {
+      pushListItem(element, isReference, tokens);
       continue;
     }
-    if (node.tagName === 'li') {
-      pushListItem(node, isReference, tokens);
-      continue;
-    }
-    const name = ELEMENT_SYNONYMS[node.tagName] ?? node.tagName;
-    tokens.push(`<${name}${attributesOf(node)}>`);
-    pushTokens(node.childNodes, isReference, tokens);
+    const name = ELEMENT_SYNONYMS[element.tagName] ?? element.tagName;
+    tokens.push(`<${name}${attributesOf(element)}>`);
+    pushTokens(element.childNodes, isReference, tokens);
     tokens.push(`</${name}>`);
   }
 }
@@ -296,11 +293,9 @@ function referenceTokens(text: string): ReferenceTokens[] {
 // The finding of references that disagree, `dissenters` being those that differ from the first: the one alone against
 // the other two when there is one, else the first and the first dissenter.
 function splitFinding(references: readonly ReferenceTokens[], dissenters: readonly ReferenceTokens[]): SelfCheckFinding {
-  const [first] = references;
-  const [dissenter, otherDissenter] = dissenters;
-  if (first === undefined || dissenter === undefined) {
-    throw new Error('A split needs two references');
-  }
+  const first = ensureNonNullable(references[0], 'the first reference');
+  const dissenter = ensureNonNullable(dissenters[0], 'a dissenting reference');
+  const otherDissenter = dissenters[1];
   let alone: ReferenceTokens | undefined;
   if (references.length >= REFERENCES_FOR_A_MAJORITY && dissenters.length === 1) {
     alone = dissenter;
@@ -308,7 +303,8 @@ function splitFinding(references: readonly ReferenceTokens[], dissenters: readon
     alone = first;
   }
   const [one, other] = alone === dissenter ? [dissenter, first] : [first, dissenter];
-  const index = firstDifference(one.tokens, other.tokens) ?? 0;
+  // `one` and `other` are a reference and one that differs from it.
+  const index = ensureNonNullable(firstDifference(one.tokens, other.tokens), 'the first difference of two references');
   const name = alone === undefined ? `${one.engine}-vs-${other.engine}` : `${one.engine}-alone`;
   return {
     detail: `${one.engine} gives ${describe(one.tokens, index)}, ${alone === undefined ? other.engine : 'the other references'} ${describe(other.tokens, index)}`,
