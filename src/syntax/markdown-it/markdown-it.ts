@@ -40,6 +40,7 @@ import type {
   TextRange
 } from '../spec.ts';
 
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 import {
   resolveObsidianQuirks,
   resolveObsidianSyntax
@@ -66,6 +67,14 @@ import {
   ObsidianNode,
   splitInternalLink
 } from '../spec.ts';
+import {
+  lineContentOf,
+  lineContentStart,
+  lineEndOf,
+  lineIndentOf,
+  lineShiftOf,
+  lineStartOf
+} from './block-lines.ts';
 import {
   createObsidianReferenceRule,
   markdownItQuirks
@@ -270,7 +279,7 @@ export function markdownItObsidianSyntax(md: MarkdownIt, options: MarkdownItObsi
   }
   if (reference && flags.footnote) {
     // A `[^label]:` is never a link reference definition, even where it is no footnote definition, as in a quote.
-    md.block.ruler.at('reference', (state, startLine, endLine, isSilent) => !lineContent(state, startLine).startsWith('[^') && reference(state, startLine, endLine, isSilent));
+    md.block.ruler.at('reference', (state, startLine, endLine, isSilent) => !lineContentOf(state, startLine).startsWith('[^') && reference(state, startLine, endLine, isSilent));
   }
 
   const inlineRules: readonly (readonly [string, boolean, InlineRule])[] = [
@@ -402,7 +411,7 @@ function blockToken(state: StateBlock, type: string, nesting: Nesting, tokenRang
 // The text of a delimited block between its delimiters, without the line break after the opener and before the closer.
 function blockValue(state: StateBlock, spec: DelimitedBlockSpec, startLine: number, close: BlockClose): string {
   const value: string[] = [];
-  const firstRest = lineContent(state, startLine).slice(spec.opener.length);
+  const firstRest = lineContentOf(state, startLine).slice(spec.opener.length);
   if (firstRest) {
     value.push(firstRest);
   }
@@ -458,9 +467,8 @@ function calloutRule(blockquote: RuleBlock): RuleBlock {
     }
     const quoteEnd = line.title === '' && isLazyLine(state, startLine + 1, endLine) ? startLine + 1 : endLine;
     const first = state.tokens.length;
-    if (!blockquote(state, startLine, quoteEnd, false)) {
-      return false;
-    }
+    // The quote rule takes every line `matchCalloutLine` takes, and the block tokenizer stops at the nesting limit first.
+    blockquote(state, startLine, quoteEnd, false);
     makeCallout(state, first, line);
     return true;
   };
@@ -522,11 +530,11 @@ function checkDelimitedInline(spec: DelimitedBlockSpec, state: StateInline, isSi
  * blank lines, and a line opening another definition ends it.
  */
 function checkFootnoteDefinition(state: StateBlock, startLine: number, endLine: number, isSilent: boolean): boolean {
-  const contentStart = lineStart(state, startLine);
-  const indent = state.sCount[startLine] ?? 0;
+  const contentStart = lineContentStart(state, startLine);
+  const indent = lineIndentOf(state, startLine);
   const isOutsideContainers = (state.blkIndent === 0 || indent < state.blkIndent)
     && state.src.slice(lineBegin(state, startLine), contentStart).trim() === '';
-  const text = lineContent(state, startLine);
+  const text = lineContentOf(state, startLine);
   const definition = isOutsideContainers && indent < CODE_INDENT ? matchFootnoteDefinition(text) : null;
   if (!definition) {
     return false;
@@ -543,8 +551,8 @@ function checkFootnoteDefinition(state: StateBlock, startLine: number, endLine: 
   pushBlockLeaf(state, ObsidianNode.FootnoteLabel, shift(definition.label, contentStart), { content: label });
   pushBlockLeaf(state, ObsidianNode.FootnoteMark, range(contentStart + definition.label.to, contentStart + definition.markEnd), { markup: ']:' });
 
-  const oldBMark = state.bMarks[startLine] ?? 0;
-  const oldTShift = state.tShift[startLine] ?? 0;
+  const oldBMark = lineStartOf(state, startLine);
+  const oldTShift = lineShiftOf(state, startLine);
   const oldBlkIndent = state.blkIndent;
   // The content on the definition's own line starts after the `]:` and its whitespace, at the content's indentation.
   state.blkIndent = Math.max(oldBlkIndent, 0) + 1;
@@ -562,7 +570,7 @@ function checkFootnoteDefinition(state: StateBlock, startLine: number, endLine: 
     lastLine--;
   }
   open.map = [startLine, lastLine + 1];
-  open.meta = rangeMeta(range(contentStart, state.eMarks[lastLine] ?? contentStart));
+  open.meta = rangeMeta(range(contentStart, lineEndOf(state, lastLine)));
   state.push(ObsidianNode.FootnoteDefinition + CLOSE_SUFFIX, 'div', -1).block = true;
   return true;
 }
@@ -595,26 +603,24 @@ function checkFootnoteReference(state: StateInline, isSilent: boolean): boolean 
  * Front matter opens on the document's first line, a line of exactly `---`, and runs to the next such line. Like in the
  * editor, front matter that never closes runs to the end of the document.
  */
-function checkFrontMatter(state: StateBlock, startLine: number, endLine: number, isSilent: boolean): boolean {
-  if (startLine !== 0 || lineStart(state, 0) !== 0 || !isFrontMatterFence(lineContent(state, 0))) {
+// It interrupts nothing, so markdown-it never runs it silently.
+function checkFrontMatter(state: StateBlock, startLine: number, endLine: number): boolean {
+  if (startLine !== 0 || lineContentStart(state, 0) !== 0 || !isFrontMatterFence(lineContentOf(state, 0))) {
     return false;
   }
-  if (isSilent) {
-    return true;
-  }
   let closeLine = 1;
-  while (closeLine < endLine && !isFrontMatterFence(state.src.slice(state.bMarks[closeLine], state.eMarks[closeLine]))) {
+  while (closeLine < endLine && !isFrontMatterFence(state.src.slice(lineStartOf(state, closeLine), lineEndOf(state, closeLine)))) {
     closeLine++;
   }
   const isClosed = closeLine < endLine;
   const lines: string[] = [];
   for (let line = 1; line < closeLine; line++) {
-    lines.push(state.src.slice(state.bMarks[line], state.eMarks[line]));
+    lines.push(state.src.slice(lineStartOf(state, line), lineEndOf(state, line)));
   }
-  const fenceEnd = state.eMarks[0] ?? 0;
+  const fenceEnd = lineEndOf(state, 0);
   const lastLine = isClosed ? closeLine : endLine - 1;
   // Front matter that never closes takes the rest of the document, its last line break included.
-  const end = isClosed ? state.eMarks[closeLine] ?? fenceEnd : state.src.length;
+  const end = isClosed ? lineEndOf(state, closeLine) : state.src.length;
   const open = state.push(ObsidianNode.FrontMatter + OPEN_SUFFIX, '', 1);
   open.block = true;
   open.content = lines.join('\n');
@@ -624,11 +630,11 @@ function checkFrontMatter(state: StateBlock, startLine: number, endLine: number,
   // The content is every line between the fences, empty ones included, and may itself be empty.
   const contentFrom = fenceEnd + 1;
   if (isClosed ? closeLine > 1 : end >= contentFrom) {
-    const contentTo = isClosed ? state.eMarks[closeLine - 1] ?? contentFrom : end;
+    const contentTo = isClosed ? lineEndOf(state, closeLine - 1) : end;
     pushBlockLeaf(state, ObsidianNode.FrontMatterContent, range(contentFrom, contentTo), { content: state.src.slice(contentFrom, contentTo) });
   }
   if (isClosed) {
-    pushBlockLeaf(state, ObsidianNode.FrontMatterMark, range(state.bMarks[closeLine] ?? 0, end), { markup: '---' });
+    pushBlockLeaf(state, ObsidianNode.FrontMatterMark, range(lineStartOf(state, closeLine), end), { markup: '---' });
   }
   state.push(ObsidianNode.FrontMatter + CLOSE_SUFFIX, '', -1).block = true;
   state.line = lastLine + 1;
@@ -647,7 +653,7 @@ function checkHighlight(state: StateInline, isSilent: boolean): boolean {
   }
   const size = equalsRunLength(state.src.slice(start, state.posMax));
   if (!isSilent) {
-    const after = start + size < state.posMax ? state.src[start + size] ?? '' : '';
+    const after = start + size < state.posMax ? state.src.charAt(start + size) : '';
     // The inline content holds no container marks, and keeps the indentation of a later line.
     const before = highlightDelimiterBefore(state.src.slice(state.src.lastIndexOf('\n', start - 1) + 1, start));
     if (isHighlightDelimiter(before, size, after)) {
@@ -744,7 +750,7 @@ function checkInternalLink(state: StateInline, isSilent: boolean): boolean {
 
 function checkTag(state: StateInline, isSilent: boolean): boolean {
   const start = state.pos;
-  const before = start === 0 ? '' : state.src[start - 1] ?? '';
+  const before = state.src.charAt(start - 1);
   const length = state.src[start] === '#' && canOpenTagAfter(before) ? matchTagName(state.src.slice(start + 1, state.posMax)) : 0;
   if (length === 0) {
     return false;
@@ -773,9 +779,9 @@ function consecutiveOffsets(from: number, length: number): number[] {
  */
 function delimitedBlockRule(spec: DelimitedBlockSpec): RuleBlock {
   return (state, startLine, endLine, isSilent) => {
-    const text = lineContent(state, startLine);
+    const text = lineContentOf(state, startLine);
     if (
-      (state.sCount[startLine] ?? 0) - state.blkIndent >= CODE_INDENT || !text.startsWith(spec.opener)
+      lineIndentOf(state, startLine) - state.blkIndent >= CODE_INDENT || !text.startsWith(spec.opener)
       || spec.findClose(text.slice(spec.opener.length)) !== -1
     ) {
       return false;
@@ -784,7 +790,7 @@ function delimitedBlockRule(spec: DelimitedBlockSpec): RuleBlock {
       // A paragraph that leaves the delimiter open reads this line as the inline span's end.
       return state.parentType !== 'paragraph' || !isLeftOpen(state.getLines(state.line, startLine, state.blkIndent, false), spec.opener);
     }
-    const from = lineStart(state, startLine);
+    const from = lineContentStart(state, startLine);
     const close = findBlockClose(state, spec, startLine, endLine);
     const isClosed = close.line !== -1;
     const lastLine = isClosed ? close.line : close.nextLine - 1;
@@ -809,17 +815,17 @@ function delimitedBlockRule(spec: DelimitedBlockSpec): RuleBlock {
 
 // The escaping markdown-it's own renderer applies, which its package exports only on an instance.
 function escapeHtml(text: string): string {
-  return text.replaceAll(HTML_ESCAPE_RE, (ch) => HTML_ESCAPES[ch] ?? ch);
+  return text.replaceAll(HTML_ESCAPE_RE, (ch) => ensureNonNullable(HTML_ESCAPES[ch], 'the escape of a character'));
 }
 
 // The line that closes a delimited block, before a line its container does not hold.
 function findBlockClose(state: StateBlock, spec: DelimitedBlockSpec, startLine: number, endLine: number): BlockClose {
   let line = startLine + 1;
   for (; line < endLine; line++) {
-    if (!state.isEmpty(line) && (state.sCount[line] ?? 0) < state.blkIndent) {
+    if (!state.isEmpty(line) && lineIndentOf(state, line) < state.blkIndent) {
       break;
     }
-    const lineFrom = state.bMarks[line] ?? 0;
+    const lineFrom = lineStartOf(state, line);
     const close = spec.findClose(state.src.slice(lineFrom, state.eMarks[line]));
     if (close !== -1) {
       return { at: lineFrom + close, line, nextLine: line + 1 };
@@ -835,26 +841,21 @@ function findBlockClose(state: StateBlock, spec: DelimitedBlockSpec, startLine: 
 function findBlockRule(md: MarkdownIt, name: string): null | RuleBlock {
   const { ruler } = md.block;
   const enabled = ruler.getRules('');
-  if (ruler.disable(name, true).length === 0) {
-    return null;
-  }
+  ruler.disable(name, true);
   const remaining = ruler.getRules('');
-  ruler.enable(name);
-  return enabled.find((rule) => !remaining.includes(rule)) ?? null;
+  // A rule the instance has turned off leaves nothing to find, and stays off.
+  const rule = enabled.find((enabledRule) => !remaining.includes(enabledRule));
+  if (rule) {
+    ruler.enable(name);
+  }
+  return rule ?? null;
 }
 
 // Whether the link a part of an internal link or embed belongs to has an alias.
 function hasAlias(tokens: readonly Token[], index: number): boolean {
-  for (let next = index + 1; next < tokens.length; next++) {
-    const type = tokens[next]?.type;
-    if (type === ObsidianNode.InternalLinkAlias) {
-      return true;
-    }
-    if (type === ObsidianNode.InternalLink + CLOSE_SUFFIX || type === ObsidianNode.Embed + CLOSE_SUFFIX) {
-      return false;
-    }
-  }
-  return false;
+  const rest = tokens.slice(index + 1);
+  const close = rest.findIndex((token) => token.type === ObsidianNode.InternalLink + CLOSE_SUFFIX || token.type === ObsidianNode.Embed + CLOSE_SUFFIX);
+  return rest.slice(0, close).some((token) => token.type === ObsidianNode.InternalLinkAlias);
 }
 
 // The end of the line an inline rule starts on, within the inline content.
@@ -864,7 +865,7 @@ function inlineLineEnd(state: StateInline, start: number): number {
 }
 
 function isLazyLine(state: StateBlock, line: number, endLine: number): boolean {
-  return line < endLine && !state.isEmpty(line) && ((state.sCount[line] ?? 0) < state.blkIndent || !lineContent(state, line).startsWith('>'));
+  return line < endLine && !state.isEmpty(line) && (lineIndentOf(state, line) < state.blkIndent || !lineContentOf(state, line).startsWith('>'));
 }
 
 function isLeftOpen(text: string, opener: string): boolean {
@@ -894,32 +895,22 @@ function lastLineEnd(source: string, line: TextRange, text: string, isAtxHeading
 }
 
 function leadingSpace(text: string): number {
-  return LEADING_SPACE_RE.exec(text)?.[0].length ?? 0;
+  return ensureNonNullable(LEADING_SPACE_RE.exec(text), 'the leading whitespace of a text')[0].length;
 }
 
 // Where a line begins in the document, before any container prefix.
 function lineBegin(state: StateBlock, line: number): number {
-  return line === 0 ? 0 : (state.eMarks[line - 1] ?? 0) + 1;
-}
-
-// The content of a line, after its container prefixes and indentation.
-function lineContent(state: StateBlock, line: number): string {
-  return state.src.slice(lineStart(state, line), state.eMarks[line]);
-}
-
-// Where a line's content starts: after its container prefixes and indentation.
-function lineStart(state: StateBlock, line: number): number {
-  return (state.bMarks[line] ?? 0) + (state.tShift[line] ?? 0);
+  return line === 0 ? 0 : lineEndOf(state, line - 1) + 1;
 }
 
 // Finds a table cell's content in its row, from where the cells before it ended.
-function locateCell(source: string, content: string, line: TextRange | undefined, cellCursors: Map<number, number>, lineIndex: number): number[] {
-  const rowFrom = cellCursors.get(lineIndex) ?? line?.from ?? 0;
-  const rowTo = line?.to ?? source.length;
+function locateCell(source: string, content: string, line: TextRange, cellCursors: Map<number, number>, lineIndex: number): number[] {
+  const rowFrom = cellCursors.get(lineIndex) ?? line.from;
+  const rowTo = line.to;
   for (let start = rowFrom; start < rowTo; start++) {
     const offsets = alignCell(source, content, start, rowTo);
     if (offsets) {
-      cellCursors.set(lineIndex, offsets.at(-1) ?? start);
+      cellCursors.set(lineIndex, ensureNonNullable(offsets.at(-1), 'the end of a cell'));
       return offsets;
     }
   }
@@ -932,16 +923,14 @@ function locateCell(source: string, content: string, line: TextRange | undefined
  * last one before its trailing whitespace. A heading's content also ends before a closing `#` sequence.
  */
 function locateContent(source: string, token: Token, opener: Token | undefined, lines: readonly TextRange[]): number[] {
-  const { content, map } = token;
-  if (!map) {
-    return consecutiveOffsets(0, content.length);
-  }
+  const { content } = token;
+  const map = ensureNonNullable(token.map, 'the lines of an inline token');
   const isAtxHeading = opener?.type === 'heading_open' && opener.markup.startsWith('#');
   const lastLine = map[1] - 1;
   const contentLines = content.split('\n');
   const offsets: number[] = [];
   for (const [index, text] of contentLines.entries()) {
-    const line = lines[lastLine - (contentLines.length - 1 - index)] ?? range(0, 0);
+    const line = ensureNonNullable(lines[lastLine - (contentLines.length - 1 - index)], 'a content line');
     const end = index === contentLines.length - 1 ? lastLineEnd(source, line, text, isAtxHeading) : line.to;
     const start = end - text.length;
     for (let column = 0; column < text.length; column++) {
@@ -959,16 +948,17 @@ function locateContent(source: string, token: Token, opener: Token | undefined, 
  */
 function makeCallout(state: StateBlock, first: number, line: CalloutLine): void {
   const { tokens } = state;
-  const [open, paragraph, inline] = tokens.slice(first, first + PARAGRAPH_TOKENS);
-  const close = tokens.at(-1);
-  const startLine = open?.map?.[0] ?? 0;
-  const paragraphEnd = paragraph?.map?.[1] ?? startLine;
+  const [quoteOpen, paragraph, inline] = tokens.slice(first, first + PARAGRAPH_TOKENS);
+  const open = ensureNonNullable(quoteOpen, 'the opening of a quote');
+  const close = ensureNonNullable(tokens.at(-1), 'the closing of a quote');
+  const startLine = ensureNonNullable(open.map, 'the lines of a quote')[0];
   if (
-    !open || !close || paragraph?.type !== 'paragraph_open' || paragraph.map?.[0] !== startLine || inline?.type !== 'inline'
+    paragraph?.type !== 'paragraph_open' || paragraph.map?.[0] !== startLine || inline?.type !== 'inline'
     || !inline.content.startsWith(line.markerText.slice(0, line.marker.mark.to))
   ) {
     return;
   }
+  const paragraphEnd = ensureNonNullable(paragraph.map, 'the lines of a paragraph')[1];
   renameQuote(state, open, close, line);
 
   const head = calloutHead(state, line, startLine);
@@ -989,8 +979,8 @@ function makeCallout(state: StateBlock, first: number, line: CalloutLine): void 
 
 // Reads a callout's first line: `>`, an optional space, and the marker, with the rest of the line as the title.
 function matchCalloutLine(state: StateBlock, startLine: number): CalloutLine | null {
-  const text = lineContent(state, startLine);
-  if ((state.sCount[startLine] ?? 0) - state.blkIndent >= CODE_INDENT || !text.startsWith('>')) {
+  const text = lineContentOf(state, startLine);
+  if (lineIndentOf(state, startLine) - state.blkIndent >= CODE_INDENT || !text.startsWith('>')) {
     return null;
   }
   const markerOffset = text[1] === ' ' ? DELIMITER_SIZE : 1;
@@ -1001,7 +991,7 @@ function matchCalloutLine(state: StateBlock, startLine: number): CalloutLine | n
   }
   const afterMark = markerText.slice(marker.mark.to);
   const titleOffset = leadingSpace(afterMark);
-  const quoteFrom = lineStart(state, startLine);
+  const quoteFrom = lineContentStart(state, startLine);
   const markerFrom = quoteFrom + markerOffset;
   return {
     marker,
@@ -1011,6 +1001,12 @@ function matchCalloutLine(state: StateBlock, startLine: number): CalloutLine | n
     title: afterMark.slice(titleOffset).trimEnd(),
     titleFrom: markerFrom + marker.mark.to + titleOffset
   };
+}
+
+// The types of markdown-it give a token's meta as an index-signature record, which an interface does not satisfy.
+// Where a character of an inline token's content, or its end, lies in the document.
+function offsetAt(offsets: readonly number[], index: number): number {
+  return ensureNonNullable(offsets[index], 'the document offset of a content position');
 }
 
 /*
@@ -1051,11 +1047,13 @@ function pairHighlights(state: StateInline): void {
     }
     const mark = new state.Token(ObsidianNode.HighlightMark, '', 0);
     mark.markup = token.content;
-    contentRanges.set(mark, contentRanges.get(token) ?? range(0, 0));
+    const markRange = ensureNonNullable(contentRanges.get(token), 'the range of a highlight delimiter');
+    contentRanges.set(mark, markRange);
     if (openers.has(token)) {
       const open = new state.Token(ObsidianNode.Highlight + OPEN_SUFFIX, 'mark', 1);
       open.markup = token.content;
-      contentRanges.set(open, range(contentRanges.get(token)?.from ?? 0, contentRanges.get(closer)?.to ?? 0));
+      const closerRange = ensureNonNullable(contentRanges.get(closer), 'the range of a highlight delimiter');
+      contentRanges.set(open, range(markRange.from, closerRange.to));
       tokens.push(open, mark);
     } else {
       const close = new state.Token(ObsidianNode.Highlight + CLOSE_SUFFIX, 'mark', -1);
@@ -1078,14 +1076,14 @@ function prepareInlineContent(state: StateCore, hasTasks: boolean): void {
   let rowLine = 0;
   for (const [index, token] of state.tokens.entries()) {
     if (token.type === 'tr_open') {
-      rowLine = token.map?.[0] ?? rowLine;
+      rowLine = ensureNonNullable(token.map, 'the line of a table row')[0];
     }
     if (token.type !== 'inline' || sourceOffsets.has(token)) {
       continue;
     }
     const opener = state.tokens[index - 1];
     const isCell = opener?.type === 'th_open' || opener?.type === 'td_open';
-    sourceOffsets.set(token, isCell ? locateCell(state.src, token.content, lines[rowLine], cellCursors, rowLine) : locateContent(state.src, token, opener, lines));
+    sourceOffsets.set(token, isCell ? locateCell(state.src, token.content, ensureNonNullable(lines[rowLine], 'the line of a table row'), cellCursors, rowLine) : locateContent(state.src, token, opener, lines));
     const listItem = state.tokens[index - DELIMITER_SIZE];
     if (hasTasks && opener?.type === 'paragraph_open' && listItem?.type === 'list_item_open') {
       takeTaskMarker(token, listItem);
@@ -1120,7 +1118,6 @@ function range(from: number, to: number): TextRange {
   return { from, to };
 }
 
-// The types of markdown-it give a token's meta as an index-signature record, which an interface does not satisfy.
 function rangeMeta(textRange: null | TextRange): null | Record<string, unknown> {
   return textRange && { from: textRange.from, to: textRange.to };
 }
@@ -1128,7 +1125,7 @@ function rangeMeta(textRange: null | TextRange): null | Record<string, unknown> 
 // Turns a quote's opening and closing tokens into a callout's.
 function renameQuote(state: StateBlock, open: Token, close: Token, line: CalloutLine): void {
   const { marker, markerText } = line;
-  const lastLine = (open.map?.[1] ?? 1) - 1;
+  const lastLine = ensureNonNullable(open.map, 'the lines of a quote')[1] - 1;
   open.type = ObsidianNode.Callout + OPEN_SUFFIX;
   open.tag = 'div';
   open.markup = '';
@@ -1137,21 +1134,21 @@ function renameQuote(state: StateBlock, open: Token, close: Token, line: Callout
   if (marker.fold) {
     open.attrSet('data-callout-fold', markerText.slice(marker.fold.from, marker.fold.to));
   }
-  open.meta = rangeMeta(range(line.quoteFrom, state.eMarks[lastLine] ?? line.quoteFrom));
+  open.meta = rangeMeta(range(line.quoteFrom, lineEndOf(state, lastLine)));
   close.type = ObsidianNode.Callout + CLOSE_SUFFIX;
   close.tag = 'div';
   close.markup = '';
 }
 
 function renderContent(tokens: Token[], index: number): string {
-  return escapeHtml(tokens[index]?.content ?? '');
+  return escapeHtml(tokenAt(tokens, index).content);
 }
 
 // A definition shows its label before its content, and a reference shows its label as its text.
 function renderFootnoteLabel(tokens: Token[], index: number): string {
-  const token = tokens[index];
-  const label = escapeHtml(token?.content ?? '');
-  return token?.block ? `<sup class="footnote-label">${label}</sup> ` : label;
+  const token = tokenAt(tokens, index);
+  const label = escapeHtml(token.content);
+  return token.block ? `<sup class="footnote-label">${label}</sup> ` : label;
 }
 
 // A link shows its alias, or its target without one.
@@ -1160,13 +1157,13 @@ function renderLinkTarget(tokens: Token[], index: number): string {
 }
 
 function renderMarkup(tokens: Token[], index: number): string {
-  return escapeHtml(tokens[index]?.markup ?? '');
+  return escapeHtml(tokenAt(tokens, index).markup);
 }
 
 // Math shows its source, for a math renderer to typeset.
 function renderMath(tokens: Token[], index: number, _options: MarkdownItOptions, _env: unknown, self: Renderer): string {
-  const token = tokens[index];
-  return token ? `<${token.tag}${self.renderAttrs(token)}>${escapeHtml(token.content)}` : '';
+  const token = tokenAt(tokens, index);
+  return `<${token.tag}${self.renderAttrs(token)}>${escapeHtml(token.content)}`;
 }
 
 function renderNothing(): string {
@@ -1174,7 +1171,7 @@ function renderNothing(): string {
 }
 
 function renderTask(tokens: Token[], index: number): string {
-  const marker = tokens[index]?.markup ?? ' ';
+  const marker = tokenAt(tokens, index).markup;
   return `<input class="task-list-item-checkbox" type="checkbox" data-task="${escapeHtml(marker)}"${marker === ' ' ? '' : ' checked'} disabled> `;
 }
 
@@ -1188,11 +1185,11 @@ function resolveInlineRanges(state: StateCore): void {
     if (!offsets || token.type !== 'inline' || !token.children) {
       continue;
     }
-    const end = offsets.at(-1) ?? 0;
+    const end = ensureNonNullable(offsets.at(-1), 'the end of an inline token');
     for (const child of token.children) {
       const contentRange = contentRanges.get(child);
       if (contentRange) {
-        child.meta = rangeMeta(range(offsets[contentRange.from] ?? end, offsets[contentRange.to] ?? end));
+        child.meta = rangeMeta(range(offsetAt(offsets, contentRange.from), offsetAt(offsets, contentRange.to)));
       }
     }
     const task = taskStarts.get(token);
@@ -1241,11 +1238,16 @@ function takeTaskMarker(inline: Token, listItem: Token): void {
     rest += leadingSpace(inline.content.slice(rest));
   }
   const marker = inline.content.slice(1, length - 1);
-  taskStarts.set(inline, { marker, markerRange: range(offsets[0] ?? 0, offsets[length] ?? 0) });
+  taskStarts.set(inline, { marker, markerRange: range(offsetAt(offsets, 0), offsetAt(offsets, length)) });
   inline.content = inline.content.slice(rest);
   sourceOffsets.set(inline, offsets.slice(rest));
   listItem.attrJoin('class', 'task-list-item');
   listItem.attrSet('data-task', marker);
+}
+
+// The token a renderer rule is called for.
+function tokenAt(tokens: readonly Token[], index: number): Token {
+  return ensureNonNullable(tokens[index], 'the token to render');
 }
 
 /*
@@ -1254,11 +1256,9 @@ function takeTaskMarker(inline: Token, listItem: Token): void {
  * it is in a quote, which a line without a `>` does not continue.
  */
 function unclosedBlockEnd(state: StateBlock, startLine: number, lastLine: number, nextLine: number): number {
-  const end = state.eMarks[lastLine] ?? 0;
+  const end = lineEndOf(state, lastLine);
   const tail = state.src.slice(end + 1);
-  const isInQuote = state.src.slice(lineBegin(state, startLine), state.bMarks[startLine]).includes('>');
-  if (isInQuote || tail === '' || nextLine !== state.lineMax) {
-    return end;
-  }
-  return tail.trim() === '' && !tail.includes('\n') ? state.src.length : end;
+  const isInQuote = state.src.slice(lineBegin(state, startLine), lineStartOf(state, startLine)).includes('>');
+  // A block that ends on the last line markdown-it kept is followed by nothing but the line it dropped.
+  return isInQuote || tail === '' || nextLine !== state.lineMax ? end : state.src.length;
 }

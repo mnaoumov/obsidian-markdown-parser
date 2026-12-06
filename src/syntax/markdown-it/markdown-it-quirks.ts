@@ -30,6 +30,8 @@ import type {
 import type { ObsidianQuirkFlags } from '../options.ts';
 import type { ObsidianTableAlignment } from '../quirk-rules.ts';
 
+import { codeOf } from '../../shared/code-of.ts';
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 import { hasBlankLineInside } from '../loose-list.ts';
 import {
   COMMENT_OPEN,
@@ -44,6 +46,15 @@ import {
   obsidianTableCells,
   parseObsidianDefinition
 } from '../quirk-rules.ts';
+import {
+  lineContentOf,
+  lineContentStart,
+  lineEndOf,
+  lineIndentOf,
+  lineShiftOf,
+  lineStartOf,
+  lineTabOffsetOf
+} from './block-lines.ts';
 
 // What tokenizing a list item tells its list.
 interface ListItemEnd {
@@ -108,8 +119,9 @@ const PARAGRAPH_LEVEL_IN_LIST = 2;
  * @returns The rule.
  */
 export function createObsidianReferenceRule(isSingleLineSetext: boolean): RuleBlock {
-  return (state, startLine, _endLine, isSilent) => {
-    if ((state.sCount[startLine] ?? 0) - state.blkIndent >= CODE_INDENT || !lineText(state, startLine).startsWith('[') || isSetextUnderlineAt(state, startLine + 1, isSingleLineSetext)) {
+  // It interrupts nothing, so markdown-it never runs it silently.
+  return (state, startLine) => {
+    if (lineIndentOf(state, startLine) - state.blkIndent >= CODE_INDENT || !lineContentOf(state, startLine).startsWith('[') || isSetextUnderlineAt(state, startLine + 1, isSingleLineSetext)) {
       return false;
     }
     let text = state.getLines(startLine, startLine + 1, state.blkIndent, false);
@@ -133,9 +145,6 @@ export function createObsidianReferenceRule(isSingleLineSetext: boolean): RuleBl
     const href = state.md.normalizeLink(utils.unescapeAll(destination.startsWith('<') ? destination.slice(1, -1) : destination));
     if (!state.md.validateLink(href)) {
       return false;
-    }
-    if (isSilent) {
-      return true;
     }
     const label = utils.normalizeReference(text.slice(definition.label.from + 1, definition.label.to - 1));
     const title = definition.title ? utils.unescapeAll(text.slice(definition.title.from + 1, definition.title.to - 1)) : '';
@@ -248,10 +257,10 @@ function checkObsidianCharacterReference(state: StateInline, isSilent: boolean):
  * end, or to the line before an empty one, or to the end of its container.
  */
 function checkObsidianHtmlBlock(state: StateBlock, startLine: number, endLine: number, isSilent: boolean): boolean {
-  if ((state.sCount[startLine] ?? 0) - state.blkIndent >= CODE_INDENT || !state.md.options.html) {
+  if (lineIndentOf(state, startLine) - state.blkIndent >= CODE_INDENT || !state.md.options.html) {
     return false;
   }
-  const firstLine = lineText(state, startLine);
+  const firstLine = lineContentOf(state, startLine);
   const kind = firstLine.startsWith('<') ? obsidianHtmlBlockKind(firstLine) : null;
   if (!kind) {
     return false;
@@ -265,10 +274,10 @@ function checkObsidianHtmlBlock(state: StateBlock, startLine: number, endLine: n
       if (kind.end === null && isEmptyLine(state, nextLine)) {
         break;
       }
-      if ((state.sCount[nextLine] ?? 0) < state.blkIndent && (kind.end === null || !state.isEmpty(nextLine))) {
+      if (lineIndentOf(state, nextLine) < state.blkIndent && (kind.end === null || !state.isEmpty(nextLine))) {
         break;
       }
-      if (kind.end?.test(lineText(state, nextLine))) {
+      if (kind.end?.test(lineContentOf(state, nextLine))) {
         nextLine++;
         break;
       }
@@ -302,10 +311,10 @@ function checkObsidianHtmlComment(state: StateInline, isSilent: boolean): boolea
  * paragraph of the item before it.
  */
 function checkObsidianList(state: StateBlock, startLine: number, endLine: number, isSilent: boolean): boolean {
-  let marker = (state.sCount[startLine] ?? 0) - state.blkIndent < CODE_INDENT ? readListMarker(state, startLine) : null;
+  let marker = lineIndentOf(state, startLine) - state.blkIndent < CODE_INDENT ? readListMarker(state, startLine) : null;
   // A marker short of the paragraph's container ends the paragraph however far it is indented, as the next item.
-  const isTerminatingParagraph = isSilent && state.parentType === 'paragraph' && (state.sCount[startLine] ?? 0) >= state.blkIndent;
-  if (!marker || (isTerminatingParagraph && (marker.value !== 1 || state.skipSpaces(marker.end) >= (state.eMarks[startLine] ?? 0)))) {
+  const isTerminatingParagraph = isSilent && state.parentType === 'paragraph' && lineIndentOf(state, startLine) >= state.blkIndent;
+  if (!marker || (isTerminatingParagraph && (marker.value !== 1 || state.skipSpaces(marker.end) >= lineEndOf(state, startLine)))) {
     return false;
   }
   if (isSilent) {
@@ -345,9 +354,10 @@ function checkObsidianList(state: StateBlock, startLine: number, endLine: number
  * A table as Obsidian reads it (see `ObsidianQuirkFlags.gfmTable`), with the tokens of markdown-it's own `table` rule.
  * It interrupts no paragraph, and its cells are inline content as written.
  */
-function checkObsidianTable(state: StateBlock, startLine: number, endLine: number, isSilent: boolean): boolean {
+// It interrupts nothing, so markdown-it never runs it silently.
+function checkObsidianTable(state: StateBlock, startLine: number, endLine: number): boolean {
   const delimiterLine = startLine + 1;
-  if ((state.sCount[startLine] ?? 0) - state.blkIndent >= CODE_INDENT || delimiterLine >= endLine || (state.sCount[delimiterLine] ?? 0) < state.blkIndent) {
+  if (lineIndentOf(state, startLine) - state.blkIndent >= CODE_INDENT || delimiterLine >= endLine || lineIndentOf(state, delimiterLine) < state.blkIndent) {
     return false;
   }
   const header = rowText(state, startLine);
@@ -357,11 +367,8 @@ function checkObsidianTable(state: StateBlock, startLine: number, endLine: numbe
   if (!alignments) {
     return false;
   }
-  if (isSilent) {
-    return true;
-  }
   let nextLine = delimiterLine + 1;
-  while (nextLine < endLine && (state.sCount[nextLine] ?? 0) >= state.blkIndent && isObsidianTableRowOf(rowText(state, nextLine), hasLeadingPipe)) {
+  while (nextLine < endLine && lineIndentOf(state, nextLine) >= state.blkIndent && isObsidianTableRowOf(rowText(state, nextLine), hasLeadingPipe)) {
     nextLine++;
   }
   state.push('table_open', 'table', 1).map = [startLine, nextLine];
@@ -386,10 +393,10 @@ function checkObsidianTable(state: StateBlock, startLine: number, endLine: numbe
  */
 function checkSingleLineSetextHeading(state: StateBlock, startLine: number, endLine: number): boolean {
   const underlineLine = startLine + 1;
-  if ((state.sCount[startLine] ?? 0) - state.blkIndent >= CODE_INDENT || underlineLine >= endLine || state.sCount[underlineLine] !== state.blkIndent) {
+  if (lineIndentOf(state, startLine) - state.blkIndent >= CODE_INDENT || underlineLine >= endLine || state.sCount[underlineLine] !== state.blkIndent) {
     return false;
   }
-  const underline = lineText(state, underlineLine);
+  const underline = lineContentOf(state, underlineLine);
   const level = SETEXT_LEVELS[underline.charAt(0)];
   if (level === undefined || !BARE_UNDERLINE_RE.test(underline)) {
     return false;
@@ -427,11 +434,11 @@ function hardenLineBreaks(state: StateCore): void {
 }
 // A line with nothing after its container markup but whitespace those containers take.
 function isEmptyLine(state: StateBlock, line: number): boolean {
-  return state.isEmpty(line) && (state.sCount[line] ?? 0) <= state.blkIndent;
+  return state.isEmpty(line) && lineIndentOf(state, line) <= state.blkIndent;
 }
 
 function isEmptyListItem(state: StateBlock, line: number): boolean {
-  return (state.sCount[line] ?? 0) - state.blkIndent < CODE_INDENT && EMPTY_LIST_ITEM_RE.test(lineText(state, line));
+  return lineIndentOf(state, line) - state.blkIndent < CODE_INDENT && EMPTY_LIST_ITEM_RE.test(lineContentOf(state, line));
 }
 
 // Whether a block another rule opens there ends the list.
@@ -448,7 +455,7 @@ function isReferenceContinuation(state: StateBlock, line: number): boolean {
   if (line >= state.lineMax || state.isEmpty(line)) {
     return false;
   }
-  if ((state.sCount[line] ?? 0) - state.blkIndent >= CODE_INDENT || (state.sCount[line] ?? 0) < 0) {
+  if (lineIndentOf(state, line) - state.blkIndent >= CODE_INDENT || lineIndentOf(state, line) < 0) {
     return true;
   }
   const parentType = state.parentType;
@@ -460,24 +467,16 @@ function isReferenceContinuation(state: StateBlock, line: number): boolean {
 
 // Whether a line is a setext underline below a paragraph's line, as the `lheading` rule in use reads it.
 function isSetextUnderlineAt(state: StateBlock, line: number, isSingleLineSetext: boolean): boolean {
-  if (line >= state.lineMax || (state.sCount[line] ?? 0) < state.blkIndent) {
+  if (line >= state.lineMax || lineIndentOf(state, line) < state.blkIndent) {
     return false;
   }
-  const text = lineText(state, line);
-  return isSingleLineSetext ? state.sCount[line] === state.blkIndent && BARE_UNDERLINE_RE.test(text) : (state.sCount[line] ?? 0) - state.blkIndent < CODE_INDENT && SETEXT_UNDERLINE_RE.test(text);
+  const text = lineContentOf(state, line);
+  return isSingleLineSetext ? state.sCount[line] === state.blkIndent && BARE_UNDERLINE_RE.test(text) : lineIndentOf(state, line) - state.blkIndent < CODE_INDENT && SETEXT_UNDERLINE_RE.test(text);
 }
 
 // The block tokenizer's tightness, read after it ran.
 function isStateTight(state: StateBlock): boolean {
   return state.tight;
-}
-
-function lineContentStart(state: StateBlock, line: number): number {
-  return (state.bMarks[line] ?? 0) + (state.tShift[line] ?? 0);
-}
-
-function lineText(state: StateBlock, line: number): string {
-  return state.src.slice((state.bMarks[line] ?? 0) + (state.tShift[line] ?? 0), state.eMarks[line]);
 }
 
 // Shows the paragraphs of every list that a blank line inside makes loose.
@@ -494,7 +493,7 @@ function loosenLists(state: StateCore): void {
       quoteDepth--;
     } else if (LIST_OPENS.has(token.type) && token.map) {
       const [startLine, endLine] = token.map;
-      const source = state.src.slice(lineStarts[startLine] ?? 0, lineStarts[endLine] ?? state.src.length);
+      const source = state.src.slice(ensureNonNullable(lineStarts[startLine], 'the start of a list'), lineStarts[endLine] ?? state.src.length);
       if (hasBlankLineInside(source, quoteDepth)) {
         showListParagraphs(state.tokens, index);
       }
@@ -510,10 +509,7 @@ function markTightParagraphs(state: StateBlock, listIndex: number): void {
     if (token?.level !== level || token.type !== 'paragraph_open') {
       continue;
     }
-    const close = state.tokens[index + PARAGRAPH_LEVEL_IN_LIST];
-    if (close) {
-      close.hidden = true;
-    }
+    ensureNonNullable(state.tokens[index + PARAGRAPH_LEVEL_IN_LIST], 'the close of a paragraph').hidden = true;
     token.hidden = true;
     index += PARAGRAPH_LEVEL_IN_LIST;
   }
@@ -521,7 +517,7 @@ function markTightParagraphs(state: StateBlock, listIndex: number): void {
 
 // The marker of the next item of a list, after the item before it: one of the same kind, indented short of its content.
 function nextSiblingMarker(state: StateBlock, line: number, endLine: number, item: ListItemStart, delimiter: string): ListMarker | null {
-  const sCount = state.sCount[line] ?? 0;
+  const sCount = lineIndentOf(state, line);
   if (line >= endLine || sCount < state.blkIndent || (sCount - state.blkIndent >= CODE_INDENT && sCount >= item.indent) || isListTerminatedAt(state, line, endLine)) {
     return null;
   }
@@ -543,14 +539,14 @@ function openList(state: StateBlock, line: number, marker: ListMarker, delimiter
 
 // Opens a list item at its marker: its content starts after the marker's whitespace, or right after an empty line's marker.
 function openListItem(state: StateBlock, line: number, marker: ListMarker, markup: string): ListItemStart {
-  const max = state.eMarks[line] ?? 0;
-  const initial = (state.sCount[line] ?? 0) + marker.end - marker.start;
+  const max = lineEndOf(state, line);
+  const initial = lineIndentOf(state, line) + marker.end - marker.start;
   let offset = initial;
   let pos = marker.end;
   for (; pos < max; pos++) {
     const char = state.src.charAt(pos);
     if (char === '\t') {
-      offset += TAB_SIZE - ((offset + (state.bsCount[line] ?? 0)) % TAB_SIZE);
+      offset += TAB_SIZE - ((offset + lineTabOffsetOf(state, line)) % TAB_SIZE);
     } else if (char === ' ') {
       offset++;
     } else {
@@ -606,10 +602,7 @@ function rowText(state: StateBlock, line: number): string {
 }
 
 function showListParagraphs(tokens: readonly Token[], listIndex: number): void {
-  const list = tokens[listIndex];
-  if (!list) {
-    return;
-  }
+  const list = ensureNonNullable(tokens[listIndex], 'the list');
   const paragraphLevel = list.level + PARAGRAPH_LEVEL_IN_LIST;
   for (let index = listIndex + 1; index < tokens.length; index++) {
     const token = tokens[index];
@@ -628,20 +621,20 @@ function skipBulletListMarker(state: StateBlock, line: number): number {
   if (!['-', '*', '+'].includes(marker)) {
     return -1;
   }
-  return pos + 1 < (state.eMarks[line] ?? 0) && !state.md.utils.isSpace(state.src.codePointAt(pos + 1) ?? 0) ? -1 : pos + 1;
+  return pos + 1 < lineEndOf(state, line) && !state.md.utils.isSpace(codeOf(state.src.charAt(pos + 1))) ? -1 : pos + 1;
 }
 
 // An ordered marker: any number of digits, then `.` or `)`.
 function skipOrderedListMarker(state: StateBlock, line: number): number {
   const start = lineContentStart(state, line);
-  const max = state.eMarks[line] ?? 0;
-  const digits = ORDERED_DIGITS_RE.exec(state.src.slice(start, max))?.[0].length ?? 0;
+  const max = lineEndOf(state, line);
+  const digits = ensureNonNullable(ORDERED_DIGITS_RE.exec(state.src.slice(start, max)), 'the digits of a line')[0].length;
   const pos = start + digits + 1;
   const delimiter = state.src.charAt(start + digits);
   if (digits === 0 || (delimiter !== '.' && delimiter !== ')')) {
     return -1;
   }
-  return pos < max && !state.md.utils.isSpace(state.src.codePointAt(pos) ?? 0) ? -1 : pos;
+  return pos < max && !state.md.utils.isSpace(codeOf(state.src.charAt(pos))) ? -1 : pos;
 }
 
 /*
@@ -651,12 +644,12 @@ function skipOrderedListMarker(state: StateBlock, line: number): number {
  */
 function tokenizeListItem(state: StateBlock, line: number, endLine: number, item: ListItemStart, parentIndent: number): ListItemEnd {
   const isOldTight = state.tight;
-  const oldTShift = state.tShift[line] ?? 0;
-  const oldSCount = state.sCount[line] ?? 0;
+  const oldTShift = lineShiftOf(state, line);
+  const oldSCount = lineIndentOf(state, line);
   const oldListIndent = state.listIndent;
   const raised: [number, number][] = [];
   for (let next = line + 1; next < endLine; next++) {
-    const sCount = state.sCount[next] ?? 0;
+    const sCount = lineIndentOf(state, next);
     if (!(!state.isEmpty(next) && sCount - parentIndent > CODE_INDENT && sCount < item.indent && skipBulletListMarker(state, next) < 0 && skipOrderedListMarker(state, next) < 0)) {
       continue;
     }
@@ -667,11 +660,11 @@ function tokenizeListItem(state: StateBlock, line: number, endLine: number, item
   state.listIndent = state.blkIndent;
   state.blkIndent = item.indent;
   state.tight = true;
-  state.tShift[line] = item.contentStart - (state.bMarks[line] ?? 0);
+  state.tShift[line] = item.contentStart - lineStartOf(state, line);
   state.sCount[line] = item.offset;
   state.md.block.tokenize(state, line, endLine);
   // An item whose first line is empty and whose content follows a blank line is loose.
-  const isTight = isStateTight(state) && !(item.contentStart >= (state.eMarks[line] ?? 0) && state.line - line > EMPTY_LINE_AND_BLANK && state.isEmpty(line + 1));
+  const isTight = isStateTight(state) && !(item.contentStart >= lineEndOf(state, line) && state.line - line > EMPTY_LINE_AND_BLANK && state.isEmpty(line + 1));
   state.blkIndent = state.listIndent;
   state.listIndent = oldListIndent;
   state.tShift[line] = oldTShift;
