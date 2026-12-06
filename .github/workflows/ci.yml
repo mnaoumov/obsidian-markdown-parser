@@ -42,4 +42,4 @@ jobs:
         run: npm run lint:md
 
       - name: Test
-        run: npm run test
+        run: npm run test:coverage
