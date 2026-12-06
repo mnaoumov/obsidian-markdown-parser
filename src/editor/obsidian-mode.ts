@@ -33,7 +33,6 @@ import {
 } from './sub-modes.ts';
 
 const TOKEN_BREAK_RE = /[^\\][$|]/u;
-const TABLE_TOKEN_BREAK_RE = /[^\\]\|/u;
 // Obsidian counts a tab in a footnote continuation's indentation as four spaces, wherever it stands.
 const TAB_WIDTH = 4;
 const LIST_RE = /^(?:[*\-+]|^[0-9]+([.)]))\s+/u;
@@ -520,10 +519,14 @@ export function createObsidianMode(): ObsidianMode {
     const isInCodeFence = state.code === -1;
     isInMarkdown &&= !(isInHTML || isInCodeFence);
     isInMarkdownInline = isInMarkdown && !(state.code || state.quoteFence || state.indentedCode || state.linkHref);
-    // Obsidian: a URL or an email address is not broken at a `$`, nor at a `|` outside a table.
+    /*
+     * Obsidian: a URL or an email address is not broken at a `$` or a `|`, in a table too, where a pipe inside it is no
+     * cell separator.
+     */
     const isUrl = /\burl\b/u.test(ans);
-    const tokenBreakRe = isUrl ? (state.hmdTable ? TABLE_TOKEN_BREAK_RE : null) : TOKEN_BREAK_RE;
-    const tokenBreak = isInMarkdownInline && !isInPlainDefinition && tokenBreakRe ? tokenBreakRe.exec(stream.current()) : null;
+    // Obsidian: nor is an HTML comment that closes on its line, whose pipe in a table is no cell separator either.
+    const isHtmlComment = /^<!--[\s\S]*-->$/u.test(stream.current());
+    const tokenBreak = isInMarkdownInline && !isInPlainDefinition && !isUrl && !isHtmlComment ? TOKEN_BREAK_RE.exec(stream.current()) : null;
     if (tokenBreak) {
       stream.pos = stream.start + tokenBreak.index + 1;
     }
@@ -769,7 +772,7 @@ export function createObsidianMode(): ObsidianMode {
       if (isInMarkdownInline && wasInMarkdownInline) {
         if (state.hashtag) {
           // Obsidian: the rest of a tag drops the emphasis it opened in.
-          ans = `${ans} `.replaceAll(/(?:(?:formatting )?formatting-em|em) /gu, '');
+          ans = `${ans} `.replaceAll(/(?:(?:formatting )?formatting-em(?:-end)?|em) /gu, '');
           let isEndHashtag = false;
           /*
            * A token of plain text continues the tag, so it starts with a character a tag may hold, and the tag ends where

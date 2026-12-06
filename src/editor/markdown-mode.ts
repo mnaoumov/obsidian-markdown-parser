@@ -709,12 +709,16 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     // The fork: an internal link right after a list marker leaves the marker's state for the link's end to clear.
     if (state.list && !(isExtensionsAllowed && !state.image && matchRe(stream, /^\[\[.*?\]\]/u, false))) {
       state.list = null;
-      // Obsidian: a fence right after a list marker opens a code block, and a heading mark makes a heading.
+      /*
+       * Obsidian: a fence right after a list marker opens a code block, and a heading mark makes a heading, but only
+       * after a bullet that opens its line, with one space after it: not after an ordered list marker, nor in a quote.
+       */
       const fence = matchRe(stream, FENCED_CODE_RE);
       if (fence) {
         return openFence(stream, state, fence);
       }
-      const heading = isEditor ? matchRe(stream, ATX_HEADER_RE) : null;
+      const isAfterBullet = /^\s*[*\-+]\s$/u.test(stream.string.slice(0, stream.pos));
+      const heading = isEditor && isAfterBullet ? matchRe(stream, ATX_HEADER_RE) : null;
       if (heading && ensureNonNullable(heading[1], 'the heading mark').length <= 6) {
         state.header = ensureNonNullable(heading[1], 'the heading mark').length;
         setFormatting(state, 'header');

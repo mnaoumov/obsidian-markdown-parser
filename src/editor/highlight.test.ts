@@ -170,17 +170,13 @@ const MEASURED_DOCUMENTS: readonly (readonly [text: string, nodes: readonly Orac
   ['#a&amp; b', [[0, 1, 1, 'formatting_formatting-hashtag_hashtag_hashtag-begin_meta_tag-a'], [1, 2, 1, 'hashtag_hashtag-end_meta_tag-a']]]
 ];
 
-// The measured documents the tokenizer still reads otherwise: a heading mark after an ordered list marker, a URL and an HTML comment holding a pipe in a table, an emphasis mark closing in a tag, and `gfm` blocks, which get no mode of their own.
+// The measured documents the tokenizer still reads otherwise: `gfm` blocks, which get no mode of their own.
 const KNOWN_MEASURED_DIFFERENCES = [
-  '1. ## b',
-  'a | b\n--|--\nhttps://x.y/a|b c',
-  'a | b\n--|--\n<!-- x|y --> | c',
   '```gfm\n- [x] c\n```',
   '```gfm\n- [ab] c\n```',
   '```gfm\n- [ ] c\n```',
   '```gfm\n[a]: u\n(t)\n```',
-  '```gfm\n[a]: u "t"\n```',
-  '#_a_ c'
+  '```gfm\n[a]: u "t"\n```'
 ];
 
 // The distinct class sets of a document's math spans, without the classes every math token wears.
