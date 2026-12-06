@@ -528,6 +528,8 @@ export function createObsidianMode(): ObsidianMode {
       stream.pos = stream.start + tokenBreak.index + 1;
     }
     let current = stream.current();
+    // The `[` after a footnote label's text, which opens link text and ends the label.
+    const isLabelLinkOpening = state.f === rawMode.footnoteLabelLink;
     if (isInHTML !== wasInHTML) {
       ans += isInHTML ? ' hmd-html-begin' : ' hmd-html-end';
       // Obsidian: a definition's label gives its classes before the read, so a token of it that opens HTML wears them.
@@ -668,8 +670,22 @@ export function createObsidianMode(): ObsidianMode {
          * Obsidian: a footnote label's text between its brackets wears the footnote style twice, and its marks once. A `[`
          * that opens link text inside the label is its text.
          */
-        if (state.hmdLinkType === LinkType.Footnote && wasLinkText && state.linkText && (!ans.includes('formatting-link') || current === '[')) {
+        if (
+          state.hmdLinkType === LinkType.Footnote && wasLinkText && state.linkText && !isLabelLinkOpening
+          && (!ans.includes('formatting-link') || current === '[')
+        ) {
           ans += ` ${linkStyleOf(LinkType.Footnote)}`;
+        }
+      }
+      /*
+       * Obsidian: link text opened after a footnote label's text has no link type of its own, unless it is empty, when
+       * both of its marks are a bare link's.
+       */
+      if (isLabelLinkOpening) {
+        const isEmpty = stream.peek() === ']';
+        state.hmdLinkType = isEmpty ? LinkType.Barelink : LinkType.None;
+        if (isEmpty) {
+          ans += ` ${linkStyleOf(LinkType.Barelink)}`;
         }
       }
       if (state.inlineFootnote) {

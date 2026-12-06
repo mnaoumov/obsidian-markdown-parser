@@ -38,10 +38,10 @@ const KNOWN_DIFFERENCES = new Map<string, readonly string[]>(CLASS_ORACLE_SEEDS.
 
 /*
  * The spec examples whose classes still differ from the live editor's, read from the spec oracle: autolinks holding
- * marks or a space, a link around an image, a `003.` list marker and two reference labels. Each is an open defect, so
+ * marks or a space, a link around an image, a `003.` list marker and a reference label. Each is an open defect, so
  * a change that fixes one removes it here, as it does in the list of known measured differences below.
  */
-const KNOWN_SPEC_DIFFERENCES = ['commonmark 20', 'commonmark 194', 'commonmark 268', 'commonmark 480', 'commonmark 517', 'commonmark 526', 'commonmark 531', 'commonmark 538', 'commonmark 546', 'commonmark 602'];
+const KNOWN_SPEC_DIFFERENCES = ['commonmark 20', 'commonmark 194', 'commonmark 268', 'commonmark 480', 'commonmark 517', 'commonmark 526', 'commonmark 531', 'commonmark 538', 'commonmark 602'];
 /*
  * Documents read from the live editor of Obsidian 1.15.1, each with its tree, for the tokenizer's paths the corpora do
  * not reach: HTML with a `markdown` attribute, a quote's fence after a blank line, a heading after a list marker, link
@@ -786,7 +786,41 @@ describe('highlight', () => {
     expect(highlight('[^[[a]: x')[0]?.spans.map((s) => [s.from, s.to])).toEqual([[0, 2], [2, 3], [3, 5], [5, 7]]);
     expect(spanClassesAt('[^[]: x', 3)).toBe(`formatting formatting-link ${footnoteClasses}`);
   });
+
+  // The classes the live editor of Obsidian 1.15.1 gave these documents.
+  it('should end a footnote definition\'s label at a `[` after its text, which opens link text the line reads on', () => {
+    const footnoteClasses = 'hmd-barelink hmd-footnote link';
+    for (const text of ['[^a[b]: x', '[^a[b]:x', '[^a[b]:']) {
+      expect(highlight(text)[0]?.classes).toContain('HyperMD-footnote');
+      expect(spansOf(text).slice(1, 5)).toEqual([
+        ['a', 'hmd-barelink hmd-barelink hmd-footnote hmd-footnote link'],
+        ['[', `formatting formatting-link ${footnoteClasses} link`],
+        ['b', 'link'],
+        [']', 'formatting formatting-link link']
+      ]);
+    }
+    // Nothing of the definition is left after the link text: the rest of the line is inline markdown.
+    expect(spansOf('[^a[b]: x').length).toBe(5);
+    expect(spansOf('[^a[b]: *x*').slice(5, 7)).toEqual([['*', 'em formatting formatting-em'], ['x', 'em']]);
+    expect(spansOf('[^a[*b*]: x')[3]).toEqual(['*', 'em formatting formatting-em link']);
+    // Empty link text makes both its marks a bare link's.
+    expect(spansOf('[^a[]: x').slice(2)).toEqual([
+      ['[', `formatting formatting-link hmd-barelink ${footnoteClasses} link`],
+      [']', 'formatting formatting-link hmd-barelink link']
+    ]);
+    // A `[` right after it is text up to the line's last `]` that is not the label's `]:`.
+    expect(spansOf('[^a[[b]: x').slice(3)).toEqual([['[b]: x', 'link']]);
+    expect(spansOf('[^a[[[b]: x').slice(3)).toEqual([['[[b]: x', 'link']]);
+    expect(spansOf('[^a[[b]: x ]').slice(3)).toEqual([['[b]: x ', 'link'], [']', 'formatting formatting-link link']]);
+    // The link text ends the definition, so the next indented line does not continue it.
+    expect(highlight('[^a[b]: x\n    more')[1]?.classes).toEqual([]);
+  });
 });
+
+// The text and the sorted classes of each span of the first line.
+function spansOf(text: string): [string, string][] {
+  return highlight(text)[0]?.spans.map((s) => [text.slice(s.from, s.to), [...s.classes].toSorted((a, b) => a.localeCompare(b)).join(' ')]) ?? [];
+}
 
 // The text of each span that wears `url`.
 function urlTexts(text: string): string[] {
