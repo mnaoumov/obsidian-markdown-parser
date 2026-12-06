@@ -33,6 +33,7 @@ import type {
 } from '../options.ts';
 
 import { codeOf } from '../../shared/code-of.ts';
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 import {
   resolveObsidianQuirks,
   resolveObsidianSyntax
@@ -313,9 +314,9 @@ export function createObsidianMarkdown(options: CreateObsidianMarkdownOptions = 
     configs.push(Autolink);
   }
   configs.push({
-    defineNodes: obsidianSyntax.defineNodes ?? [],
-    parseBlock: (obsidianSyntax.parseBlock ?? []).filter((spec) => isParserOn(spec, flags)),
-    parseInline: (obsidianSyntax.parseInline ?? []).filter((spec) => isParserOn(spec, flags))
+    defineNodes: ensureNonNullable(obsidianSyntax.defineNodes, 'the nodes of the Obsidian syntax'),
+    parseBlock: ensureNonNullable(obsidianSyntax.parseBlock, 'the block parsers of the Obsidian syntax').filter((spec) => isParserOn(spec, flags)),
+    parseInline: ensureNonNullable(obsidianSyntax.parseInline, 'the inline parsers of the Obsidian syntax').filter((spec) => isParserOn(spec, flags))
   }, ...createLezerQuirks(quirks));
   return configs;
 }
@@ -421,10 +422,11 @@ function dropFootnoteLinkReference(_cx: BlockContext, leaf: LeafBlock): null {
   return null;
 }
 
+/*
+ * A line indented as code is never asked: `@lezer/markdown` runs its indented code parser before these block parsers,
+ * and asks the `endLeaf` hooks only about a line indented less than code.
+ */
 function isDelimitedBlockStart(line: Line, spec: DelimitedBlockSpec): boolean {
-  if (line.indent - line.baseIndent >= CODE_INDENT) {
-    return false;
-  }
   const text = line.text.slice(line.pos);
   return text.startsWith(spec.opener) && spec.findClose(text.slice(spec.opener.length)) === -1;
 }

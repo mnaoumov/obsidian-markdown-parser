@@ -51,6 +51,7 @@ import type {
 } from '../quirk-rules.ts';
 
 import { codeOf } from '../../shared/code-of.ts';
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 import {
   COMMENT_OPEN,
   hasObsidianTableLeadingPipe,
@@ -103,7 +104,7 @@ const BARE_UNDERLINE_RE = /^(?:=+|-+)$/u;
 const THEMATIC_DASHES_RE = /^-[\t ]*-[\t ]*-[\t -]*$/u;
 
 // The class of `@lezer/markdown`'s own setext heading parser, read from the factory it registers.
-const SetextHeadingParserClass = findSetextHeadingParserClass();
+const SetextHeadingParserClass = ensureNonNullable(findSetextHeadingParserClass(parser), 'the setext heading parser of @lezer/markdown');
 
 /*
  * A link reference definition as Obsidian reads it (see `parseObsidianDefinition`), in place of `@lezer/markdown`'s own
@@ -202,7 +203,7 @@ class SingleLineSetextGuard implements LeafBlockParser {
   public nextLine(cx: BlockContext, line: Line, leaf: LeafBlock): boolean {
     if (isSetextUnderline(cx, line) && !isSingleLineSetextUnderline(line, leaf)) {
       // In place: the caller is iterating this very array for the current line.
-      const index = leaf.parsers.findIndex((leafParser) => SetextHeadingParserClass !== null && leafParser instanceof SetextHeadingParserClass);
+      const index = leaf.parsers.findIndex((leafParser) => leafParser instanceof SetextHeadingParserClass);
       if (index !== -1) {
         leaf.parsers.splice(index, 1);
       }
@@ -216,7 +217,7 @@ class SingleLineSetextGuard implements LeafBlockParser {
  * `@lezer/markdown`'s `Table`, which it replaces.
  */
 export const obsidianTable: MarkdownConfig = {
-  defineNodes: Table.defineNodes ?? [],
+  defineNodes: ensureNonNullable(Table.defineNodes, 'the nodes of the @lezer/markdown table extension'),
   parseBlock: [
     {
       before: 'LinkReference',
@@ -299,6 +300,22 @@ export function createLezerQuirks(quirks: ObsidianQuirkFlags): MarkdownConfig[] 
   return configs;
 }
 
+/**
+ * The class of a `@lezer/markdown` parser's setext heading parser, read from the factory it registers, which its
+ * public API does not expose.
+ *
+ * @param internals - The parser.
+ * @returns The class, or `null` when the parser does not have the internals it is read from.
+ */
+export function findSetextHeadingParserClass(internals: unknown): (abstract new () => LeafBlockParser) | null {
+  if (!hasParserInternals(internals)) {
+    return null;
+  }
+  const factory = internals.leafBlockParsers[internals.blockNames.indexOf('SetextHeading')];
+  const instance = factory?.(null, null);
+  return (instance?.constructor as (abstract new () => LeafBlockParser) | undefined) ?? null;
+}
+
 /*
  * An HTML block as Obsidian reads it, adapted from `@lezer/markdown`'s own HTML block parser. It runs to the line that
  * holds its end, or to the line before an empty one, or to the end of its container.
@@ -338,16 +355,6 @@ function checkObsidianHtmlBlock(cx: BlockContext, line: Line): boolean {
   }
   cx.addElement(cx.elt(HTML_BLOCK_NODES[kind.type], from, cx.prevLineEnd(), marks));
   return true;
-}
-
-function findSetextHeadingParserClass(): (abstract new () => LeafBlockParser) | null {
-  const internals: unknown = parser;
-  if (!hasParserInternals(internals)) {
-    return null;
-  }
-  const factory = internals.leafBlockParsers[internals.blockNames.indexOf('SetextHeading')];
-  const instance = factory?.(null, null);
-  return (instance?.constructor as (abstract new () => LeafBlockParser) | undefined) ?? null;
 }
 
 function hasParserInternals(value: unknown): value is ParserInternals {

@@ -27,6 +27,7 @@ import { sanitizeUri } from 'micromark-util-sanitize-uri';
 
 import type { ObsidianQuirkFlags } from '../options.ts';
 
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 import { hasBlankLineInside } from '../loose-list.ts';
 import {
   decodeObsidianCharacterReferences,
@@ -201,11 +202,9 @@ function alignmentOf(cell: string): null | string {
 }
 
 // The delimiter row is one node, with no cell nodes, so its cells are read from its text.
-function alignmentsOf(cx: RenderContext, delimiterRow: SyntaxNode | undefined): (null | string)[] {
-  if (delimiterRow && cx.gfmTable === 'obsidian') {
-    return obsidianTableAlignments(cx.text.slice(delimiterRow.from, delimiterRow.to)) ?? [];
-  }
-  return delimiterRow ? cx.text.slice(delimiterRow.from, delimiterRow.to).trim().replaceAll(EDGE_PIPES_RE, '').split('|').map((cell) => alignmentOf(cell)) : [];
+function alignmentsOf(cx: RenderContext, delimiterRow: SyntaxNode): (null | string)[] {
+  const source = cx.text.slice(delimiterRow.from, delimiterRow.to);
+  return cx.gfmTable === 'obsidian' ? ensureNonNullable(obsidianTableAlignments(source), 'the alignments of a table delimiter row') : source.trim().replaceAll(EDGE_PIPES_RE, '').split('|').map((cell) => alignmentOf(cell));
 }
 
 // The cells of a table row, as the ranges between its pipes, without the empty ones outside its edge pipes. An Obsidian
@@ -215,11 +214,13 @@ function cellsOf(cx: RenderContext, row: SyntaxNode): Range[] {
     return childrenOf(row).filter((child) => child.name === 'TableCell');
   }
   const pipes = childrenOf(row).filter((child) => child.name === 'TableDelimiter');
-  const bounds = [row.from, ...pipes.flatMap((pipe) => [pipe.from, pipe.to]), row.to];
   const cells: Range[] = [];
-  for (let index = 0; index < bounds.length; index += PAIR_SIZE) {
-    cells.push({ from: bounds[index] ?? row.from, to: bounds[index + 1] ?? row.to });
+  let from = row.from;
+  for (const pipe of pipes) {
+    cells.push({ from, to: pipe.from });
+    from = pipe.to;
   }
+  cells.push({ from, to: row.to });
   if (pipes.length === 0) {
     return cells;
   }
@@ -247,12 +248,10 @@ function collectDefinitions(cx: RenderContext, tree: Tree): void {
         return true;
       }
       const node = reference.node;
-      const label = node.getChild('LinkLabel');
-      if (label) {
-        const key = normalizeIdentifier(inlineSource(cx, label, label.from + 1, label.to - 1));
-        if (!cx.definitions.has(key)) {
-          cx.definitions.set(key, definitionOf(cx, node, node));
-        }
+      const label = ensureNonNullable(node.getChild('LinkLabel'), 'the label of a link reference definition');
+      const key = normalizeIdentifier(inlineSource(cx, label, label.from + 1, label.to - 1));
+      if (!cx.definitions.has(key)) {
+        cx.definitions.set(key, definitionOf(cx, node, label.to));
       }
       return false;
     }
@@ -309,13 +308,17 @@ function cr(cx: RenderContext): void {
   }
 }
 
-// The destination and title of an inline link or a link reference definition.
-function definitionOf(cx: RenderContext, owner: SyntaxNode, node: SyntaxNode): Definition {
-  const url = node.getChild('URL');
-  const title = node.getChild('LinkTitle');
+/*
+ * The destination and title of an inline link or a link reference definition: its URL and title nodes from `after`,
+ * the end of its label or text, which can hold URL nodes of its own, such as an autolink in an image description.
+ */
+function definitionOf(cx: RenderContext, node: SyntaxNode, after: number): Definition {
+  const parts = childrenOf(node).filter((child) => child.from >= after);
+  const url = parts.find((child) => child.name === 'URL');
+  const title = parts.find((child) => child.name === 'LinkTitle');
   return {
-    title: title ? decodeString(inlineSource(cx, owner, title.from + 1, title.to - 1)) : null,
-    url: url ? decodeString(unwrapDestination(inlineSource(cx, owner, url.from, url.to))) : ''
+    title: title ? decodeString(inlineSource(cx, node, title.from + 1, title.to - 1)) : null,
+    url: url ? decodeString(unwrapDestination(inlineSource(cx, node, url.from, url.to))) : ''
   };
 }
 
@@ -340,7 +343,7 @@ function fencedCodeLines(cx: RenderContext, node: SyntaxNode): number[] {
 function fenceIndent(cx: RenderContext, node: SyntaxNode, containers: readonly SyntaxNode[]): number {
   const openLine = lineIndexAt(cx, node.from);
   const opening = linePosition(cx, openLine, containers);
-  return columnAt(cx, cx.lineStarts[openLine] ?? 0, node.from) - opening.col + opening.partial;
+  return columnAt(cx, lineStartOf(cx, openLine), node.from) - opening.col + opening.partial;
 }
 
 function filterTags(cx: RenderContext, html: string): string {
@@ -354,6 +357,12 @@ function hasBlankLine(gap: string): boolean {
 
 function inlineSource(cx: RenderContext, node: SyntaxNode, from: number, to: number): string {
   return renderInline(cx, node, { from, to }, InlineMode.Raw);
+}
+
+// The range between a node's first and last marks named with `suffix`, which every such node has.
+function innerRange(node: SyntaxNode, suffix: string): Range {
+  const marks = childrenOf(node).filter((child) => child.name.endsWith(suffix));
+  return { from: ensureNonNullable(marks[0], 'the opening mark').to, to: ensureNonNullable(marks.at(-1), 'the closing mark').from };
 }
 
 function isBlankCell(cx: RenderContext, cell: Range | undefined): boolean {
@@ -391,7 +400,7 @@ function lineIndexAt(cx: RenderContext, pos: number): number {
   let high = cx.lineStarts.length - 1;
   while (low < high) {
     const middle = Math.ceil((low + high) / PAIR_SIZE);
-    if ((cx.lineStarts[middle] ?? 0) <= pos) {
+    if (lineStartOf(cx, middle) <= pos) {
       low = middle;
     } else {
       high = middle - 1;
@@ -405,7 +414,7 @@ function lineIndexAt(cx: RenderContext, pos: number): number {
  * `>`, keeps the rest of its prefixes.
  */
 function linePosition(cx: RenderContext, line: number, containers: readonly SyntaxNode[]): LinePosition {
-  const lineStart = cx.lineStarts[line] ?? 0;
+  const lineStart = lineStartOf(cx, line);
   const lineEnd = lineEndOf(cx, line);
   const position: LinePosition = { col: 0, partial: 0, pos: lineStart };
   for (const container of containers) {
@@ -439,6 +448,10 @@ function lineRange(cx: RenderContext, from: number, to: number): number[] {
   return lines;
 }
 
+function lineStartOf(cx: RenderContext, line: number): number {
+  return ensureNonNullable(cx.lineStarts[line], 'the start of a line');
+}
+
 function lineText(cx: RenderContext, line: number, containers: readonly SyntaxNode[], extraIndent: number): string {
   const position = linePosition(cx, line, containers);
   consumeWhitespace(cx, position, extraIndent, lineEndOf(cx, line));
@@ -451,9 +464,9 @@ function listItemLayout(cx: RenderContext, item: SyntaxNode, before: LinePositio
   if (cached) {
     return cached;
   }
-  const markTo = item.getChild('ListMark')?.to ?? item.from;
+  const markTo = ensureNonNullable(item.getChild('ListMark'), 'the mark of a list item').to;
   const line = lineIndexAt(cx, markTo);
-  const lineStart = cx.lineStarts[line] ?? 0;
+  const lineStart = lineStartOf(cx, line);
   const lineEnd = lineEndOf(cx, line);
   const markEndCol = columnAt(cx, lineStart, markTo);
   let padding = 1;
@@ -479,8 +492,8 @@ function renderAutolink(cx: RenderContext, node: SyntaxNode, mode: InlineMode): 
     const shown = encode(decodeObsidianCharacterReferences(obsidian.text));
     return mode === InlineMode.Plain ? shown : `<a href="${sanitizeUri(decodeObsidianCharacterReferences(obsidian.url, true))}">${shown}</a>`;
   }
-  const url = node.name === 'URL' ? node : node.getChild('URL');
-  const target = url ? cx.text.slice(url.from, url.to) : '';
+  const url = node.name === 'URL' ? node : ensureNonNullable(node.getChild('URL'), 'the URL of an autolink');
+  const target = cx.text.slice(url.from, url.to);
   let href = target;
   if (node.name === 'URL' && target.startsWith('www.')) {
     href = `http://${target}`;
@@ -551,7 +564,8 @@ function renderCode(cx: RenderContext, node: SyntaxNode): void {
   const lines = node.name === 'FencedCode' ? fencedCodeLines(cx, node) : lineRange(cx, node.from, node.to);
   const indent = node.name === 'FencedCode' ? fenceIndent(cx, node, containers) : CODE_INDENT;
   const infoNode = node.getChild('CodeInfo');
-  const info = infoNode ? INFO_WORD_RE.exec(decodeString(cx.text.slice(infoNode.from, infoNode.to)))?.[0] ?? '' : '';
+  const infoText = infoNode ? decodeString(cx.text.slice(infoNode.from, infoNode.to)) : '';
+  const info = ensureNonNullable(INFO_WORD_RE.exec(infoText), 'the first word of an info string')[0];
   const content = lines.map((line) => `${lineText(cx, line, containers, indent)}\n`).join('');
   const languageClass = info ? ` class="language-${encode(info)}"` : '';
   cr(cx);
@@ -560,8 +574,7 @@ function renderCode(cx: RenderContext, node: SyntaxNode): void {
 }
 
 function renderCodeSpan(cx: RenderContext, node: SyntaxNode, mode: InlineMode): string {
-  const marks = childrenOf(node).filter((child) => child.name === 'CodeMark');
-  let code = renderInline(cx, node, { from: marks[0]?.to ?? node.from, to: marks.at(-1)?.from ?? node.to }, InlineMode.Code);
+  let code = renderInline(cx, node, innerRange(node, 'CodeMark'), InlineMode.Code);
   if (cx.tableCellDepth > 0 && cx.gfmTable === 'commonmark') {
     code = code.replaceAll(String.raw`\|`, '|');
   }
@@ -572,22 +585,20 @@ function renderCodeSpan(cx: RenderContext, node: SyntaxNode, mode: InlineMode): 
 }
 
 function renderDelimited(cx: RenderContext, node: SyntaxNode, mode: InlineMode): string {
-  const marks = childrenOf(node).filter((child) => child.name.endsWith('Mark'));
-  const inner = renderInline(cx, node, { from: marks[0]?.to ?? node.from, to: marks.at(-1)?.from ?? node.to }, mode);
-  const tag = DELIMITED_TAGS[node.name] ?? 'span';
+  const inner = renderInline(cx, node, innerRange(node, 'Mark'), mode);
+  const tag = ensureNonNullable(DELIMITED_TAGS[node.name], 'the tag of a delimited node');
   return mode === InlineMode.Plain ? inner : `<${tag}>${inner}</${tag}>`;
 }
 
 function renderHeading(cx: RenderContext, node: SyntaxNode): void {
-  const level = HEADING_LEVEL_RE.exec(node.name)?.[0] ?? '1';
+  const level = ensureNonNullable(HEADING_LEVEL_RE.exec(node.name), 'the level of a heading')[0];
   const marks = childrenOf(node).filter((child) => child.name === 'HeaderMark');
+  const [first, close] = marks;
+  const mark = ensureNonNullable(first, 'the mark of a heading');
   // A setext heading's text ends with the line before its underline, whose container prefixes are not the heading's.
-  const underline = marks.at(-1);
-  let range: Range = { from: node.from, to: underline ? cx.text.lastIndexOf('\n', underline.from) : node.to };
-  if (node.name.startsWith('ATX')) {
-    const [open, close] = marks;
-    range = { from: open?.to ?? node.from, to: close?.from ?? node.to };
-  }
+  const range: Range = node.name.startsWith('ATX')
+    ? { from: mark.to, to: close?.from ?? node.to }
+    : { from: node.from, to: cx.text.lastIndexOf('\n', mark.from) };
   cr(cx);
   cx.out += `<h${level}>${renderInline(cx, node, range, InlineMode.Normal).trim()}</h${level}>`;
   cr(cx);
@@ -652,11 +663,12 @@ function renderInlineNode(cx: RenderContext, node: SyntaxNode, mode: InlineMode)
 }
 
 function renderLink(cx: RenderContext, node: SyntaxNode, mode: InlineMode): string {
-  const [open, close, destinationOpen] = childrenOf(node).filter((child) => child.name === 'LinkMark');
-  const textRange: Range = { from: open?.to ?? node.from, to: close?.from ?? node.to };
-  const isInline = destinationOpen !== undefined && destinationOpen.from === close?.to && cx.text[destinationOpen.from] === '(';
+  const [open, closeMark, destinationOpen] = childrenOf(node).filter((child) => child.name === 'LinkMark');
+  const close = ensureNonNullable(closeMark, 'the closing bracket of a link');
+  const textRange: Range = { from: ensureNonNullable(open, 'the opening bracket of a link').to, to: close.from };
+  const isInline = destinationOpen?.from === close.to && cx.text[destinationOpen.from] === '(';
   const label = node.getChild('LinkLabel');
-  const definition = isInline ? definitionOf(cx, node, node) : cx.definitions.get(normalizeIdentifier(referenceLabel(cx, node, label, textRange)));
+  const definition = isInline ? definitionOf(cx, node, close.to) : cx.definitions.get(normalizeIdentifier(referenceLabel(cx, node, label, textRange)));
   if (!definition) {
     // An undefined reference is no link: its brackets and label are text.
     const rest = label ? encode(decodeString(inlineSource(cx, node, label.from, label.to))) : '';
@@ -675,8 +687,9 @@ function renderList(cx: RenderContext, list: SyntaxNode): void {
   const isTight = !isLoose(cx, list);
   let startAttribute = '';
   if (list.name === 'OrderedList') {
-    const mark = list.getChild('ListItem')?.getChild('ListMark');
-    const start = Number(ORDERED_MARK_RE.exec(mark ? cx.text.slice(mark.from, mark.to) : '1')?.[0] ?? '1');
+    const mark = ensureNonNullable(list.getChild('ListItem')?.getChild('ListMark'), 'the mark of an ordered list');
+    const markText = cx.text.slice(mark.from, mark.to);
+    const start = Number(ensureNonNullable(ORDERED_MARK_RE.exec(markText), 'the number of an ordered list mark')[0]);
     startAttribute = start === 1 ? '' : ` start="${String(start)}"`;
   }
   const tag = list.name === 'OrderedList' ? 'ol' : 'ul';
@@ -710,14 +723,12 @@ function renderParagraph(cx: RenderContext, node: SyntaxNode, isTight: boolean):
 
 function renderTable(cx: RenderContext, table: SyntaxNode): void {
   const rows = childrenOf(table);
-  const header = rows.find((row) => row.name === 'TableHeader');
-  const alignments = alignmentsOf(cx, rows.find((row) => row.name === 'TableDelimiter'));
+  const header = ensureNonNullable(rows.find((row) => row.name === 'TableHeader'), 'the header row of a table');
+  const alignments = alignmentsOf(cx, ensureNonNullable(rows.find((row) => row.name === 'TableDelimiter'), 'the delimiter row of a table'));
   const body = rows.filter((row) => row.name === 'TableRow');
   cr(cx);
   cx.out += '<table>\n<thead>\n';
-  if (header) {
-    renderTableRow(cx, header, 'th', alignments);
-  }
+  renderTableRow(cx, header, 'th', alignments);
   cx.out += '</thead>\n';
   if (body.length > 0) {
     cx.out += '<tbody>\n';
@@ -751,7 +762,7 @@ function renderTableRow(cx: RenderContext, row: SyntaxNode, tag: string, alignme
 function renderText(cx: RenderContext, state: TextState, range: Range, mode: InlineMode): void {
   const isVerbatim = mode === InlineMode.Code || mode === InlineMode.Raw;
   for (let index = range.from; index < range.to; index++) {
-    const ch = cx.text[index] ?? '';
+    const ch = cx.text.charAt(index);
     if (ch === '\n') {
       if (!isVerbatim) {
         state.out = state.out.replace(TRAILING_WHITESPACE_RE, '');

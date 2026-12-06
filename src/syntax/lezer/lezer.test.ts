@@ -90,6 +90,49 @@ describe('obsidianParser', () => {
     expect(tree.topNode.firstChild?.to).toBe(text.length);
   });
 
+  it('should let a block delimiter indented as code in a paragraph continue the paragraph', () => {
+    const text = 'a\n    $$\nb $$\n';
+    expect(outlineOf(obsidianParser.parse(text), text)).toMatchInlineSnapshot(`
+      [
+        [
+          "InlineMath",
+          "$$
+      b $$",
+        ],
+        [
+          "MathMark",
+          "$$",
+        ],
+        [
+          "MathMark",
+          "$$",
+        ],
+      ]
+    `);
+  });
+
+  it('should not count an escaped delimiter as opening a block in a paragraph', () => {
+    const text = 'a \\%% b\n%%\nc\n%%\n';
+    expect(outlineOf(obsidianParser.parse(text), text)).toMatchInlineSnapshot(`
+      [
+        [
+          "ObsidianCommentBlock",
+          "%%
+      c
+      %%",
+        ],
+        [
+          "ObsidianCommentMark",
+          "%%",
+        ],
+        [
+          "ObsidianCommentMark",
+          "%%",
+        ],
+      ]
+    `);
+  });
+
   it('should give an incremental parse after an edit the tree of a full parse', { timeout: CORPUS_TEST_TIMEOUT_MS }, () => {
     const oracle = JSON.parse(readFileSync(ORACLE_FILE, 'utf-8')) as OracleFile;
     let seed = EDIT_SEED;
