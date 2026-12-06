@@ -924,8 +924,8 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     }
 
     if (ch === '<' && matchRe(stream, /^[^> \\]+@(?:[^\\>]|\\.)+>/u, false)) {
-      state.f = linkInline;
-      state.inline = linkInline;
+      state.f = linkEmailInline;
+      state.inline = linkEmailInline;
       setFormatting(state, 'link');
       return `${ensureNonNullable(getType(state), 'the classes of the link mark')} ${TOKEN_TYPES.linkEmail}`;
     }
@@ -1099,10 +1099,18 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     };
   }
 
-  function linkInline(stream: Stream, state: MarkdownState): null | string {
-    const ch = stream.next();
+  // An email autolink's address: Obsidian gives the whole of it `url`.
+  function linkEmailInline(stream: Stream, state: MarkdownState): null | string {
+    if (stream.peek() === '>') {
+      return linkInline(stream, state);
+    }
+    matchRe(stream, /^[^>]+/u);
+    return isEditor ? `${TOKEN_TYPES.linkInline} url` : TOKEN_TYPES.linkInline;
+  }
 
-    if (ch === '>') {
+  function linkInline(stream: Stream, state: MarkdownState): null | string {
+    if (stream.peek() === '>') {
+      stream.next();
       state.f = inlineNormal;
       state.inline = inlineNormal;
       setFormatting(state, 'link');
@@ -1110,10 +1118,17 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
       return `${type ? `${type} ` : ''}${TOKEN_TYPES.linkInline}`;
     }
 
-    matchRe(stream, /^[^>]+/u);
+    /*
+     * Obsidian: the part of an autolink's address a bare URL would take is also a URL, outside a link's text. The rest
+     * of the address, from a mark, a space or a bracket on, is the link alone.
+     */
+    if (isEditor && !state.linkText && matchRe(stream, URL_RE)) {
+      return `${TOKEN_TYPES.linkInline} url`;
+    }
 
-    // Obsidian: an autolink's address is also a URL.
-    return isEditor ? `${TOKEN_TYPES.linkInline} url` : TOKEN_TYPES.linkInline;
+    stream.next();
+    matchRe(stream, /^[^>]+/u);
+    return TOKEN_TYPES.linkInline;
   }
 
   /*

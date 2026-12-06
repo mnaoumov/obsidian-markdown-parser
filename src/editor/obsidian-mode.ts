@@ -624,12 +624,17 @@ export function createObsidianMode(): ObsidianMode {
           temporary = matchRe(stream, /^([^\]]*)\](\(| ?\[|:)?/u, false);
           const label = temporary?.[1] ?? '';
           const isLineStart = stream.start === 0;
+          // Obsidian: a footnote definition's label may hold an escaped `]`.
+          const definition = isLineStart ? matchRe(stream, /^((?:[^\]\\]|\\.)*)\]:/u, false) : null;
+          const definitionLabel = definition?.[1] ?? '';
           /*
            * Obsidian: a definition's label may be empty, or be the `^` the markdown mode read with its opening mark.
            * Link text followed by nothing is a bare link: HyperMD makes a `^` label with no whitespace a footnote
            * reference here, but the footnote reference check above reads every such `[^...]` first.
            */
-          if (!temporary || (!label && !(temporary[2] === ':' && isLineStart)) || !temporary[2]) {
+          if (definition && definitionLabel !== label && !(definitionLabel.startsWith('^') && /\s/u.test(definitionLabel))) {
+            state.hmdLinkType = LinkType.Footnote;
+          } else if (!temporary || (!label && !(temporary[2] === ':' && isLineStart)) || !temporary[2]) {
             state.hmdLinkType = LinkType.Barelink;
           } else if (temporary[2] === ':') {
             /*
@@ -660,7 +665,11 @@ export function createObsidianMode(): ObsidianMode {
             state.hmdLinkType = LinkType.Footref2;
           }
         } else if (state.hmdLinkType) {
-          ans += ` ${LINK_STYLE.get(state.hmdLinkType) ?? ''}`;
+          /*
+           * Obsidian looks the style up here without checking that the type has one, so a plain link's type, left open
+           * by an image in its text whose URL ends here, adds the class `undefined`.
+           */
+          ans += ` ${LINK_STYLE.get(state.hmdLinkType) ?? 'undefined'}`;
           state.hmdLinkType = LinkType.None;
         }
       }

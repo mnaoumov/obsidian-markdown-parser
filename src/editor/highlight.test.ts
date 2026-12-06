@@ -37,11 +37,10 @@ import {
 const KNOWN_DIFFERENCES = new Map<string, readonly string[]>(CLASS_ORACLE_SEEDS.map((seed) => [classOracleFileName(seed), []]));
 
 /*
- * The spec examples whose classes still differ from the live editor's, read from the spec oracle: autolinks holding
- * marks or a space, a link around an image, a `003.` list marker and a reference label. Each is an open defect, so
- * a change that fixes one removes it here, as it does in the list of known measured differences below.
+ * The spec examples whose classes still differ from the live editor's, read from the spec oracle: none. A change that
+ * breaks one fails the suite, and a difference kept on purpose is named here with its reason.
  */
-const KNOWN_SPEC_DIFFERENCES = ['commonmark 20', 'commonmark 194', 'commonmark 268', 'commonmark 480', 'commonmark 517', 'commonmark 526', 'commonmark 531', 'commonmark 538', 'commonmark 602'];
+const KNOWN_SPEC_DIFFERENCES: readonly string[] = [];
 /*
  * Documents read from the live editor of Obsidian 1.15.1, each with its tree, for the tokenizer's paths the corpora do
  * not reach: HTML with a `markdown` attribute, a quote's fence after a blank line, a heading after a list marker, link
@@ -217,7 +216,8 @@ describe('highlight', () => {
   it('should match the live editor on every spec example but the known differences', { timeout: CORPUS_TEST_TIMEOUT_MS }, () => {
     const spec = readOracleFile(specOracleFileName()) as SpecOracleFile;
     const differing = spec.examples.filter((example) => {
-      const document = { id: String(example.example), nodes: example.editorNodes, set: example.suite, text: example.markdown };
+      // The editor renumbers some ordered lists as it opens them (`003.` becomes `3.`), so its classes are of its own text.
+      const document = { id: String(example.example), nodes: example.editorNodes, set: example.suite, text: example.editorText ?? example.markdown };
       return compareDocument(document, { obsidianVersion: oracleObsidianVersion() }).differences.length > 0;
     }).map((example) => `${example.suite} ${String(example.example)}`);
     expect(differing).toEqual(KNOWN_SPEC_DIFFERENCES);
