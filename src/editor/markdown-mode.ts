@@ -65,6 +65,7 @@ export interface MarkdownMode {
   readonly blankLine: (state: MarkdownState) => null;
   readonly blockNormal: TokenFunction;
   readonly copyState: (state: MarkdownState) => MarkdownState;
+  readonly footnoteLabelLink: TokenFunction;
   readonly footnoteUrl: TokenFunction;
   readonly footnoteUrlTitle: TokenFunction;
   readonly getType: (state: MarkdownState) => null | string;
@@ -1193,9 +1194,38 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     }
 
     /*
+     * Obsidian: a `[` after label text ends the label and opens link text, which the line reads on as inline markdown:
+     * the `[` wears the label's mark style and the link style, and the `]` that closes the link text is a plain link
+     * mark, after which nothing of the definition is left.
+     */
+    if (isEditor && stream.peek() === '[' && !stream.string.startsWith('[^[') && !(state.extensionsAllowed && matchRe(stream, /^\[\[.*?\]\]/u, false))) {
+      stream.next();
+      setFormatting(state, 'link');
+      state.f = footnoteLabelLink;
+      state.inline = footnoteLabelLink;
+      return `${ensureNonNullable(getType(state), 'the classes of the link mark')} ${TOKEN_TYPES.linkText}`;
+    }
+
+    /*
      * Obsidian: the label is read as inline markdown, as the editor reads the line from the label on as a line of its
      * own, so it wears the context styles, while the definition's marks wear none.
      */
+    return inlineNormal(stream, state);
+  }
+
+  /*
+   * Obsidian: the link text a `[` after a footnote label's text opens. A `[` right after it is text, up to the line's last
+   * `]` that is not the label's `]:`, which closes the link text, or to the end of the line.
+   */
+  function footnoteLabelLink(stream: Stream, state: MarkdownState): null | string {
+    state.f = inlineNormal;
+    state.inline = inlineNormal;
+    if (stream.peek() === '[') {
+      if (!matchRe(stream, /^\[.*(?=\](?!:))/u)) {
+        stream.skipToEnd();
+      }
+      return getType(state);
+    }
     return inlineNormal(stream, state);
   }
 
@@ -1307,6 +1337,7 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     blankLine,
     blockNormal,
     copyState: copyMarkdownState,
+    footnoteLabelLink,
     footnoteUrl,
     footnoteUrlTitle,
     getType,
