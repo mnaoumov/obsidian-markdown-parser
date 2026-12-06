@@ -136,9 +136,10 @@ export const COMMENT_OPEN = '<!--';
 const LEGACY_NAMES: ReadonlySet<string> = new Set(characterEntitiesLegacy);
 // What cannot follow the `&` of a character reference.
 const NOT_AFTER_AMPERSAND = new Set(['\t', '\n', '\f', ' ', '&', '<']);
-const NAME_RE = /^[\dA-Za-z]*/u;
-const DECIMAL_RE = /^\d*/u;
-const HEXADECIMAL_RE = /^[\dA-Fa-f]*/u;
+// What ends a reference's name, its decimal digits and its hexadecimal digits.
+const NOT_NAME_RE = /[^\dA-Za-z]/u;
+const NOT_DECIMAL_RE = /\D/u;
+const NOT_HEXADECIMAL_RE = /[^\dA-Fa-f]/u;
 const DECIMAL = 10;
 const HEXADECIMAL = 16;
 const MAX_CODE_POINT = 0x10_FF_FF;
@@ -571,8 +572,14 @@ function definitionTitleEnd(text: string, from: number, closer: string): number 
   return -1;
 }
 
+// The text up to the first character that `stopRe` matches, or all of it.
+function leadingRun(text: string, stopRe: RegExp): string {
+  const end = text.search(stopRe);
+  return end === -1 ? text : text.slice(0, end);
+}
+
 function matchNamedReference(text: string, requiresSemicolon: boolean): null | ObsidianCharacterReference {
-  const name = NAME_RE.exec(text.slice(1))?.[0] ?? '';
+  const name = leadingRun(text.slice(1), NOT_NAME_RE);
   const isTerminated = text.charAt(name.length + 1) === ';';
   if (requiresSemicolon && !isTerminated) {
     return null;
@@ -594,7 +601,7 @@ function matchNamedReference(text: string, requiresSemicolon: boolean): null | O
 function matchNumericReference(text: string, requiresSemicolon: boolean): null | ObsidianCharacterReference {
   const isHexadecimal = text.charAt(NUMERIC_OPEN_LENGTH).toLowerCase() === 'x';
   const from = isHexadecimal ? HEXADECIMAL_OPEN_LENGTH : NUMERIC_OPEN_LENGTH;
-  const digits = (isHexadecimal ? HEXADECIMAL_RE : DECIMAL_RE).exec(text.slice(from))?.[0] ?? '';
+  const digits = leadingRun(text.slice(from), isHexadecimal ? NOT_HEXADECIMAL_RE : NOT_DECIMAL_RE);
   const end = from + digits.length;
   const isTerminated = text.charAt(end) === ';';
   if (digits === '' || (requiresSemicolon && !isTerminated)) {

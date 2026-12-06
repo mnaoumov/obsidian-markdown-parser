@@ -32,6 +32,7 @@ import type {
   ObsidianSyntaxOptions
 } from '../options.ts';
 
+import { codeOf } from '../../shared/code-of.ts';
 import {
   resolveObsidianQuirks,
   resolveObsidianSyntax
@@ -406,10 +407,6 @@ function checkFrontMatter(cx: BlockContext, line: Line): boolean {
   // Like the editor, front matter that never closes runs to the end of the document.
   cx.addElement(cx.elt(ObsidianNode.FrontMatter, 0, cx.prevLineEnd(), children));
   return true;
-}
-
-function codeOf(ch: string): number {
-  return ch.codePointAt(0) ?? -1;
 }
 
 /*

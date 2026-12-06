@@ -67,6 +67,7 @@ import type {
 } from '../quirk-rules.ts';
 import type { StateResult } from './micromark-state.ts';
 
+import { codeOf } from '../../shared/code-of.ts';
 import {
   COMMENT_OPEN,
   decodeObsidianCharacterReferences,
@@ -434,10 +435,6 @@ function asList(constructs: Construct | Construct[] | undefined): Construct[] {
     return [];
   }
   return Array.isArray(constructs) ? constructs : [constructs];
-}
-
-function codeOf(ch: string): number {
-  return ch.codePointAt(0) ?? -1;
 }
 
 /*

@@ -50,6 +50,7 @@ import type {
   ObsidianHtmlBlockKind
 } from '../quirk-rules.ts';
 
+import { codeOf } from '../../shared/code-of.ts';
 import {
   COMMENT_OPEN,
   hasObsidianTableLeadingPipe,
@@ -337,10 +338,6 @@ function checkObsidianHtmlBlock(cx: BlockContext, line: Line): boolean {
   }
   cx.addElement(cx.elt(HTML_BLOCK_NODES[kind.type], from, cx.prevLineEnd(), marks));
   return true;
-}
-
-function codeOf(ch: string): number {
-  return ch.codePointAt(0) ?? -1;
 }
 
 function findSetextHeadingParserClass(): (abstract new () => LeafBlockParser) | null {

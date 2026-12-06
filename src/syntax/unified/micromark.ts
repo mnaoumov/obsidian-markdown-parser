@@ -47,6 +47,7 @@ import type {
 import type { CalloutMarker } from '../spec.ts';
 import type { StateResult } from './micromark-state.ts';
 
+import { codeOf } from '../../shared/code-of.ts';
 import {
   OBSIDIAN_SYNTAX_PRESETS,
   resolveObsidianQuirks,
@@ -431,10 +432,6 @@ function charOf(code: Code): string {
     }
   }
 }
-function codeOf(ch: string): number {
-  return ch.codePointAt(0) ?? -1;
-}
-
 /*
  * GFM strikethrough, `~~` only. With highlights on, its delimiters are paired together with the others.
  */
