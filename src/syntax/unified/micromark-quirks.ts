@@ -205,6 +205,8 @@ const BARE_UNDERLINE_RE = /^(?:=+|-+)$/u;
 const SETEXT_UNDERLINE_RE = /^(?:=+|-+)[\t ]*$/u;
 const BLANK_LINE_RE = /^[\t ]*(?:\r\n|\r|\n)?$/u;
 const DEFINITION_START_RE = /^ {0,3}\[/u;
+// The start of a lazy line that ends the containers it would continue: an ATX heading, a code fence, HTML or indented code.
+const LAZY_ROW_INTERRUPT_RE = /^(?: {0,3}(?:#{1,6}(?:[\t ]|$)|`{3}|~{3}|<[!/?A-Za-z])| {4}|\t)/u;
 const DIGIT_COUNT = 10;
 const DECIMAL = 10;
 const HEXADECIMAL = 16;
@@ -1241,7 +1243,9 @@ function tokenizeObsidianTable(context: TokenizeContext, effects: Effects, ok: S
       return null;
     }
     next = text;
-    return isObsidianTableRow(text) && hasObsidianTableLeadingPipe(text) === hasLeadingPipe;
+    // A lazy line of the containers around the table is a row unless it opens a block that ends them, as in Obsidian.
+    const isInterrupting = context.parser.lazy[context.now().line] === true && LAZY_ROW_INTERRUPT_RE.test(text);
+    return !isInterrupting && isObsidianTableRow(text) && hasObsidianTableLeadingPipe(text) === hasLeadingPipe;
   });
   const rowAheadAfterLineEnding: Construct = { partial: true, tokenize: tokenizeRowAheadAfterLineEnding };
   return start;
@@ -1282,7 +1286,7 @@ function tokenizeObsidianTable(context: TokenizeContext, effects: Effects, ok: S
   }
 
   function afterHead(code: Code): StateResult {
-    return code === null ? done(code) : effects.check(nextLineInContainers, (after) => effects.check(rowAheadAfterLineEnding, startBody, done)(after), done)(code);
+    return code === null ? done(code) : effects.check(rowAheadAfterLineEnding, startBody, done)(code);
   }
 
   // The line ending before the body is outside it, as in `micromark-extension-gfm-table`'s layout.
@@ -1295,7 +1299,7 @@ function tokenizeObsidianTable(context: TokenizeContext, effects: Effects, ok: S
   }
 
   function afterBodyRow(code: Code): StateResult {
-    return code === null ? endBody(code) : effects.check(nextLineInContainers, (after) => effects.check(rowAheadAfterLineEnding, bodyRow, endBody)(after), endBody)(code);
+    return code === null ? endBody(code) : effects.check(rowAheadAfterLineEnding, bodyRow, endBody)(code);
   }
 
   function endBody(code: Code): StateResult {

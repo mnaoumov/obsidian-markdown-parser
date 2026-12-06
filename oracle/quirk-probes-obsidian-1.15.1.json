@@ -1,7 +1,7 @@
 {
   "meta": {
     "appVersion": "1.15.1",
-    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) obsidian/1.15.0 Chrome/150.0.7871.250 Electron/43.8.4 Safari/537.36"
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) obsidian/1.15.1 Chrome/150.0.7871.250 Electron/43.8.9 Safari/537.36"
   },
   "probes": [
     {
@@ -379,6 +379,60 @@
       "preset": "gfm",
       "quirk": "gfmTable",
       "html": "<blockquote>\n<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>c</td>\n<td>d</td>\n</tr>\n</tbody>\n</table>\n</blockquote>",
+      "sections": [
+        "blockquote@0-2"
+      ]
+    },
+    {
+      "markdown": "> | a |\n| - |",
+      "preset": "gfm",
+      "quirk": "gfmTable",
+      "html": "<blockquote>\n<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n</table>\n</blockquote>",
+      "sections": [
+        "blockquote@0-1"
+      ]
+    },
+    {
+      "markdown": "> | a |\n| - |\n| b |",
+      "preset": "gfm",
+      "quirk": "gfmTable",
+      "html": "<blockquote>\n<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>b</td>\n</tr>\n</tbody>\n</table>\n</blockquote>",
+      "sections": [
+        "blockquote@0-2"
+      ]
+    },
+    {
+      "markdown": "> | a |\n> | - |\n| b |",
+      "preset": "gfm",
+      "quirk": "gfmTable",
+      "html": "<blockquote>\n<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>b</td>\n</tr>\n</tbody>\n</table>\n</blockquote>",
+      "sections": [
+        "blockquote@0-2"
+      ]
+    },
+    {
+      "markdown": "- | a |\n| - |",
+      "preset": "gfm",
+      "quirk": "gfmTable",
+      "html": "<ul>\n<li>\n<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n</table>\n</li>\n</ul>",
+      "sections": [
+        "list@0-1"
+      ]
+    },
+    {
+      "markdown": "- | a |\n  | - |\n| b |",
+      "preset": "gfm",
+      "quirk": "gfmTable",
+      "html": "<ul>\n<li>\n<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>b</td>\n</tr>\n</tbody>\n</table>\n</li>\n</ul>",
+      "sections": [
+        "list@0-2"
+      ]
+    },
+    {
+      "markdown": "> - | a |\n>   | - |\n> | b |",
+      "preset": "gfm",
+      "quirk": "gfmTable",
+      "html": "<blockquote>\n<ul>\n<li>\n<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>b</td>\n</tr>\n</tbody>\n</table>\n</li>\n</ul>\n</blockquote>",
       "sections": [
         "blockquote@0-2"
       ]
