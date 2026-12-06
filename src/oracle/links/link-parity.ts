@@ -703,6 +703,11 @@ function stripHeading(heading: string): string {
 
 const DOCUMENTED_INVALID = ['#', '|', '^', ':', '%%', '[[', ']]'];
 
+interface SubjectCases {
+  readonly first: LinkParityCase;
+  readonly group: LinkParityCase[];
+}
+
 /**
  * Judges every subject of the oracle.
  *
@@ -712,16 +717,18 @@ const DOCUMENTED_INVALID = ['#', '|', '^', ':', '%%', '[[', ']]'];
 export function judgeLinkParity(file: LinkParityFile): LinkParitySubject[] {
   const cases = linkParityCases();
   const indexed = new Set(file.indexed);
-  const subjects = new Map<string, LinkParityCase[]>();
+  // Each subject's cases, kept with its first case, so no group is ever empty.
+  const subjects = new Map<string, SubjectCases>();
   for (const linkCase of cases) {
     const key = `${linkCase.kind}\u{0}${linkCase.subject}`;
-    subjects.set(key, [...(subjects.get(key) ?? []), linkCase]);
-  }
-  return Array.from(subjects.values(), (group) => {
-    const [first] = group;
-    if (first === undefined) {
-      throw new Error('An empty subject');
+    const subject = subjects.get(key);
+    if (subject === undefined) {
+      subjects.set(key, { first: linkCase, group: [linkCase] });
+    } else {
+      subject.group.push(linkCase);
     }
+  }
+  return Array.from(subjects.values(), ({ first, group }) => {
     function working(format: LinkFormat): string[] {
       return group.filter((linkCase) => linkCase.writer === 'hand' && linkCase.format === format && judgeLinkParityRead(linkCase, readOf(file, linkCase)) === 'ok')
         .map((linkCase) => linkCase.form);

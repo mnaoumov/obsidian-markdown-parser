@@ -67,4 +67,26 @@ describe('link cases', () => {
       expect(links, id).toEqual(read?.links.map(({ link, original }) => [link, original]));
     }
   });
+
+  it('refuses an oracle file that lacks a case', () => {
+    const missingId = LINK_CASES[0]?.id;
+    const reads = Object.fromEntries(Object.entries(file.reads).filter(([id]) => id !== missingId));
+    expect(() => judgeLinkCases({ ...file, reads })).toThrow(`No read for ${String(missingId)}`);
+  });
+
+  it('fails a link the cache lost and a generated link with a stray ! or an undefined display text', () => {
+    const [linkCase] = LINK_CASES;
+    const read = linkCase === undefined ? undefined : file.reads[linkCase.id];
+    if (linkCase === undefined || read === undefined) {
+      throw new Error('No first case');
+    }
+    const lossy = { ...read, generated: ['[[a]]', '![](a.md)', '[undefined](a.md)'], links: [] };
+    const caseVerdicts = judgeLinkCases({ ...file, reads: { ...file.reads, [linkCase.id]: lossy } }).get(linkCase.id);
+    expect(caseVerdicts).toEqual([
+      ...linkCase.expected.map(() => ({ original: '-', shown: 'no link cached', status: 'fails' })),
+      { original: '[[a]]', shown: 'generateMarkdownLink, wikilink', status: 'ok' },
+      { original: '![](a.md)', shown: 'generateMarkdownLink, markdown', status: 'fails' },
+      { original: '[undefined](a.md)', shown: 'generateMarkdownLink, unknown', status: 'fails' }
+    ]);
+  });
 });

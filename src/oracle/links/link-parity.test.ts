@@ -15,7 +15,10 @@ import {
 import {
   HEADING_COLLISIONS,
   judgeLinkParity,
-  linkParityCases
+  linkParityCasePath,
+  linkParityCases,
+  linkParityCollisionPath,
+  linkParityTargetFiles
 } from './link-parity.ts';
 
 // Every subject one format cannot express, or neither can: a subject that changes verdict, or a new one, fails the suite.
@@ -159,5 +162,23 @@ describe('the link parity oracle', () => {
       const reference = metadata?.links?.[0] ?? metadata?.embeds?.[0] ?? null;
       expect([reference?.link ?? null, reference?.displayText ?? null], linkCase.id).toEqual([read?.cacheLink, read?.cacheDisplay]);
     }
+  });
+
+  it('writes a file for every target a case expects, each case its own note beside them', () => {
+    const files = linkParityTargetFiles();
+    const cases = linkParityCases();
+    for (const linkCase of cases) {
+      expect(files.has(linkCase.expect.file), linkCase.id).toBe(true);
+      expect(files.has(linkParityCasePath(linkCase.id)), linkCase.id).toBe(false);
+    }
+    expect(new Set(cases.map((linkCase) => linkParityCasePath(linkCase.id))).size).toBe(cases.length);
+    for (const [index, collision] of HEADING_COLLISIONS.entries()) {
+      expect(files.get(linkParityCollisionPath(index))).toBe(`first line\n\n# ${collision.first}\n\ntext\n\n# ${collision.second}\n\ntext\n`);
+    }
+    expect([...files].map(([path]) => path).filter((path) => !file.indexed.includes(path))).toEqual(['link-parity/x\u{A0}y.md']);
+  });
+
+  it('refuses an oracle file that lacks a case', () => {
+    expect(() => judgeLinkParity({ ...file, reads: {} })).toThrow(/^No read of case-\d+$/v);
   });
 });

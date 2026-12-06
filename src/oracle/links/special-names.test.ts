@@ -4,8 +4,12 @@ import {
   it
 } from 'vitest';
 
-import type { SpecialNamesFile } from './special-names.ts';
+import type {
+  SpecialNamesFile,
+  TypedLinkKind
+} from './special-names.ts';
 
+import { parseMetadata } from '../../metadata/metadata.ts';
 import {
   PINNED_ANDROID_OBSIDIAN_VERSION,
   readOracleFile,
@@ -17,13 +21,24 @@ import {
 import {
   ANDROID_SPECIAL_NAMES,
   judgeSpecialNames,
+  normalFormOf,
   NORMALIZATION_NAMES,
   SHADOW_EDIT_TEXT,
   SPECIAL_NAME_SURFACES,
   SPECIAL_NAMES,
   SPECIAL_NAMES_FORMS_FOLDER,
+  SPECIAL_NAMES_HEADING_NOTE,
+  SPECIAL_NAMES_LINKER_FOLDER,
+  SPECIAL_NAMES_TYPED_FOLDER,
+  specialNameFiles,
+  specialNameLinkerPath,
+  specialNameLinkerText,
   specialNamePath,
-  specialNameText
+  specialNameText,
+  spellingsOf,
+  TYPED_LINK_KINDS,
+  typedLink,
+  typedLinkerPath
 } from './special-names.ts';
 
 // Every surface that fails for a name where the help does not already warn: a surface that starts or stops failing fails
@@ -402,5 +417,79 @@ describe('note names in neither normal form on Android', () => {
       }
     }
     expect(androidNormalizationFile.reads['n\u{E9}\u{439}']?.move?.backResolved).toBe(true);
+  });
+});
+
+describe('the special name oracle helpers', () => {
+  it('types each link to a spelling as the normalization sweep typed it, and names each spelling\'s forms', () => {
+    let typedCount = 0;
+    for (const specialName of NORMALIZATION_NAMES) {
+      const spellings = spellingsOf(specialName);
+      const texts = spellings.map(({ text }) => text);
+      expect(texts).toEqual([...new Set(texts)]);
+      const typedLinks = normalization[specialName.name]?.typedLinks ?? [];
+      for (const typed of typedLinks) {
+        typedCount++;
+        expect(typed.form).toBe(normalFormOf(typed.text));
+        expect(spellings).toContainEqual({ form: typed.form, text: typed.text });
+        expect(typed.link).toBe(typedLink(typed.kind, typed.text));
+      }
+    }
+    expect(typedCount).toBeGreaterThan(0);
+    expect(['e\u{301}', '\u{E9}', 'e', 'e\u{302}\u{323}'].map((text) => normalFormOf(text))).toEqual(['nfd', 'nfc', 'both', 'neither']);
+  });
+
+  it('refuses a link kind it does not know', () => {
+    expect(() => typedLink('other' as TypedLinkKind, 'x')).toThrow('Unknown link kind other');
+  });
+
+  it('puts every typed linker in the typed folder under a name unique to its spelling and kind', () => {
+    const paths = TYPED_LINK_KINDS.flatMap((kind) => [typedLinkerPath(0, 0, kind), typedLinkerPath(0, 1, kind), typedLinkerPath(1, 0, kind)]);
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(typedLinkerPath(2, 3, 'wikilink')).toBe(`${SPECIAL_NAMES_TYPED_FOLDER}/T2-3-wikilink.md`);
+  });
+
+  it('writes every name of the sweep with its own text, and the note m with the heading n', () => {
+    const files = specialNameFiles();
+    expect(files.size).toBe(SPECIAL_NAMES.length + 1);
+    for (const [index, { name }] of SPECIAL_NAMES.entries()) {
+      expect(files.get(specialNamePath(name))).toBe(specialNameText(index));
+    }
+    expect(parseMetadata(files.get(SPECIAL_NAMES_HEADING_NOTE) ?? '')?.headings?.map(({ heading }) => heading)).toEqual(['n']);
+    expect([...specialNameFiles(NORMALIZATION_NAMES)].map(([path]) => path)).toEqual([...NORMALIZATION_NAMES.map(({ name }) => specialNamePath(name)), SPECIAL_NAMES_HEADING_NOTE]);
+  });
+
+  it('gives a linker the link in its body, as an embed and as a properties link, quotes and backslashes escaped', () => {
+    const link = String.raw`[[x"y\z]]`;
+    const metadata = parseMetadata(specialNameLinkerText(link));
+    expect(metadata?.frontmatter?.['related']).toBe(link);
+    expect(metadata?.links?.map(({ original }) => original)).toEqual([link]);
+    expect(metadata?.embeds?.map(({ original }) => original)).toEqual([`!${link}`]);
+    const paths = SPECIAL_NAMES.map((_name, index) => specialNameLinkerPath(index));
+    expect(new Set(paths).size).toBe(SPECIAL_NAMES.length);
+    expect(paths.every((path) => path.startsWith(`${SPECIAL_NAMES_LINKER_FOLDER}/`))).toBe(true);
+  });
+
+  it('refuses an oracle file that lacks a name', () => {
+    expect(() => judgeSpecialNames({ ...file, reads: {} })).toThrow(`No read for ${SPECIAL_NAMES[0]?.name ?? ''}`);
+  });
+
+  it('describes a link that is gone, a leaf with no note or text, and a rename that lost its links', () => {
+    const [specialName] = SPECIAL_NAMES;
+    const name = specialName?.name ?? '';
+    const read = file.reads[name];
+    if (specialName === undefined || read === undefined) {
+      throw new Error(`No read for ${name}`);
+    }
+    const lost = {
+      ...read,
+      open: { hasText: false, path: null },
+      rename: { backLink: null, backResolved: false, link: null, resolved: false },
+      renameOnto: { link: null, resolved: false }
+    };
+    const nameVerdicts = judgeSpecialNames({ ...file, reads: { [name]: lost } }, [specialName]).get(name);
+    expect(nameVerdicts?.get('open')).toEqual({ shown: 'opens nothing, without its text', status: 'fails' });
+    expect(nameVerdicts?.get('rename')).toEqual({ shown: 'no link does not resolve; back, no link does not resolve', status: 'fails' });
+    expect(nameVerdicts?.get('rename-onto')).toEqual({ shown: 'no link does not resolve', status: 'fails' });
   });
 });
