@@ -709,41 +709,28 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     // The fork: an internal link right after a list marker leaves the marker's state for the link's end to clear.
     if (state.list && !(isExtensionsAllowed && !state.image && matchRe(stream, /^\[\[.*?\]\]/u, false))) {
       state.list = null;
-      // Obsidian: a fence right after a list marker opens a code block, and a heading mark makes a heading.
+      /*
+       * Obsidian: a fence right after a list marker opens a code block. A heading mark makes a heading only right after a
+       * bullet, which the editor's own layer reads (`obsidian-mode.ts`), not after an ordered list marker.
+       */
       const fence = matchRe(stream, FENCED_CODE_RE);
-      if (fence) {
-        return openFence(stream, state, fence);
-      }
-      const heading = isEditor ? matchRe(stream, ATX_HEADER_RE) : null;
-      if (heading && ensureNonNullable(heading[1], 'the heading mark').length <= 6) {
-        state.header = ensureNonNullable(heading[1], 'the heading mark').length;
-        setFormatting(state, 'header');
-        // The heading mark itself does not wear the list style.
-        const list = state.list;
-        state.list = false;
-        const type = getType(state);
-        state.list = list;
-        return type;
-      }
-      return getType(state);
+      return fence ? openFence(stream, state, fence) : getType(state);
     }
 
     if (state.taskList) {
       const task = matchRe(stream, TASK_LIST_RE);
       state.taskList = false;
-      /* v8 ignore start -- Outside the editor only the CodeMirror 5 `gfm` mode turns task lists on, and a `gfm` block
-       * gets no mode of its own here yet, an open defect: the live editor's classes for one are a known difference in
-       * `highlight.test.ts`. Until then this runs in the editor only, where every branch below takes the editor's side. */
-      if (task || isEditor) {
-        if (task?.[1] === ' ') {
-          state.taskOpen = true;
-        } else {
-          state.taskClosed = true;
-        }
-        setFormatting(state, 'task');
-        return isEditor ? `${ensureNonNullable(getType(state), 'the classes of the task mark')} line-HyperMD-task-line` : getType(state);
+      /*
+       * The list marker set `taskList` only where a task mark follows it, so outside the editor the mark is read here.
+       * In the editor a layer above may read first, and the token is a task mark all the same.
+       */
+      if (task?.[1] === ' ') {
+        state.taskOpen = true;
+      } else {
+        state.taskClosed = true;
       }
-      /* v8 ignore stop */
+      setFormatting(state, 'task');
+      return isEditor ? `${ensureNonNullable(getType(state), 'the classes of the task mark')} line-HyperMD-task-line` : getType(state);
     }
 
     state.taskOpen = false;
@@ -924,10 +911,11 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     }
 
     if (ch === '<' && matchRe(stream, /^[^> \\]+@(?:[^\\>]|\\.)+>/u, false)) {
-      state.f = linkInline;
-      state.inline = linkInline;
+      state.f = linkEmailInline;
+      state.inline = linkEmailInline;
       setFormatting(state, 'link');
-      return `${ensureNonNullable(getType(state), 'the classes of the link mark')} ${TOKEN_TYPES.linkEmail}`;
+      const type = getType(state);
+      return `${type ? `${type} ` : ''}${TOKEN_TYPES.linkEmail}`;
     }
 
     if (ch === '<' && matchRe(stream, /^(!--|\?|!\[CDATA\[|[a-z][a-z0-9-]*(?:\s+[a-z_:.-]+(?:\s*=\s*[^>]+)?)*\s*(?:>|$))/iu, false)) {
@@ -1099,10 +1087,18 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     };
   }
 
-  function linkInline(stream: Stream, state: MarkdownState): null | string {
-    const ch = stream.next();
+  // An email autolink's address: Obsidian gives the whole of it `url`.
+  function linkEmailInline(stream: Stream, state: MarkdownState): null | string {
+    if (stream.peek() === '>') {
+      return linkInline(stream, state);
+    }
+    matchRe(stream, /^[^>]+/u);
+    return isEditor ? `${TOKEN_TYPES.linkInline} url` : TOKEN_TYPES.linkInline;
+  }
 
-    if (ch === '>') {
+  function linkInline(stream: Stream, state: MarkdownState): null | string {
+    if (stream.peek() === '>') {
+      stream.next();
       state.f = inlineNormal;
       state.inline = inlineNormal;
       setFormatting(state, 'link');
@@ -1110,10 +1106,17 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
       return `${type ? `${type} ` : ''}${TOKEN_TYPES.linkInline}`;
     }
 
-    matchRe(stream, /^[^>]+/u);
+    /*
+     * Obsidian: the part of an autolink's address a bare URL would take is also a URL, outside a link's text. The rest
+     * of the address, from a mark, a space or a bracket on, is the link alone.
+     */
+    if (isEditor && !state.linkText && matchRe(stream, URL_RE)) {
+      return `${TOKEN_TYPES.linkInline} url`;
+    }
 
-    // Obsidian: an autolink's address is also a URL.
-    return isEditor ? `${TOKEN_TYPES.linkInline} url` : TOKEN_TYPES.linkInline;
+    stream.next();
+    matchRe(stream, /^[^>]+/u);
+    return TOKEN_TYPES.linkInline;
   }
 
   /*
