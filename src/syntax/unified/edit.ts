@@ -33,6 +33,7 @@ import type {
 } from './mdast.ts';
 import type { StringifyMdastOptions } from './to-markdown.ts';
 
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 import { parseMdast } from './mdast.ts';
 import {
   DEFAULT_STRINGIFY_OPTIONS,
@@ -408,7 +409,7 @@ class SourceEditor implements MarkdownEditor {
   }
 
   private linePrefix(offset: number): string {
-    return /[^\r\n]*$/u.exec(this.source.slice(0, offset))?.[0] ?? '';
+    return ensureNonNullable(/[^\r\n]*$/u.exec(this.source.slice(0, offset)), 'the start of a line')[0];
   }
 
   private originalOf(node: Nodes): OriginalNode {
@@ -426,7 +427,7 @@ class SourceEditor implements MarkdownEditor {
       }
       case 'listItem': {
         const match = /^(?<marker>[*+-]|\d+[.)])(?<padding>[ \t]*)(?<rest>[^\r\n]?)/u.exec(this.source.slice(container.start, container.end));
-        const { marker = '-', padding = '', rest = '' } = match?.groups ?? {};
+        const { marker = '', padding = '', rest = '' } = ensureNonNullable(match?.groups, 'the marker of a list item');
         return ' '.repeat(marker.length) + (rest === '' || padding.length > MAX_LIST_MARKER_PADDING ? ' ' : padding);
       }
       default: {
@@ -457,10 +458,8 @@ class SourceEditor implements MarkdownEditor {
     this.originals.set(node, { end, next, node, parent, previous, snapshot, start });
     for (const [children, snapshots] of [[titleOf(node), titleOf(snapshot)], [childrenOf(node), childrenOf(snapshot)]] as const) {
       for (const [index, child] of children.entries()) {
-        const childSnapshot = snapshots[index];
-        if (childSnapshot !== undefined) {
-          this.record(child, childSnapshot, node as Parents, children[index - 1] ?? null, children[index + 1] ?? null);
-        }
+        const childSnapshot = ensureNonNullable(snapshots[index], 'the snapshot of a child');
+        this.record(child, childSnapshot, node as Parents, children[index - 1] ?? null, children[index + 1] ?? null);
       }
     }
   }
@@ -474,11 +473,11 @@ class SourceEditor implements MarkdownEditor {
     const { end, start } = { end: node.position?.end.offset ?? 0, start: node.position?.start.offset ?? 0 };
     if (previous !== null) {
       // A setext heading starts at the definitions its paragraph opened with, which are nodes before it.
-      return this.originalOf(previous).end > start ? childrenOf(node)[0]?.position?.start.offset ?? start : start;
+      return this.originalOf(previous).end > start ? ensureNonNullable(childrenOf(node)[0]?.position?.start.offset, 'the start of the first child') : start;
     }
     if (parent?.type === 'listItem' && node.type === 'paragraph' && typeof parent.task === 'string') {
       // The paragraph of a task item starts at the item's marker, which is the item's, not the paragraph's.
-      return start + (/^\[[^\r\n]\][ \t]*/u.exec(this.source.slice(start, end))?.[0].length ?? 0);
+      return start + ensureNonNullable(/^\[[^\r\n]\][ \t]*/u.exec(this.source.slice(start, end)), 'the marker of a task')[0].length;
     }
     return start;
   }
@@ -573,7 +572,7 @@ class SourceEditor implements MarkdownEditor {
       if (match === null || node.type !== 'listItem') {
         return state.handle(node, undefined, state, info);
       }
-      const { bullet, delimiter, ordinal } = match.groups ?? {};
+      const { bullet, delimiter, ordinal } = ensureNonNullable(match.groups, 'the marker of a list item');
       const list: List = { children: [node], type: 'list' };
       if (ordinal !== undefined) {
         list.ordered = true;
@@ -589,8 +588,9 @@ class SourceEditor implements MarkdownEditor {
 
   private writePhrasing(nodes: readonly PhrasingContent[], original: OriginalNode, range: TextRange, state: State, info: Info): string {
     let isFirst = true;
-    for (let current: null | OriginalNode = original; current !== null && !isBlock(current); current = current.parent === null ? null : this.originalOf(current.parent)) {
-      const construct = current.parent === null ? undefined : CONSTRUCTS.get(current.parent.type);
+    // Phrasing content is always inside a block, so the walk up stops before the root.
+    for (let current = original; !isBlock(current); current = this.originalOf(parentOf(current))) {
+      const construct = CONSTRUCTS.get(parentOf(current).type);
       if (construct !== undefined) {
         state.enter(construct);
       }
@@ -722,6 +722,10 @@ function isSpreadList(parent: null | Parents): boolean {
 
 function nodesOf(content: Nodes | readonly Nodes[]): readonly Nodes[] {
   return Array.isArray(content) ? content as readonly Nodes[] : [content as Nodes];
+}
+
+function parentOf(original: OriginalNode): Parents {
+  return ensureNonNullable(original.parent, 'the parent of a node');
 }
 
 function sortEdits(edits: readonly TextEdit[]): TextEdit[] {

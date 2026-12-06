@@ -37,6 +37,9 @@ import type {
 import { InlineContext as InlineContextClass } from '@lezer/markdown';
 import { normalizeIdentifier } from 'micromark-util-normalize-identifier';
 
+import { codeOf } from '../../shared/code-of.ts';
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
+
 // The internal state of `InlineContext` the link reference check needs: the delimiters and elements read so far.
 interface InlineParts {
   readonly parts: (null | object)[];
@@ -125,10 +128,8 @@ export function collectLinkReferenceLabels(tree: Tree, text: string): Set<string
       if (node.name !== 'LinkReference') {
         return true;
       }
-      const label = node.node.getChild('LinkLabel');
-      if (label) {
-        labels.add(normalizeIdentifier(text.slice(label.from + 1, label.to - 1).replaceAll(LABEL_LINE_BREAK_RE, ' ')));
-      }
+      const label = ensureNonNullable(node.node.getChild('LinkLabel'), 'the label of a link reference definition');
+      labels.add(normalizeIdentifier(text.slice(label.from + 1, label.to - 1).replaceAll(LABEL_LINE_BREAK_RE, ' ')));
       return false;
     }
   });
@@ -236,10 +237,6 @@ function checkHtmlBlock1(cx: BlockContext, line: Line): boolean {
   }
   cx.addElement(cx.elt('HTMLBlock', from, cx.prevLineEnd(), marks));
   return true;
-}
-
-function codeOf(ch: string): number {
-  return ch.codePointAt(0) ?? -1;
 }
 
 function hasInlineParts(cx: InlineContext): cx is InlineContext & InlineParts {
@@ -352,5 +349,5 @@ function resolveLinkReference(cx: InlineContext, next: number, start: number, la
 
 // Skips spaces and tabs, and at most one line ending among them.
 function skipLinkWhitespace(text: string, from: number): number {
-  return from + (LINK_WHITESPACE_RE.exec(text.slice(from))?.[0].length ?? 0);
+  return from + (ensureNonNullable(LINK_WHITESPACE_RE.exec(text.slice(from)), 'the whitespace match')[0].length);
 }

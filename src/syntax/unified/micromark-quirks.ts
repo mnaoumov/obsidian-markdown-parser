@@ -67,6 +67,8 @@ import type {
 } from '../quirk-rules.ts';
 import type { StateResult } from './micromark-state.ts';
 
+import { codeOf } from '../../shared/code-of.ts';
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 import {
   COMMENT_OPEN,
   decodeObsidianCharacterReferences,
@@ -225,8 +227,6 @@ const COMMENT_CLOSE = '-->';
 // What a character reference holds after its `&`, read ahead until anything else.
 // The `<` and `>` around an autolink.
 const AUTOLINK_MARKERS = 2;
-const MAX_BMP_CODE_POINT = 0xFF_FF;
-const SURROGATE_PAIR = 2;
 // The schemes micromark links an autolink to unless dangerous protocols are allowed, as its HTML compiler does.
 const PROTOCOL_HREF_RE = /^(?:https?|ircs?|mailto|xmpp)$/iu;
 // A table's header row and delimiter row.
@@ -306,11 +306,7 @@ export const micromarkQuirksHtml: HtmlExtension = {
     listOrdered: listEnterHandler('ol'),
     listUnordered: listEnterHandler('ul'),
     obsidianAutolinkTarget(this: CompileContext, token: Token): undefined {
-      const target = token._obsidianAutolink;
-      if (!target) {
-        return;
-      }
-
+      const target = ensureNonNullable(token._obsidianAutolink, 'the target of an autolink');
       this.tag(`<a href="${sanitizeUri(target.url, this.options.allowDangerousProtocol === true ? undefined : PROTOCOL_HREF_RE)}">`);
       this.raw(encode(target.text));
       this.tag('</a>');
@@ -320,7 +316,7 @@ export const micromarkQuirksHtml: HtmlExtension = {
     },
     // `gfmTableHtml`'s own handler, except that a header cell past the delimiter row's columns renders nothing.
     tableHeader(this: CompileContext): undefined {
-      const align = TABLE_ALIGNMENT_ATTRIBUTES[this.getData('tableAlign')?.[this.getData('tableColumn') ?? 0] ?? ''];
+      const align = TABLE_ALIGNMENT_ATTRIBUTES[tableAlignOf(this)[tableColumnOf(this)] ?? ''];
       this.setData('obsidianTableCellTag', 'th');
       if (align === undefined) {
         this.buffer();
@@ -356,8 +352,8 @@ export const micromarkQuirksHtml: HtmlExtension = {
       this.setData('obsidianTable');
     },
     tableHeader(this: CompileContext): undefined {
-      const tableAlign = this.getData('tableAlign') ?? [];
-      const tableColumn = this.getData('tableColumn') ?? 0;
+      const tableAlign = tableAlignOf(this);
+      const tableColumn = tableColumnOf(this);
       if (tableColumn < tableAlign.length) {
         this.tag('</th>');
       } else {
@@ -367,12 +363,13 @@ export const micromarkQuirksHtml: HtmlExtension = {
     },
     // `gfmTableHtml`'s own handler, except that a header row is padded with header cells.
     tableRow(this: CompileContext): undefined {
-      const tableAlign = this.getData('tableAlign') ?? [];
+      const tableAlign = tableAlignOf(this);
       const tag = this.getData('obsidianTableCellTag') ?? 'td';
-      let tableColumn = this.getData('tableColumn') ?? 0;
+      let tableColumn = tableColumnOf(this);
       while (tableColumn < tableAlign.length) {
         this.lineEndingIfNeeded();
-        this.tag(`<${tag}${TABLE_ALIGNMENT_ATTRIBUTES[tableAlign[tableColumn] ?? ''] ?? ''}></${tag}>`);
+        const alignment = ensureNonNullable(tableAlign[tableColumn], 'the alignment of a column');
+        this.tag(`<${tag}${ensureNonNullable(TABLE_ALIGNMENT_ATTRIBUTES[alignment], 'the attribute of an alignment')}></${tag}>`);
         tableColumn++;
       }
       this.setData('tableColumn', tableColumn);
@@ -430,14 +427,7 @@ function addTextConstructs(quirks: ObsidianQuirkFlags, text: Record<number, Cons
 }
 
 function asList(constructs: Construct | Construct[] | undefined): Construct[] {
-  if (constructs === undefined) {
-    return [];
-  }
-  return Array.isArray(constructs) ? constructs : [constructs];
-}
-
-function codeOf(ch: string): number {
-  return ch.codePointAt(0) ?? -1;
+  return constructs === undefined ? [] : [constructs].flat();
 }
 
 /*
@@ -449,7 +439,7 @@ function contentParagraphLines(content: string): number {
   if (lines.at(-1) === '') {
     lines.pop();
   }
-  if (lines.length <= 1 || !DEFINITION_START_RE.test(lines[0] ?? '')) {
+  if (lines.length <= 1 || !DEFINITION_START_RE.test(ensureNonNullable(lines[0], 'the first line'))) {
     return lines.length;
   }
   for (let definitionLines = lines.length - 1; definitionLines > 0; definitionLines--) {
@@ -548,22 +538,17 @@ function nodeOps(type: TokenType, children: TokenOp[]): TokenOp[] {
 }
 
 // The paragraph content open before the line being tried: where it starts, and its text so far.
-function openContent(context: TokenizeContext): null | OpenContent {
+function openContent(context: TokenizeContext): OpenContent {
   const chunks: string[] = [];
-  for (let index = context.events.length - 1; index >= 0; index--) {
-    const $event = context.events[index];
-    if (!$event) {
-      break;
-    }
-    const [kind, token, tokenizer] = $event;
+  for (let index = context.events.length - 1;; index--) {
+    const [kind, token, tokenizer] = ensureNonNullable(context.events[index], 'an event of the open paragraph');
     if (token.type === 'content') {
-      return kind === 'enter' ? { from: token.start.offset, text: chunks.toReversed().join('') } : null;
+      return { from: token.start.offset, text: chunks.toReversed().join('') };
     }
     if (kind === 'exit' && token.type === 'chunkContent') {
       chunks.push(tokenizer.sliceSerialize(token));
     }
   }
-  return null;
 }
 
 /*
@@ -574,11 +559,7 @@ function openContent(context: TokenizeContext): null | OpenContent {
 function paragraphLinesBefore(flow: TokenizeContext, line: number): number {
   const chunks: string[] = [];
   for (let index = flow.events.length - 1; index >= 0; index--) {
-    const $event = flow.events[index];
-    if (!$event) {
-      break;
-    }
-    const [kind, token, tokenizer] = $event;
+    const [kind, token, tokenizer] = ensureNonNullable(flow.events[index], 'an event of a flow tokenizer');
     if (token.type === 'paragraph') {
       return line - token.start.line;
     }
@@ -594,13 +575,12 @@ function paragraphLinesBefore(flow: TokenizeContext, line: number): number {
 
 // The flow tokenizer the document tokenizer feeds, from the last flow chunk it wrote.
 function paragraphLinesBeforeDocumentLine(context: TokenizeContext): number {
-  for (let index = context.events.length - 1; index >= 0; index--) {
-    const token = context.events[index]?.[1];
-    if (token?.type === 'chunkFlow' && token._tokenizer) {
-      return paragraphLinesBefore(token._tokenizer, context.now().line);
+  for (let index = context.events.length - 1;; index--) {
+    const [, token] = ensureNonNullable(context.events[index], 'an event of the document');
+    if (token.type === 'chunkFlow') {
+      return paragraphLinesBefore(ensureNonNullable(token._tokenizer, 'the tokenizer of a flow chunk'), context.now().line);
     }
   }
-  return 0;
 }
 
 /*
@@ -656,8 +636,10 @@ function runTokenOps(effects: Effects, ops: readonly TokenOp[], ok: State): Stat
         if (left === 0) {
           left = op.length;
         }
-        effects.consume(code);
-        left -= textOf(code).length;
+        // Every length was measured on the text read before the end of the document.
+        const character = ensureNonNullable(code, 'a character an op takes');
+        effects.consume(character);
+        left -= textOf(character).length;
         if (left <= 0) {
           left = 0;
           index++;
@@ -699,8 +681,10 @@ function scanAhead(decide: (text: string, next: Code) => boolean | null): Constr
           effects.enter(PEEK);
           isEntered = true;
         }
-        text += textOf(code);
-        effects.consume(code);
+        // Every `decide` answers at the end of the document.
+        const character = ensureNonNullable(code, 'a character ahead');
+        text += textOf(character);
+        effects.consume(character);
         return step;
       }
     }
@@ -759,10 +743,7 @@ function stringChunk(length: number): TokenOp[] {
   return [{ contentType: 'string', kind: 'enter', type: 'chunkString' }, { kind: 'consume', length }, { kind: 'exit', type: 'chunkString' }];
 }
 
-function textOf(code: Code): string {
-  if (code === null) {
-    return '';
-  }
+function textOf(code: number): string {
   if (isLineEnding(code)) {
     return '\n';
   }
@@ -926,6 +907,20 @@ export const micromarkObsidianTable: Extension = {
   flow: { null: [{ name: 'obsidianTable', tokenize: withContext(tokenizeObsidianTable) }] }
 };
 
+/*
+ * The tokens of a table row: one cell token per cell, from the end of the cell before it, or the row's start, to its
+ * closing pipe, or the row's end for the last, holding its pipes, its whitespace, and its content as text. None is
+ * empty. `offset` is how many characters of `text` come before the codes the row consumes: the indentation micromark
+ * took as a line prefix.
+ */
+function tableAlignOf(context: CompileContext): readonly string[] {
+  return ensureNonNullable(context.getData('tableAlign'), 'the alignments of a table');
+}
+
+function tableColumnOf(context: CompileContext): number {
+  return ensureNonNullable(context.getData('tableColumn'), 'the column of a table cell');
+}
+
 // The pipes of a table row that are no escaped ones.
 function tablePipes(text: string): number[] {
   const pipes: number[] = [];
@@ -955,12 +950,6 @@ function tableRegionOps(from: number, to: number, pipes: readonly number[]): Tok
   return ops;
 }
 
-/*
- * The tokens of a table row: one cell token per cell, from the end of the cell before it, or the row's start, to its
- * closing pipe, or the row's end for the last, holding its pipes, its whitespace, and its content as text. None is
- * empty. `offset` is how many characters of `text` come before the codes the row consumes: the indentation micromark
- * took as a line prefix.
- */
 function tableRowOps(text: string, offset: number, cellType: TokenType): TokenOp[] {
   const cells = obsidianTableCells(text);
   const pipes = tablePipes(text);
@@ -1007,17 +996,18 @@ function tokenizeObsidianAutolink(effects: Effects, ok: State, nok: State): Stat
     effects.consume(code);
     effects.exit('autolinkMarker');
     const target = effects.enter('obsidianAutolinkTarget');
-    if (autolink) {
-      target._obsidianAutolink = { text: decodeObsidianCharacterReferences(autolink.text), url: decodeObsidianCharacterReferences(autolink.url, true) };
-      left = autolink.length - AUTOLINK_MARKERS;
-    }
+    // The check that led here read the autolink.
+    const link = ensureNonNullable<ObsidianAutolink>(autolink, 'the autolink');
+    target._obsidianAutolink = { text: decodeObsidianCharacterReferences(link.text), url: decodeObsidianCharacterReferences(link.url, true) };
+    left = link.length - AUTOLINK_MARKERS;
     return inside;
   }
 
   function inside(code: Code): StateResult {
     if (left > 0) {
       effects.consume(code);
-      left -= code !== null && code > MAX_BMP_CODE_POINT ? SURROGATE_PAIR : 1;
+      // Micromark reads UTF-16 code units, as the length is measured in.
+      left--;
       return inside;
     }
     effects.exit('obsidianAutolinkTarget');
@@ -1241,7 +1231,8 @@ function tokenizeObsidianTable(context: TokenizeContext, effects: Effects, ok: S
         aheadEffects.enter('lineEnding');
         aheadEffects.consume(code);
         aheadEffects.exit('lineEnding');
-        return context.parser.lazy[context.now().line] === true ? aheadNok : inLine;
+        // A delimiter row that is a lazy line of a quote still makes a table, as in Obsidian.
+        return inLine;
       }
     }
   };
@@ -1265,19 +1256,22 @@ function tokenizeObsidianTable(context: TokenizeContext, effects: Effects, ok: S
     return effects.check(startAhead, open, nok)(code);
   }
 
+  // The header row, with the indentation micromark took, and the delimiter row.
+  function headLines(): [string, string] {
+    return [' '.repeat(headerOffset) + ensureNonNullable(lines[0], 'the header row'), ensureNonNullable(lines[1], 'the delimiter row')];
+  }
+
   function isTableStart(): boolean {
-    const header = ' '.repeat(headerOffset) + (lines[0] ?? '');
-    const delimiter = lines[1] ?? '';
+    const [header, delimiter] = headLines();
     hasLeadingPipe = hasObsidianTableLeadingPipe(header);
     return isObsidianTableRow(header) && isObsidianTableRow(delimiter) && hasObsidianTableLeadingPipe(delimiter) === hasLeadingPipe && obsidianTableAlignments(delimiter) !== null;
   }
 
   function open(code: Code): StateResult {
-    const header = ' '.repeat(headerOffset) + (lines[0] ?? '');
-    const delimiter = lines[1] ?? '';
+    const [header, delimiter] = headLines();
     effects.enter('obsidianTable');
     const table = effects.enter('table');
-    table._align = (obsidianTableAlignments(delimiter) ?? []).map((alignment) => alignment ?? 'none');
+    table._align = ensureNonNullable(obsidianTableAlignments(delimiter), 'the alignments of a table').map((alignment) => alignment ?? 'none');
     return runTokenOps(effects, [
       { kind: 'enter', type: 'tableHead' },
       ...tableRowOps(header, headerOffset, 'tableHeader'),
@@ -1342,10 +1336,7 @@ function tokenizeSingleLineSetextUnderline(context: TokenizeContext, effects: Ef
 // A line ending of inline content, read as micromark reads it, and recorded so the resolver finds it.
 function tokenizeSoftLineBreak(context: TokenizeContext, effects: Effects, ok: State, nok: State): State {
   return lineEnding.tokenize.call(context, effects, (code) => {
-    const token = context.events.findLast(($event) => $event[1].type === 'lineEnding')?.[1];
-    if (token) {
-      softLineEndings.add(token);
-    }
+    softLineEndings.add(ensureNonNullable(context.events.findLast(($event) => $event[1].type === 'lineEnding'), 'the line ending')[1]);
     return ok(code);
   }, nok);
 }

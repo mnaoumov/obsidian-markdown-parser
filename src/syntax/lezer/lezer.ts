@@ -32,6 +32,8 @@ import type {
   ObsidianSyntaxOptions
 } from '../options.ts';
 
+import { codeOf } from '../../shared/code-of.ts';
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 import {
   resolveObsidianQuirks,
   resolveObsidianSyntax
@@ -312,9 +314,9 @@ export function createObsidianMarkdown(options: CreateObsidianMarkdownOptions = 
     configs.push(Autolink);
   }
   configs.push({
-    defineNodes: obsidianSyntax.defineNodes ?? [],
-    parseBlock: (obsidianSyntax.parseBlock ?? []).filter((spec) => isParserOn(spec, flags)),
-    parseInline: (obsidianSyntax.parseInline ?? []).filter((spec) => isParserOn(spec, flags))
+    defineNodes: ensureNonNullable(obsidianSyntax.defineNodes, 'the nodes of the Obsidian syntax'),
+    parseBlock: ensureNonNullable(obsidianSyntax.parseBlock, 'the block parsers of the Obsidian syntax').filter((spec) => isParserOn(spec, flags)),
+    parseInline: ensureNonNullable(obsidianSyntax.parseInline, 'the inline parsers of the Obsidian syntax').filter((spec) => isParserOn(spec, flags))
   }, ...createLezerQuirks(quirks));
   return configs;
 }
@@ -408,10 +410,6 @@ function checkFrontMatter(cx: BlockContext, line: Line): boolean {
   return true;
 }
 
-function codeOf(ch: string): number {
-  return ch.codePointAt(0) ?? -1;
-}
-
 /*
  * A `[^label]:` that opens no footnote definition (inside a quote or a list item) is a footnote reference followed by
  * text, as in the editor, not a link reference definition. This runs right after the link reference parser has
@@ -424,10 +422,11 @@ function dropFootnoteLinkReference(_cx: BlockContext, leaf: LeafBlock): null {
   return null;
 }
 
+/*
+ * A line indented as code is never asked: `@lezer/markdown` runs its indented code parser before these block parsers,
+ * and asks the `endLeaf` hooks only about a line indented less than code.
+ */
 function isDelimitedBlockStart(line: Line, spec: DelimitedBlockSpec): boolean {
-  if (line.indent - line.baseIndent >= CODE_INDENT) {
-    return false;
-  }
   const text = line.text.slice(line.pos);
   return text.startsWith(spec.opener) && spec.findClose(text.slice(spec.opener.length)) === -1;
 }

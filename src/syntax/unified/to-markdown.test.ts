@@ -141,6 +141,26 @@ describe('stringifyMdast', () => {
     expect(stringifyMdast(tree)).toBe('See [[new|New]] and #done\n');
   });
 
+  it('writes the nodes a tree is built with by hand', () => {
+    // The types keep a block comment out of a paragraph, but a tree built by hand can put one there.
+    const tree: unknown = {
+      children: [
+        { children: [{ identifier: 'a', type: 'footnoteReference' }, { type: 'obsidianCommentBlock', value: 'b' }], type: 'paragraph' },
+        { children: [{ children: [{ type: 'text', value: 'c' }], type: 'paragraph' }], identifier: 'a', type: 'footnoteDefinition' },
+        { children: [{ checked: false, children: [], task: ' ', type: 'listItem' }], type: 'list' }
+      ],
+      type: 'root'
+    };
+    expect(stringifyMdast(tree as Root)).toMatchInlineSnapshot(`
+      "[^a]%%b%%
+
+      [^a]: c
+
+      - [ ]
+      "
+    `);
+  });
+
   it('takes the options of mdast-util-to-markdown', () => {
     expect(write('- a\n- b')).toBe('- a\n- b\n');
     expect(stringifyMdast(parseMdast('- a\n- b'), { bullet: '*' })).toBe('* a\n* b\n');
