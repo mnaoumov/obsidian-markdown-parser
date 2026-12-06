@@ -642,9 +642,10 @@ export function createObsidianMode(): ObsidianMode {
           } else if (temporary[2] === ':') {
             /*
              * Obsidian: only a definition opening its line is a footnote, and not one whose label is a `^` with
-             * whitespace after it, which is a plain link definition.
+             * whitespace after it, which is a plain link definition, nor one whose `]` before the `:` is escaped.
              */
-            state.hmdLinkType = isLineStart && !(label.startsWith('^') && /\s/u.test(label)) ? LinkType.Footnote : LinkType.Normal;
+            const isBracketEscaped = /(?:^|[^\\])(?:\\\\)*\\$/u.test(label);
+            state.hmdLinkType = isLineStart && !isBracketEscaped && !(label.startsWith('^') && /\s/u.test(label)) ? LinkType.Footnote : LinkType.Normal;
           } else if ((temporary[2] === '[' || temporary[2] === ' [') && stream.string.charAt(stream.pos + temporary[0].length) === ']') {
             state.hmdLinkType = LinkType.Barelink2;
           } else {
@@ -654,6 +655,14 @@ export function createObsidianMode(): ObsidianMode {
       } else if (state.linkText && state.internalLink && !wasInternalLink) {
         // Obsidian: an internal link opened in link text ends the link's type, whose style its opening mark wears.
         ans += ` ${LINK_STYLE.get(state.hmdLinkType) ?? ''}`;
+        /*
+         * Obsidian: one opened in a footnote definition's label after its text wears the label text's double style, and
+         * ends the label's link text, so a `]` inside the link is its text.
+         */
+        if (state.hmdLinkType === LinkType.Footnote && state.f === rawMode.internalLink) {
+          ans += ` ${linkStyleOf(LinkType.Footnote)}`;
+          state.linkText = false;
+        }
         state.hmdLinkType = LinkType.None;
       } else if (isBol && state.linkText && /^\s*$/u.test(stream.string.slice(0, stream.start)) && matchRe(stream, /^[^\]]+\]:/u, false)) {
         /*
