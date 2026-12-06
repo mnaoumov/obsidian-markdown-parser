@@ -54,14 +54,14 @@ Text that would read as Obsidian syntax is escaped, so it reads as text again:
 
 ## The round trip
 
-`src/syntax/unified/to-markdown.test.ts` parses each document, writes it, and parses the written document again. The two trees, without positions, must be equal. Measured on 2026-11-28, and the equal trees again on 2026-12-02, after the delimiter pairing:
+`src/syntax/unified/to-markdown.test.ts` parses each document, writes it, and parses the written document again. The two trees, without positions, must be equal. Measured on 2026-11-28, the equal trees again on 2026-12-02, after the delimiter pairing, and on 2026-12-06, after a dependency update gave one more class oracle document an equal tree:
 
 | Corpus | Documents | Equal trees | Written back byte for byte |
 | --- | --- | --- | --- |
 | Conformance corpus (`src/syntax/conformance.ts`) | 47 | 47 | 24 |
 | Worker oracle | 3,846 | 3,839 | 786 |
 | Spec examples | 674 | 666 | 210 |
-| Class oracle documents (11 seeds) | 46,508 | 44,883 | 6,493 |
+| Class oracle documents (11 seeds) | 46,508 | 44,884 | 6,493 |
 
 The test requires every conformance case to round trip. It pins the 15 worker and spec documents that do not round trip by text, and requires that `parseMdast` throws on none. For the class oracle it pins the counts.
 

@@ -37,8 +37,8 @@ const COMMONMARK_EXAMPLES = 652;
 const GFM_EXAMPLES = 22;
 
 // Where the app's Chromium serializes a DOM other than the HTML standard does: two processing instructions it keeps as
-// such, and an attribute value holding `<` and `>`, which it escapes.
-const DOM_SERIALIZATION_DIFFERENCES = ['commonmark:180', 'commonmark:616', 'commonmark:627'];
+// such. An attribute value holding `<` and `>` (616) no longer differs: the standard now escapes both, as parse5 8.1 does.
+const DOM_SERIALIZATION_DIFFERENCES = ['commonmark:180', 'commonmark:627'];
 
 interface PackageJson {
   readonly version: string;

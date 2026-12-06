@@ -106,7 +106,7 @@ Every adapter takes a preset (`commonmark`, `gfm`, `obsidian`) with any flag ove
 
 | Adapter | CommonMark 0.31.2 | GFM extension examples |
 | --- | ---: | ---: |
-| `@lezer/markdown` | 651 of 652 | 21 of 22 |
+| `@lezer/markdown` | 652 of 652 | 21 of 22 |
 | micromark | 652 of 652 | 21 of 22 |
 | markdown-it | 652 of 652 | 13 of 22 |
 
@@ -144,7 +144,7 @@ Each is measured, and each has a test or a script that reproduces it.
 
 ### In the Lezer tree and the adapters
 
-- **`@lezer/markdown` 1.8 differs from CommonMark 0.31.2 in seven examples.** Six are worked around here. Example 280, a list item that starts with a blank line, sits in its internal list continuation and cannot be. All seven are reported upstream as [lezer/markdown#70](https://code.haverbeke.berlin/lezer/markdown/issues/70), without naming this project.
+- **`@lezer/markdown` 1.8.0 differed from CommonMark 0.31.2 in seven examples.** Six are worked around here. Example 280, a list item that starts with a blank line, sat in its internal list continuation, and `@lezer/markdown` 1.8.3 fixed it. All seven are reported upstream as [lezer/markdown#70](https://code.haverbeke.berlin/lezer/markdown/issues/70), without naming this project.
 - **The adapters differ from the Lezer tree on 987 and 915 of 29,596 documents**, block structure and the pairing of highlights across emphasis (goal 4).
 - **With every flag on, each adapter matches the reading view on 34 of the 68 inline probes.** The other 34 are `remark-parse` 8's inline rules, which only the fourth engine has.
 - **The editor and the worker read the syntax differently in 9 of the conformance corpus's cases**: a link holding a `]`, a run of three or more `=` and a `==` before `>` in a highlight, links and tags inside comments, an inline comment closing on its line, a `%%` line interrupting a paragraph, a footnote reference with no definition, and a footnote definition inside a quote ([remark.md](remark.md#where-the-worker-and-the-editor-differ)). The tree follows the editor and the metadata follows the worker.

@@ -66,12 +66,10 @@ const ADAPTERS: readonly Adapter[] = ['lezer', 'markdown-it', 'micromark'];
 const PRESETS = Object.keys(OBSIDIAN_SYNTAX_PRESETS) as ObsidianSyntaxPreset[];
 
 /*
- * The examples each adapter fails with the strict preset, and why. `docs/spec-suites.md` lists them too.
- * - lezer 280: `@lezer/markdown` keeps a list item open after its first line and a blank line, where CommonMark closes
- *   an item that starts with two blank lines.
+ * The examples each adapter fails with the strict preset, and why. `docs/spec-suites.md` lists them too. None fails today.
  */
 const COMMONMARK_FAILURES: Readonly<Record<Adapter, readonly number[]>> = {
-  'lezer': [280],
+  'lezer': [],
   'markdown-it': [],
   'micromark': []
 };
@@ -115,8 +113,7 @@ const FLAG_CHANGES: Readonly<Record<keyof ObsidianSyntaxFlags, readonly number[]
  * quirk's behaviour, and Obsidian's reading view differs from the spec on it (`src/oracle/spec/spec-quirks.ts`), except where
  * Obsidian's other quirks hide it: `softLineBreak` shows on every soft line break, including in examples Obsidian
  * parses differently. `linkDefinition` reads the definitions of 546 and 552, whose labels hold a bracket or only
- * whitespace; Obsidian differs from the spec there in its links too. `@lezer/markdown` keeps the paragraph of example
- * 280 in its list item (`COMMONMARK_FAILURES`), where a blank line before it makes the list loose. `listItem` changes
+ * whitespace; Obsidian differs from the spec there in its links too. `listItem` changes
  * nothing in `@lezer/markdown`, whose list item continuation no extension reaches.
  */
 const SOFT_LINE_BREAK_CHANGES = [
@@ -198,7 +195,7 @@ const QUIRK_CHANGES: Readonly<Record<Adapter, Readonly<Record<keyof ObsidianQuir
     htmlComment: [625, 626],
     linkDefinition: [196, 200, 202, 210, 216, 546, 552],
     listItem: [],
-    looseList: [280, 307, 318, 319],
+    looseList: [307, 318, 319],
     setextHeading: [81, 82, 84, 86, 95],
     softLineBreak: SOFT_LINE_BREAK_CHANGES
   },

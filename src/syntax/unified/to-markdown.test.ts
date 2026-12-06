@@ -207,7 +207,7 @@ const NOT_ROUND_TRIPPED: readonly string[] = [
 const PARSE_THROWS: readonly string[] = [];
 
 // The class oracle documents that give an equal tree, of those `parseMdast` reads. `docs/stringify.md` gives the families of the rest.
-const CLASS_ORACLE_ROUND_TRIPPED = 44_883;
+const CLASS_ORACLE_ROUND_TRIPPED = 44_884;
 const CLASS_ORACLE_PARSE_THROWS = 0;
 
 describe('the round trip, parse then stringify then parse', () => {

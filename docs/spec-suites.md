@@ -39,13 +39,12 @@ Every flag adds syntax. A document that uses it parses differently, and one that
 
 | Adapter | CommonMark 0.31.2, `commonmark` preset | GFM extension examples, `gfm` preset |
 | --- | ---: | ---: |
-| `@lezer/markdown` | 651 of 652 | 21 of 22 |
+| `@lezer/markdown` | 652 of 652 | 21 of 22 |
 | micromark | 652 of 652 | 21 of 22 |
 | markdown-it | 652 of 652 | 13 of 22 |
 
 The test pins the examples each adapter fails, so an example that starts or stops passing fails the test until the list is updated:
 
-- **`@lezer/markdown` 280** (`-\n\n  foo`): a list item that starts with a blank line and is followed by another one is empty, and `foo` is a paragraph after the list. `@lezer/markdown` keeps the item open and puts `foo` in it. Its list item continuation is internal, so an extension cannot change it.
 - **628** (`@lezer/markdown` and micromark): the GFM 0.29 spec links `ftp://foo.bar.baz`. Both parsers link only `http`, `https` and `www.` addresses, as github.com does today.
 - **markdown-it 621-627 and 630**: markdown-it finds bare URLs with linkify-it, which links no `www.` address without a scheme here and links the spec's invalid email address `hello@mail+xyz.example`.
 - **markdown-it 652**: markdown-it has no tag filter. micromark runs `micromark-extension-gfm-tagfilter`, and the Lezer renderer has its own filter.
@@ -150,7 +149,7 @@ The rules every adapter shares are in `src/syntax/quirk-rules.ts`.
 | --- | --- |
 | `setextHeading` | 81, 82, 84, 86, 95 |
 | `emptyListItem` | 285, 367 |
-| `looseList` | 307, 318, 319, and 280 in `@lezer/markdown`, which keeps that example's paragraph in its list item (its one failing example) |
+| `looseList` | 307, 318, 319 |
 | `softLineBreak` | every example with a soft line break, 67 of them, and GFM 203, which GFM reads as a paragraph |
 | `characterReference` | 28, 29 |
 | `autolink` | 597, 598, 601, 606 |
@@ -216,6 +215,6 @@ So the choice was:
 
 ## What is left
 
-- **`listItem` in `@lezer/markdown`**, and **example 280** there, which both need a change to its list item continuation.
+- **`listItem` in `@lezer/markdown`**, which needs a change to its list item continuation.
 - **Pipe-less table rows that open a container** in `@lezer/markdown` and micromark, and other paragraph-interrupting blocks in `@lezer/markdown`.
 - **The edges of the flags' rules**: a link title's lenient character references; a definition that runs over a blank line, which Obsidian reads and no adapter does, since none reads a paragraph over one; an HTML block's empty line read after whitespace a container took; and an item whose empty first line has trailing spaces.
