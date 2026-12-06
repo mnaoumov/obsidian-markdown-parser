@@ -167,17 +167,20 @@ const MEASURED_DOCUMENTS: readonly (readonly [text: string, nodes: readonly Orac
   ['#a~~b~~', [[0, 1, 1, 'formatting_formatting-hashtag_hashtag_hashtag-begin_meta_tag-a'], [1, 2, 1, 'hashtag_hashtag-end_meta_tag-a'], [2, 4, 1, 'formatting_formatting-strikethrough_strikethrough'], [4, 5, 1, 'strikethrough'], [5, 7, 1, 'formatting_formatting-strikethrough_formatting-strikethrough-end_strikethrough']]],
   ['#a[[b]]', [[0, 1, 1, 'formatting_formatting-hashtag_hashtag_hashtag-begin_meta_tag-a'], [1, 2, 1, 'hashtag_hashtag-end_meta_tag-a'], [2, 4, 1, 'formatting-link_formatting-link-start'], [4, 5, 1, 'hmd-internal-link'], [5, 7, 1, 'formatting-link_formatting-link-end']]],
   ['#a<b>c', [[0, 1, 1, 'formatting_formatting-hashtag_hashtag_hashtag-begin_meta_tag-a'], [1, 2, 1, 'hashtag_hashtag-end_meta_tag-a'], [2, 3, 1, 'bracket_hmd-html-begin_tag'], [3, 4, 1, 'tag'], [4, 5, 1, 'bracket_tag']]],
-  ['#a&amp; b', [[0, 1, 1, 'formatting_formatting-hashtag_hashtag_hashtag-begin_meta_tag-a'], [1, 2, 1, 'hashtag_hashtag-end_meta_tag-a']]]
+  ['#a&amp; b', [[0, 1, 1, 'formatting_formatting-hashtag_hashtag_hashtag-begin_meta_tag-a'], [1, 2, 1, 'hashtag_hashtag-end_meta_tag-a']]],
+  ['#__a__ c', [[0, 1, 1, 'formatting_formatting-hashtag_hashtag_hashtag-begin_meta_tag-__a__'], [1, 3, 1, 'formatting_formatting-strong_hashtag_meta_strong'], [3, 4, 1, 'hashtag_meta_strong'], [4, 6, 1, 'formatting_formatting-strong_formatting-strong-end_hashtag_hashtag-end_meta_strong_tag-__']]],
+  ['#__a c', [[0, 1, 1, 'formatting_formatting-hashtag_hashtag_hashtag-begin_meta_tag-__a'], [1, 3, 1, 'formatting_formatting-strong_hashtag_meta_strong'], [3, 4, 1, 'hashtag_hashtag-end_meta_strong_tag-a'], [4, 6, 1, 'strong']]],
+  ['[^ a\\]]: u', [[0, 1, 1, 'formatting_formatting-link_hmd-barelink_link'], [1, 6, 1, 'hmd-barelink_link'], [6, 8, 1, 'formatting_formatting-link_hmd-barelink_link'], [9, 10, 1, 'string_url']]],
+  ['[a\\]]: u', [[0, 8, 1, 'HyperMD-footnote'], [0, 1, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link'], [1, 2, 2, 'hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link'], [2, 3, 2, 'formatting-escape_hmd-barelink_hmd-barelink_hmd-escape-backslash_hmd-footnote_hmd-footnote_link'], [3, 4, 2, 'escape_hmd-barelink_hmd-barelink_hmd-escape-char_hmd-footnote_hmd-footnote_link'], [4, 6, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link']]],
+  ['[^a\\]]: u', [[0, 2, 1, 'footref_formatting_formatting-link_formatting-link-start_hmd-barelink'], [2, 3, 1, 'footref_hmd-barelink'], [3, 4, 1, 'footref_formatting-escape_hmd-barelink'], [4, 5, 1, 'footref_formatting_formatting-link_formatting-link-end_hmd-barelink']]],
+  ['- [a\\]]: u', [[0, 10, 1, 'HyperMD-list-line_HyperMD-list-line-1'], [0, 2, 2, 'formatting_formatting-list_formatting-list-ul_list-1'], [2, 3, 2, 'formatting_formatting-link_hmd-barelink_link_list-1'], [3, 4, 2, 'hmd-barelink_link_list-1'], [4, 5, 2, 'formatting-escape_hmd-barelink_hmd-escape-backslash_link_list-1'], [5, 6, 2, 'escape_hmd-barelink_hmd-escape-char_link_list-1'], [6, 7, 2, 'formatting_formatting-link_hmd-barelink_link_list-1'], [7, 10, 2, 'list-1']]],
+  ['x [a\\]]: u', [[2, 3, 1, 'formatting_formatting-link_hmd-barelink_link'], [3, 4, 1, 'hmd-barelink_link'], [4, 5, 1, 'formatting-escape_hmd-barelink_hmd-escape-backslash_link'], [5, 6, 1, 'escape_hmd-barelink_hmd-escape-char_link'], [6, 7, 1, 'formatting_formatting-link_hmd-barelink_link']]],
+  ['```gfm\n<a@b.cc> x\n```', [[0, 6, 1, 'HyperMD-codeblock_HyperMD-codeblock-begin_HyperMD-codeblock-begin-bg_HyperMD-codeblock-bg'], [0, 6, 2, 'formatting_formatting-code-block_hmd-codeblock'], [7, 17, 1, 'HyperMD-codeblock_HyperMD-codeblock-bg'], [7, 15, 2, 'hmd-codeblock_link'], [15, 17, 2, 'hmd-codeblock'], [18, 21, 1, 'HyperMD-codeblock_HyperMD-codeblock-bg_HyperMD-codeblock-end_HyperMD-codeblock-end-bg'], [18, 21, 2, 'formatting_formatting-code-block_hmd-codeblock']]],
+  ['```gfm\n<https://x.y/a b> x\n```', [[0, 6, 1, 'HyperMD-codeblock_HyperMD-codeblock-begin_HyperMD-codeblock-begin-bg_HyperMD-codeblock-bg'], [0, 6, 2, 'formatting_formatting-code-block_hmd-codeblock'], [7, 26, 1, 'HyperMD-codeblock_HyperMD-codeblock-bg'], [7, 8, 2, 'hmd-codeblock_link'], [8, 21, 2, 'hmd-codeblock_link_link'], [21, 24, 2, 'hmd-codeblock_link'], [24, 26, 2, 'hmd-codeblock'], [27, 30, 1, 'HyperMD-codeblock_HyperMD-codeblock-bg_HyperMD-codeblock-end_HyperMD-codeblock-end-bg'], [27, 30, 2, 'formatting_formatting-code-block_hmd-codeblock']]]
 ];
 
-// The measured documents the tokenizer still reads otherwise: `gfm` blocks, which get no mode of their own.
-const KNOWN_MEASURED_DIFFERENCES = [
-  '```gfm\n- [x] c\n```',
-  '```gfm\n- [ab] c\n```',
-  '```gfm\n- [ ] c\n```',
-  '```gfm\n[a]: u\n(t)\n```',
-  '```gfm\n[a]: u "t"\n```'
-];
+// The measured documents the tokenizer still reads otherwise: none.
+const KNOWN_MEASURED_DIFFERENCES: readonly string[] = [];
 
 // The distinct class sets of a document's math spans, without the classes every math token wears.
 function mathClasses(text: string): string[] {

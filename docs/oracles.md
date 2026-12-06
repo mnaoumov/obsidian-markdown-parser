@@ -60,7 +60,7 @@ It compares each oracle of one version (by default the pinned one, in `oracle/`)
 
 Then it runs the suites that check the parser against Obsidian (`highlight`, `language`, `editing-modes`, `forum-issues`, `spec-quirks`, `quirk-probes` and `worker-metadata`) on the newer version's files, by setting `ORACLE_OBSIDIAN_VERSION` and `ORACLE_DIRECTORY`. That covers what the report does not score itself: the reading view's HTML of the spec examples and the probes, and every quirk the suites explain. A suite whose files the newer version lacks is skipped, and the report names the missing file, so a partial re-read (`--only`) runs only the suites it read for; none is run against another version's files, because a pass would then say nothing about the newer one. It exits 1 when the parser newly differs anywhere or a suite it ran fails.
 
-The parser's score is shown on both versions because it is not 100% everywhere on the pinned one: 9 spec examples differ in the editor's classes on 1.15.1, listed in `KNOWN_SPEC_DIFFERENCES` in `src/editor/highlight.test.ts`. A new version is judged by what it changes, not by that baseline.
+The parser's score is shown on both versions, so a new version is judged by what it changes, not by the pinned one's baseline. On 1.15.1 the parser gives the editor's classes on every spec example; one kept on purpose would be listed in `KNOWN_SPEC_DIFFERENCES` in `src/editor/highlight.test.ts`. The editor renumbers some ordered lists as it opens a note (`003.` becomes `3.`), so the spec oracle stores that text as `editorText`, and the classes are compared on it.
 
 ## The release differential
 

@@ -136,7 +136,7 @@ Each is measured, and each has a test or a script that reproduces it.
 
 ### In the editor engine
 
-- **13 of the 674 spec examples** differ in the editor's classes, confirmed on the former 1.14.5 and 1.15.0 pins and the current public 1.15.1 pin (661/674 agree).
+- **None known.** All 674 spec examples and all 127 documents measured for the paths the corpora miss give the editor's classes on the pinned 1.15.1, as the 46,508 corpus documents do. The last differences closed on 2026-12-06: autolinks holding a mark or a space, a link around an image, a footnote label with an escaped bracket, a heading after an ordered list marker, pipes inside a URL or an HTML comment in a table, and blocks in the `gfm` language.
 
 ### In the metadata engine
 

@@ -110,6 +110,25 @@ codeMirror5.defineMIME('text/markdown', 'markdown');
 
 codeMirror5.defineMIME('text/x-markdown', 'markdown');
 
+/*
+ * The `gfm` mode is CodeMirror 5's own, an overlay over whatever `markdown` mode is registered, which in Obsidian is
+ * the fork. Its file requires the stock `markdown.js`, which would replace this port's `markdown` mode, so that file
+ * resolves to an empty module first.
+ */
+require.cache[require.resolve('codemirror/mode/markdown/markdown.js')] = Object.assign(Object.create(null) as NodeJS.Module, {
+  children: [],
+  exports: {},
+  filename: require.resolve('codemirror/mode/markdown/markdown.js'),
+  id: require.resolve('codemirror/mode/markdown/markdown.js'),
+  loaded: true,
+  path: '',
+  paths: []
+});
+/* eslint-disable import-x/no-commonjs, import-x/no-unassigned-import -- The overlay addon and the gfm mode are CommonJS/UMD files registering themselves. */
+require('codemirror/addon/mode/overlay.js');
+require('codemirror/mode/gfm/gfm.js');
+/* eslint-enable import-x/no-commonjs, import-x/no-unassigned-import -- The gfm block ends here. */
+
 /**
  * Finds the mode for a fenced code block's info string, the way the editor's markdown mode does.
  *

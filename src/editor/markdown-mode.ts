@@ -710,44 +710,27 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     if (state.list && !(isExtensionsAllowed && !state.image && matchRe(stream, /^\[\[.*?\]\]/u, false))) {
       state.list = null;
       /*
-       * Obsidian: a fence right after a list marker opens a code block, and a heading mark makes a heading, but only
-       * after a bullet that opens its line, with one space after it: not after an ordered list marker, nor in a quote.
+       * Obsidian: a fence right after a list marker opens a code block. A heading mark makes a heading only right after a
+       * bullet, which the editor's own layer reads (`obsidian-mode.ts`), not after an ordered list marker.
        */
       const fence = matchRe(stream, FENCED_CODE_RE);
-      if (fence) {
-        return openFence(stream, state, fence);
-      }
-      const isAfterBullet = /^\s*[*\-+]\s$/u.test(stream.string.slice(0, stream.pos));
-      const heading = isEditor && isAfterBullet ? matchRe(stream, ATX_HEADER_RE) : null;
-      if (heading && ensureNonNullable(heading[1], 'the heading mark').length <= 6) {
-        state.header = ensureNonNullable(heading[1], 'the heading mark').length;
-        setFormatting(state, 'header');
-        // The heading mark itself does not wear the list style.
-        const list = state.list;
-        state.list = false;
-        const type = getType(state);
-        state.list = list;
-        return type;
-      }
-      return getType(state);
+      return fence ? openFence(stream, state, fence) : getType(state);
     }
 
     if (state.taskList) {
       const task = matchRe(stream, TASK_LIST_RE);
       state.taskList = false;
-      /* v8 ignore start -- Outside the editor only the CodeMirror 5 `gfm` mode turns task lists on, and a `gfm` block
-       * gets no mode of its own here yet, an open defect: the live editor's classes for one are a known difference in
-       * `highlight.test.ts`. Until then this runs in the editor only, where every branch below takes the editor's side. */
-      if (task || isEditor) {
-        if (task?.[1] === ' ') {
-          state.taskOpen = true;
-        } else {
-          state.taskClosed = true;
-        }
-        setFormatting(state, 'task');
-        return isEditor ? `${ensureNonNullable(getType(state), 'the classes of the task mark')} line-HyperMD-task-line` : getType(state);
+      /*
+       * The list marker set `taskList` only where a task mark follows it, so outside the editor the mark is read here.
+       * In the editor a layer above may read first, and the token is a task mark all the same.
+       */
+      if (task?.[1] === ' ') {
+        state.taskOpen = true;
+      } else {
+        state.taskClosed = true;
       }
-      /* v8 ignore stop */
+      setFormatting(state, 'task');
+      return isEditor ? `${ensureNonNullable(getType(state), 'the classes of the task mark')} line-HyperMD-task-line` : getType(state);
     }
 
     state.taskOpen = false;
@@ -931,7 +914,8 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
       state.f = linkEmailInline;
       state.inline = linkEmailInline;
       setFormatting(state, 'link');
-      return `${ensureNonNullable(getType(state), 'the classes of the link mark')} ${TOKEN_TYPES.linkEmail}`;
+      const type = getType(state);
+      return `${type ? `${type} ` : ''}${TOKEN_TYPES.linkEmail}`;
     }
 
     if (ch === '<' && matchRe(stream, /^(!--|\?|!\[CDATA\[|[a-z][a-z0-9-]*(?:\s+[a-z_:.-]+(?:\s*=\s*[^>]+)?)*\s*(?:>|$))/iu, false)) {
