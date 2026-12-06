@@ -12,7 +12,6 @@
 import type {
   BlockContent,
   DefinitionContent,
-  ListItem,
   Literal,
   Node,
   Nodes,
@@ -37,6 +36,7 @@ import { normalizeIdentifier } from 'micromark-util-normalize-identifier';
 import type { ObsidianSyntaxOptions } from '../options.ts';
 import type { ObsidianNodeName } from '../spec.ts';
 
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 import { hasBlankLineInside } from '../loose-list.ts';
 import { resolveObsidianQuirks } from '../options.ts';
 import { ObsidianNode } from '../spec.ts';
@@ -315,6 +315,9 @@ interface Fragment extends Parent {
   readonly type: 'fragment';
 }
 
+// A node on the stack of nodes being built, which also holds the fragments of buffered text.
+type StackNode = CompileContext['stack'][number];
+
 interface WithType<Type> {
   readonly type: Type;
 }
@@ -382,10 +385,7 @@ export const mdastObsidianSyntax: FromMarkdownExtension = {
     [ObsidianNode.Embed]: exitNode,
     [ObsidianNode.FootnoteDefinition]: exitNode,
     [ObsidianNode.FootnoteLabel]: function exitFootnoteLabel(this: CompileContext, token: Token): undefined {
-      const node = this.stack.at(-1);
-      if (node?.type !== 'footnoteReference' && node?.type !== 'footnoteDefinition') {
-        return;
-      }
+      const node = nodeBeingBuilt(this, ofType('footnoteReference', 'footnoteDefinition'), 'the footnote of a label');
       const label = this.sliceSerialize(token);
       node.label = label;
       node.identifier = normalizeIdentifier(label).toLowerCase();
@@ -412,19 +412,13 @@ export const mdastObsidianSyntax: FromMarkdownExtension = {
       });
     },
     [ObsidianNode.TaskMarker]: function exitTaskMarker(this: CompileContext, token: Token): undefined {
-      const listItem = this.stack.findLast((node): node is ListItem => node.type === 'listItem');
-      if (!listItem) {
-        return;
-      }
+      const listItem = nodeBeingBuilt(this, ofType('listItem'), 'the list item of a task');
       const marker = this.sliceSerialize(token).slice(1, -1);
       listItem.task = marker;
       listItem.checked = marker !== ' ';
     },
     [ObsidianToken.Content]: function exitContent(this: CompileContext, token: Token): undefined {
-      const node = this.stack.at(-1);
-      if (node && 'value' in node) {
-        node.value = this.sliceSerialize(token);
-      }
+      nodeBeingBuilt(this, isLiteral, 'the node of a content').value = this.sliceSerialize(token);
     }
   }
 };
@@ -485,11 +479,8 @@ const TABLE_ESCAPE_RE = /\\\|/gu;
 const mdastQuirks: FromMarkdownExtension = {
   enter: {
     obsidianAutolinkTarget(this: CompileContext, token: Token): undefined {
-      const link = this.stack.at(-1);
-      const target = token._obsidianAutolink;
-      if (!target || link?.type !== 'link') {
-        return;
-      }
+      const link = nodeBeingBuilt(this, ofType('link'), 'the link of an autolink');
+      const target = ensureNonNullable(token._obsidianAutolink, 'the target of an autolink');
       link.url = target.url;
       this.enter({ type: 'text', value: target.text }, token);
     },
@@ -501,10 +492,7 @@ const mdastQuirks: FromMarkdownExtension = {
     characterReferenceValue(this: CompileContext, token: Token): undefined {
       const type = this.data.characterReferenceType;
       this.data.characterReferenceType = undefined;
-      const tail = this.stack.at(-1);
-      if (tail && 'value' in tail) {
-        tail.value += characterReferenceValue(this.sliceSerialize(token), type, token);
-      }
+      nodeBeingBuilt(this, isLiteral, 'the text of a character reference').value += characterReferenceValue(this.sliceSerialize(token), type, token);
     },
     // `mdast-util-gfm-table`'s own handler, except in an Obsidian table, whose code spans keep their escapes.
     codeText(this: CompileContext, token: Token): undefined {
@@ -512,16 +500,11 @@ const mdastQuirks: FromMarkdownExtension = {
       if (this.data.inTable === true && this.data.obsidianTable !== true) {
         value = value.replaceAll(TABLE_ESCAPE_RE, '|');
       }
-      const node = this.stack.at(-1);
-      if (node?.type === 'inlineCode') {
-        node.value = value;
-      }
+      nodeBeingBuilt(this, ofType('inlineCode'), 'the code span').value = value;
       this.exit(token);
     },
     obsidianAutolinkTarget(this: CompileContext, token: Token): undefined {
-      if (token._obsidianAutolink) {
-        this.exit(token);
-      }
+      this.exit(token);
     },
     obsidianTable(this: CompileContext): undefined {
       this.data.obsidianTable = undefined;
@@ -537,10 +520,8 @@ function enterNode(create: () => Nodes): Handle {
 
 // A block's value is its text between the delimiters, without the line endings after the opener and before the closer.
 function exitBlock(this: CompileContext, token: Token): undefined {
-  const node = this.stack.at(-1);
-  if (node && 'value' in node && typeof node.value === 'string') {
-    node.value = node.value.replace(/^(?:\r\n|\r|\n)/u, '').replace(/(?:\r\n|\r|\n)$/u, '');
-  }
+  const node = nodeBeingBuilt(this, isLiteral, 'the node of a block');
+  node.value = node.value.replace(/^(?:\r\n|\r|\n)/u, '').replace(/(?:\r\n|\r|\n)$/u, '');
   this.exit(token);
 }
 
@@ -548,12 +529,13 @@ function exitNode(this: CompileContext, token: Token): undefined {
   this.exit(token);
 }
 
+function isLiteral(node: StackNode): node is Extract<Nodes, Literal> {
+  return 'value' in node;
+}
+
 function linkPart(field: keyof InternalLinkFields): Handle {
   return function exitLinkPart(this: CompileContext, token: Token): undefined {
-    const node = this.stack.at(-1);
-    if (node?.type === 'internalLink' || node?.type === 'embed') {
-      node[field] = this.sliceSerialize(token);
-    }
+    nodeBeingBuilt(this, ofType('internalLink', 'embed'), 'the link of a link part')[field] = this.sliceSerialize(token);
   };
 }
 
@@ -561,6 +543,16 @@ function linkPart(field: keyof InternalLinkFields): Handle {
  * The callout's first paragraph opens with the marker and the title, which the title holds already. What follows the
  * title line in that paragraph is the content's first paragraph; an empty one is dropped.
  */
+// The innermost node being built that `isWanted` accepts, which the handler's token is inside of by construction.
+function nodeBeingBuilt<Wanted extends Nodes>(context: CompileContext, isWanted: (node: StackNode) => node is Wanted, what: string): Wanted {
+  return ensureNonNullable(context.stack.findLast(isWanted), what);
+}
+
+// A guard for the nodes of the given types.
+function ofType<Type extends Nodes['type']>(...types: readonly Type[]): (node: StackNode) => node is Extract<Nodes, WithType<Type>> {
+  return (node): node is Extract<Nodes, WithType<Type>> => (types as readonly string[]).includes(node.type);
+}
+
 function splitTitleParagraph(callout: Callout): void {
   const [first] = callout.children;
   const markStart = calloutMarkStarts.get(callout);
@@ -572,7 +564,7 @@ function splitTitleParagraph(callout: Callout): void {
     callout.children.shift();
     return;
   }
-  first.position.start = { ...(firstChild.position?.start ?? first.position.start) };
+  first.position.start = { ...ensureNonNullable(firstChild.position, 'the position of a node').start };
 }
 
 // Marks every list item that a blank line inside, followed by more of it, makes loose by Obsidian's rule.
@@ -590,8 +582,6 @@ function spreadListItems(parent: Nodes, markdown: string, quoteDepth: number): v
 }
 
 function withNode<Type extends Nodes['type']>(context: CompileContext, type: Type, update: (node: Extract<Nodes, WithType<Type>>) => void): void {
-  const node = context.stack.findLast((candidate) => candidate.type === type);
-  if (node) {
-    update(node as Extract<Nodes, WithType<Type>>);
-  }
+  const node = ensureNonNullable(context.stack.findLast((candidate) => candidate.type === type), `the ${type} node being built`);
+  update(node as Extract<Nodes, WithType<Type>>);
 }

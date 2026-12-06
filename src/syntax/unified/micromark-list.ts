@@ -15,6 +15,7 @@
 import type {
   Code,
   Construct,
+  ContainerState,
   Effects,
   State,
   TokenizeContext,
@@ -37,6 +38,8 @@ import {
 } from 'micromark-util-symbol';
 
 import type { StateResult } from './micromark-state.ts';
+
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 
 /**
  * The list construct of the `listItem` quirk, in place of micromark's `list`.
@@ -64,7 +67,12 @@ function codeIndentLimit(context: TokenizeContext): null | number {
 }
 
 function containerSize(context: TokenizeContext): number {
-  return context.containerState?.size ?? 0;
+  return ensureNonNullable(stateOf(context).size, 'the size of a list item');
+}
+
+// The state of the list the tokenizer reads: every construct here runs inside the list container.
+function stateOf(context: TokenizeContext): ContainerState {
+  return ensureNonNullable(context.containerState, 'the state of a list');
 }
 
 // The columns of whitespace the last token of a tokenizer took, when it is of the given type.
@@ -89,9 +97,7 @@ function tokenizeIndent(context: TokenizeContext, effects: Effects, ok: State, n
 }
 
 function tokenizeListContinuation(context: TokenizeContext, effects: Effects, ok: State, nok: State): State {
-  if (context.containerState) {
-    context.containerState._closeFlow = undefined;
-  }
+  stateOf(context)._closeFlow = undefined;
   return effects.check(blankLine, onBlank, notBlank);
 
   // A blank line never ends an item by itself, not even one whose first line is empty.
@@ -105,19 +111,14 @@ function tokenizeListContinuation(context: TokenizeContext, effects: Effects, ok
 
   // A sibling item may be indented as far as the item's content, short of it.
   function notInCurrentItem(code: Code): StateResult {
-    if (context.containerState) {
-      context.containerState._closeFlow = true;
-    }
+    stateOf(context)._closeFlow = true;
     context.interrupt = undefined;
-    return factorySpace(effects, effects.attempt(obsidianList, ok, nok), 'linePrefix', Math.max(containerSize(context), codeIndentLimit(context) ?? 0) || undefined)(code);
+    return factorySpace(effects, effects.attempt(obsidianList, ok, nok), 'linePrefix', Math.max(containerSize(context), codeIndentLimit(context) ?? 0))(code);
   }
 }
 
 function tokenizeListEnd(this: TokenizeContext, effects: Effects): undefined {
-  const type = this.containerState?.type;
-  if (type === 'listOrdered' || type === 'listUnordered') {
-    effects.exit(type);
-  }
+  effects.exit(ensureNonNullable(stateOf(this).type, 'the type of a list'));
 }
 
 function tokenizeListItemPrefixWhitespace(context: TokenizeContext, effects: Effects, ok: State, nok: State): State {
@@ -135,10 +136,7 @@ function tokenizeListStart(context: TokenizeContext, effects: Effects, ok: State
   return start;
 
   function start(code: Code): StateResult {
-    const state = context.containerState;
-    if (!state) {
-      return nok(code);
-    }
+    const state = stateOf(context);
     const kind = state.type ?? (BULLETS.has(code) ? 'listUnordered' : 'listOrdered');
     const isMarker = kind === 'listUnordered' ? state.marker === undefined || code === state.marker : asciiDigit(code);
     if (!isMarker) {
@@ -167,7 +165,7 @@ function tokenizeListStart(context: TokenizeContext, effects: Effects, ok: State
       effects.consume(code);
       return inside;
     }
-    const marker = context.containerState?.marker;
+    const { marker } = stateOf(context);
     const isDelimiter = marker === undefined ? code === codes.rightParenthesis || code === codes.dot : code === marker;
     if (isDelimiter && (context.interrupt !== true || size <= MAX_INTERRUPTING_DIGITS)) {
       effects.exit('listItemValue');
@@ -180,10 +178,7 @@ function tokenizeListStart(context: TokenizeContext, effects: Effects, ok: State
     effects.enter('listItemMarker');
     effects.consume(code);
     effects.exit('listItemMarker');
-    const state = context.containerState;
-    if (state) {
-      state.marker ??= code;
-    }
+    stateOf(context).marker ??= code;
     return effects.check(blankLine, context.interrupt === true ? nok : onBlank, effects.attempt(listItemPrefixWhitespaceConstruct, endOfPrefix, otherPrefix));
   }
 
@@ -204,17 +199,15 @@ function tokenizeListStart(context: TokenizeContext, effects: Effects, ok: State
 
   function endOfPrefix(code: Code): StateResult {
     const prefix = effects.exit('listItemPrefix');
-    if (context.containerState) {
-      context.containerState.size = initialSize + context.sliceSerialize(prefix, true).length;
-    }
+    stateOf(context).size = initialSize + context.sliceSerialize(prefix, true).length;
     return ok(code);
   }
 }
 
 // After whitespace short of the item's content, a marker of the same list: the next item.
 function tokenizeSiblingMarker(context: TokenizeContext, effects: Effects, ok: State, nok: State): State {
-  const marker = context.containerState?.marker;
-  const isOrdered = context.containerState?.type === 'listOrdered';
+  const { marker, type } = stateOf(context);
+  const isOrdered = type === 'listOrdered';
   let hasDigits = false;
   const size = containerSize(context);
   // With no column short of the content, there is no whitespace to take: one would be an empty token.

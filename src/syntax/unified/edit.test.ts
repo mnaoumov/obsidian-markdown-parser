@@ -439,6 +439,68 @@ describe('editMarkdown', () => {
     expect(edited).toBe('[[a]]\n\n+ b');
   });
 
+  it('keeps a blank line of a block in a quote, which carries only the quote mark', () => {
+    const edited = editMarkdown('> ```\n>\n> a\n> ```\n>\n> b\n', (tree, editor) => {
+      const quote = firstOf(tree, 'blockquote');
+      quote.children.push(paragraph(text('c')));
+      editor.rewrite(quote);
+    });
+    expect(edited).toBe('> ```\n>\n> a\n> ```\n>\n> b\n>\n> c\n');
+  });
+
+  it('keeps the title of a callout when its content changes', () => {
+    const edited = editMarkdown('> [!note] Title *x*\n> body\n', (tree, editor) => {
+      const callout = firstOf(tree, 'callout');
+      callout.children.push(paragraph(text('more')));
+      editor.rewrite(callout);
+    });
+    expect(edited).toMatchInlineSnapshot(`
+      "> [!note] Title *x*
+      > body
+      >
+      > more
+      "
+    `);
+  });
+
+  it('writes the text of a node moved into a table cell, which escapes its pipes there', () => {
+    const edited = editMarkdown('**a|b**\n\n| c |\n| - |\n', (tree, editor) => {
+      firstOf(tree, 'tableCell').children = [firstOf(tree, 'strong')];
+      editor.rewrite(firstOf(tree, 'table'));
+    });
+    expect(edited).toMatchInlineSnapshot(`
+      "**a|b**
+
+      | **a\\|b** |
+      | -------- |
+      "
+    `);
+  });
+
+  it('writes a setext heading moved to a level only # writes on one line', () => {
+    const edited = editMarkdown('a\nb\n===\n', (tree, editor) => {
+      const heading = firstOf(tree, 'heading');
+      heading.depth = 3;
+      editor.rewrite(heading);
+    });
+    expect(edited).toMatchInlineSnapshot(`
+      "### a&#xA;b
+      "
+    `);
+  });
+
+  it('writes a block id added to a paragraph', () => {
+    const edited = editMarkdown('a\n', (tree, editor) => {
+      const target = firstOf(tree, 'paragraph');
+      target.children.push(text(' '), { type: 'blockId', value: 'id' });
+      editor.rewrite(target);
+    });
+    expect(edited).toMatchInlineSnapshot(`
+      "a ^id
+      "
+    `);
+  });
+
   it.each<[string, MarkdownTransform]>([
     ['overlaps', (tree, editor): void => {
       editor.replace(firstOf(tree, 'paragraph'), 'x');

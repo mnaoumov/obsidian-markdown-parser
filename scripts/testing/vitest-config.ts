@@ -49,6 +49,7 @@ export const config = defineConfig({
         'src/oracle/spec/**': FULL_COVERAGE,
         'src/remark/**': FULL_COVERAGE,
         'src/shared/**': FULL_COVERAGE,
+        'src/syntax/**': FULL_COVERAGE,
         'statements': FLOOR_STATEMENTS_PERCENT
       }
     },

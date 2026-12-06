@@ -48,6 +48,7 @@ import type { CalloutMarker } from '../spec.ts';
 import type { StateResult } from './micromark-state.ts';
 
 import { codeOf } from '../../shared/code-of.ts';
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 import {
   OBSIDIAN_SYNTAX_PRESETS,
   resolveObsidianQuirks,
@@ -188,7 +189,6 @@ const DELIMITER_EVENTS = 2;
 // The multiple of CommonMark's emphasis rule on the sizes of two delimiters.
 const EMPHASIS_MULTIPLE = 3;
 const FRONT_MATTER_FENCE_SIZE = 3;
-const MAX_BMP_CODE_POINT = 0xFF_FF;
 const LINE_BREAK_RE = /\r\n|\r|\n/u;
 const LEADING_SPACE_RE = /^[ \t]*/u;
 
@@ -438,7 +438,7 @@ function charOf(code: Code): string {
 function createStrikethrough(isPairedTogether: boolean): Extension {
   const extension = gfmStrikethrough({ singleTilde: false });
   // The construct in `insideSpan` is the one in `text` as well.
-  const constructs = isPairedTogether ? extension.insideSpan?.null ?? [] : [];
+  const constructs = isPairedTogether ? ensureNonNullable(extension.insideSpan?.null, 'the strikethrough construct') : [];
   for (const construct of constructs) {
     construct.resolveAll = resolveAllDelimiters;
   }
@@ -550,11 +550,7 @@ function exitFootnoteDefinition(effects: Effects): undefined {
  * The index of the exit of the nearest delimiter before the one entered at `close` that can open and pairs with it, or
  * `-1`.
  */
-function findDelimiterOpener(events: readonly Event[], close: number, context: TokenizeContext): number {
-  const closeToken = events[close]?.[1];
-  if (!closeToken) {
-    return -1;
-  }
+function findDelimiterOpener(events: readonly Event[], close: number, closeToken: Token, context: TokenizeContext): number {
   for (let index = close - 1; index >= 0; index--) {
     const $event = events[index];
     if ($event?.[0] === 'exit' && $event[1].type === closeToken.type && $event[1]._open && canPair($event[1], closeToken, context)) {
@@ -595,6 +591,10 @@ function isLineEnding(code: Code): boolean {
 
 function isSpaceOrTab(code: Code): boolean {
   return SPACE_OR_TAB_CODES.has(code);
+}
+
+function leadingSpaceOf(text: string): number {
+  return ensureNonNullable(LEADING_SPACE_RE.exec(text), 'the leading whitespace of a text')[0].length;
 }
 
 function leaf(type: TokenType, length: number): Op[] {
@@ -646,7 +646,7 @@ function lookahead(
       }
     }
   };
-  return effects.check(peek, (code) => ops === null ? nok(code) : run(effects, ops, ok, nok)(code), nok);
+  return effects.check(peek, (code) => ops === null ? nok(code) : run(effects, ops, ok)(code), nok);
 }
 
 // A point moved along its line.
@@ -688,23 +688,18 @@ function pairDelimiters(openToken: Token, closeToken: Token, inside: readonly Ev
   };
 }
 
-// The text of the paragraph a flow construct is interrupting, up to the line being tried.
+// The text of the paragraph a flow construct is interrupting, up to the line being tried: its content is still open.
 function paragraphSoFar(context: TokenizeContext): string {
   const chunks: string[] = [];
-  for (let index = context.events.length - 1; index >= 0; index--) {
-    const $event = context.events[index];
-    if (!$event) {
-      break;
-    }
-    const [kind, token, tokenizer] = $event;
+  for (let index = context.events.length - 1;; index--) {
+    const [kind, token, tokenizer] = ensureNonNullable(context.events[index], 'an event of the paragraph being interrupted');
     if (token.type === 'content') {
-      return kind === 'enter' ? chunks.toReversed().join('') : '';
+      return chunks.toReversed().join('');
     }
     if (kind === 'exit' && token.type === 'chunkContent') {
       chunks.push(tokenizer.sliceSerialize(token));
     }
   }
-  return '';
 }
 
 // The constructs whose flag is on.
@@ -726,14 +721,14 @@ function resolveAllDelimiters(events: Event[], context: TokenizeContext): Event[
     if (events[index]?.[0] !== 'enter' || !closeToken?._close || !DELIMITER_TYPES.has(closeToken.type)) {
       continue;
     }
-    const open = findDelimiterOpener(events, index, context);
+    const open = findDelimiterOpener(events, index, closeToken, context);
     const openToken = events[open]?.[1];
     if (!openToken) {
       continue;
     }
     const inside = events.slice(open + 1, index);
-    const insideSpan = context.parser.constructs.insideSpan.null;
-    const { after, before, node: nodeEvents } = pairDelimiters(openToken, closeToken, insideSpan ? resolveAll(insideSpan, inside, context) : inside, context);
+    const insideSpan = ensureNonNullable(context.parser.constructs.insideSpan.null, 'the constructs inside a span');
+    const { after, before, node: nodeEvents } = pairDelimiters(openToken, closeToken, resolveAll(insideSpan, inside, context), context);
     splice(events, open - 1, index - open + DELIMITER_EVENTS + 1, [...before, ...nodeEvents, ...after]);
     // What is left of the closing sequence can still close another one.
     index = open + before.length + nodeEvents.length - DELIMITER_EVENTS;
@@ -751,7 +746,7 @@ function resolveAllDelimiters(events: Event[], context: TokenizeContext): Event[
  * the rules in `spec.ts` measure them). A text chunk that crosses a line ending is split there, as micromark's own
  * chunks are, so the inner parser can skip the container prefixes of the next line.
  */
-function run(effects: Effects, ops: readonly Op[], ok: State, nok: State): State {
+function run(effects: Effects, ops: readonly Op[], ok: State): State {
   let index = 0;
   let left: number | undefined;
   let chunk: Token | undefined;
@@ -766,11 +761,10 @@ function run(effects: Effects, ops: readonly Op[], ok: State, nok: State): State
           index++;
           continue;
         }
-        if (code === null) {
-          return nok(code);
-        }
-        effects.consume(code);
-        left -= unitsOf(code);
+        // Every length was measured on the text read before the end of the document.
+        const character = ensureNonNullable(code, 'a character an op takes');
+        effects.consume(character);
+        left -= unitsOf(character);
         if (chunk && left > 0 && isLineEnding(code)) {
           effects.exit('chunkText');
           const next = effects.enter('chunkText', { contentType: 'text', previous: chunk });
@@ -846,10 +840,8 @@ function tokenizeBlockId(effects: Effects, ok: State, nok: State): State {
  * like a block quote; the marker and the title are read inline, at the place recorded here.
  */
 function tokenizeCallout(context: TokenizeContext, effects: Effects, ok: State, nok: State): State {
+  // The construct is tried at a `>`.
   return lookahead(effects, true, (text) => {
-    if (!text.startsWith('>')) {
-      return null;
-    }
     const hasSpace = text[1] === ' ';
     if (!matchCalloutMarker(text.slice(hasSpace ? DELIMITER_SIZE : 1))) {
       return null;
@@ -862,9 +854,7 @@ function tokenizeCallout(context: TokenizeContext, effects: Effects, ok: State, 
       exit('blockQuotePrefix')
     ];
   }, (code) => {
-    if (context.containerState) {
-      context.containerState.open = true;
-    }
+    ensureNonNullable(context.containerState, 'the state of a container').open = true;
     let starts = calloutContentStarts.get(context.parser);
     if (!starts) {
       starts = new Set();
@@ -888,20 +878,18 @@ function tokenizeCalloutMarker(context: TokenizeContext, effects: Effects, ok: S
       effects,
       false,
       (text) => {
-        const marker = matchCalloutMarker(text);
-        if (!marker) {
-          return null;
-        }
+        // The callout read the marker here, and a marker with no title took its line as a flow construct.
+        const marker = ensureNonNullable(matchCalloutMarker(text), 'the marker of a callout');
         const [firstLine = { eol: 0, text: '' }, nextLine] = splitLines(text);
         const afterMark = firstLine.text.slice(marker.mark.to);
-        const titleFrom = LEADING_SPACE_RE.exec(afterMark)?.[0].length ?? 0;
+        const titleFrom = leadingSpaceOf(afterMark);
         const title = afterMark.slice(titleFrom).trimEnd();
         const trailing = afterMark.length - titleFrom - title.length;
-        const nextIndent = nextLine ? LEADING_SPACE_RE.exec(nextLine.text)?.[0].length ?? 0 : 0;
+        const nextIndent = nextLine ? leadingSpaceOf(nextLine.text) : 0;
         return [
           ...calloutMark(marker),
           ...leaf(ObsidianToken.Part, titleFrom),
-          ...(title ? node(ObsidianNode.CalloutTitle, textChunk(title.length)) : []),
+          ...node(ObsidianNode.CalloutTitle, textChunk(title.length)),
           ...leaf(ObsidianToken.Part, trailing),
           ...leaf(ObsidianToken.LineEnding, firstLine.eol),
           ...leaf(ObsidianToken.Part, nextIndent)
@@ -926,9 +914,10 @@ function tokenizeCalloutMarkerLine(context: TokenizeContext, effects: Effects, o
       effects,
       true,
       (text) => {
-        const marker = matchCalloutMarker(text);
-        const rest = marker ? text.slice(marker.mark.to) : '';
-        return marker && rest.trim() === '' ? [...calloutMark(marker), ...leaf(ObsidianToken.Part, rest.length)] : null;
+        // The callout read the marker here.
+        const marker = ensureNonNullable(matchCalloutMarker(text), 'the marker of a callout');
+        const rest = text.slice(marker.mark.to);
+        return rest.trim() === '' ? [...calloutMark(marker), ...leaf(ObsidianToken.Part, rest.length)] : null;
       },
       ok,
       nok
@@ -988,7 +977,7 @@ function tokenizeFootnoteDefinition(context: TokenizeContext, effects: Effects, 
         if (!start) {
           return null;
         }
-        const space = LEADING_SPACE_RE.exec(text.slice(start.markEnd))?.[0].length ?? 0;
+        const space = leadingSpaceOf(text.slice(start.markEnd));
         return [
           { isContainer: true, kind: 'enter', type: ObsidianNode.FootnoteDefinition },
           ...leaf(ObsidianNode.FootnoteMark, start.label.from),
@@ -1282,11 +1271,11 @@ function tokenizeTask(context: TokenizeContext, effects: Effects, ok: State, nok
         }
         const rest = text.slice(length);
         const [firstLine = { eol: 0, text: '' }, nextLine] = splitLines(rest);
-        const space = LEADING_SPACE_RE.exec(firstLine.text)?.[0].length ?? 0;
+        const space = leadingSpaceOf(firstLine.text);
         // A marker with nothing but whitespace after it on its line takes the line ending and the next line's indentation.
         const isLineBlank = space === firstLine.text.length && nextLine !== undefined;
         const eol = isLineBlank ? firstLine.eol : 0;
-        const nextIndent = isLineBlank ? LEADING_SPACE_RE.exec(nextLine.text)?.[0].length ?? 0 : 0;
+        const nextIndent = isLineBlank ? leadingSpaceOf(nextLine.text) : 0;
         return node(
           ObsidianNode.Task,
           leaf(ObsidianNode.TaskMarker, length),
@@ -1302,14 +1291,9 @@ function tokenizeTask(context: TokenizeContext, effects: Effects, ok: State, nok
   };
 }
 
-function unitsOf(code: Code): number {
-  if (code === null) {
-    return 0;
-  }
-  if (code === Char.CarriageReturnLineFeed) {
-    return DELIMITER_SIZE;
-  }
-  return code > MAX_BMP_CODE_POINT ? DELIMITER_SIZE : 1;
+// Micromark reads UTF-16 code units, which the lengths are measured in, and gives `\r\n` as one code.
+function unitsOf(code: number): number {
+  return code === Char.CarriageReturnLineFeed ? DELIMITER_SIZE : 1;
 }
 
 // Hands a tokenizer its context as a parameter.
