@@ -56,7 +56,7 @@ The callout and the task are [Obsidian's edits](#obsidians-edits) to `blockquote
   - 19 where the browser re-reads raw HTML: it closes the tags left open, adds `<tbody>`, decodes character references in attributes and folds their whitespace, and drops stray end tags. The parse is the reading view's.
   - 8 of the comparison rows, where the spec's HTML holds an unclosed tag.
   - 27 of the rendering rows: the sanitizer and embeds.
-- **On the probes** it gives the reading view on 158 of 169, all 68 probes of the quirks that are no flag of the three adapters among them. The 11 it misses are the 10 the sanitizer or the DOM changes, and a stray end tag the browser drops.
+- **On the probes** it gives the reading view on 164 of 175, all 68 probes of the quirks that are no flag of the three adapters among them. The 11 it misses are the 10 the sanitizer or the DOM changes, and a stray end tag the browser drops.
 - `src/remark/parse.test.ts`, `src/remark/obsidian.test.ts` and `src/remark/html.test.ts` pin the edits, the syntax, the inline algorithm and the renderer.
 
 ## Where the worker and the editor differ

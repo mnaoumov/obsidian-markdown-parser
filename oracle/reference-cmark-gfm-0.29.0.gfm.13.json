@@ -2841,6 +2841,30 @@
       "markdown": "> | a | b |\n> | - | - |\n> | c | d |"
     },
     {
+      "html": "<blockquote>\n<p>| a |\n| - |</p>\n</blockquote>\n",
+      "markdown": "> | a |\n| - |"
+    },
+    {
+      "html": "<blockquote>\n<p>| a |\n| - |\n| b |</p>\n</blockquote>\n",
+      "markdown": "> | a |\n| - |\n| b |"
+    },
+    {
+      "html": "<blockquote>\n<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n</table>\n</blockquote>\n<p>| b |</p>\n",
+      "markdown": "> | a |\n> | - |\n| b |"
+    },
+    {
+      "html": "<ul>\n<li>| a |\n| - |</li>\n</ul>\n",
+      "markdown": "- | a |\n| - |"
+    },
+    {
+      "html": "<ul>\n<li>\n<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n</table>\n</li>\n</ul>\n<p>| b |</p>\n",
+      "markdown": "- | a |\n  | - |\n| b |"
+    },
+    {
+      "html": "<blockquote>\n<ul>\n<li>\n<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n</table>\n</li>\n</ul>\n<p>| b |</p>\n</blockquote>\n",
+      "markdown": "> - | a |\n>   | - |\n> | b |"
+    },
+    {
       "html": "<p>| <code>a|b</code> | c |\n| - | - |</p>\n",
       "markdown": "| `a|b` | c |\n| - | - |"
     },

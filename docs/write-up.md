@@ -33,7 +33,7 @@ Nothing here is matched to a description of Obsidian's behaviour. It is matched 
 
 - **The editor's classes**, read from the live editor's syntax tree over the Chrome DevTools Protocol, for fuzzed documents built from pieces of every construct.
 - **The metadata worker's `CachedMetadata`**, read live, and offline by running the app's own `worker.js` on generated documents.
-- **The reading view's DOM**, for every CommonMark and GFM spec example and 169 probes of where Obsidian departs from the spec.
+- **The reading view's DOM**, for every CommonMark and GFM spec example and 175 probes of where Obsidian departs from the spec.
 
 Desktop oracles are pinned to Obsidian 1.15.1; Android remains independently pinned to 1.14.4. The pin lives in one place, and `npm run oracle:refresh` re-reads every oracle from another version, then reports what changed and whether the parser still matches. Its first run re-read 1.14.4 itself: 0 of the documents both reads hold changed, so a change on a new version is that version's. Its run on the 1.15.0 insider build found two new rules for the editor's formatting marks and nothing else, and the tokenizer now takes the Obsidian version whose classes it gives. Its run on the public 1.14.5 found 0 changed readings, so the pin moved to it from 1.14.4.
 

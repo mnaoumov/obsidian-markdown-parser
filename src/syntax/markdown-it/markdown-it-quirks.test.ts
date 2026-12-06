@@ -86,4 +86,24 @@ describe('the markdown-it quirks', () => {
       "
     `);
   });
+
+  it('reads an Obsidian table in a quote whose delimiter and body rows are lazy lines', () => {
+    expect(render('> | a |\n| - |\n| b |\n', { ...QUIRKS, preset: 'gfm' })).toMatchInlineSnapshot(`
+      "<blockquote>
+      <table>
+      <thead>
+      <tr>
+      <th>a</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr>
+      <td>b</td>
+      </tr>
+      </tbody>
+      </table>
+      </blockquote>
+      "
+    `);
+  });
 });

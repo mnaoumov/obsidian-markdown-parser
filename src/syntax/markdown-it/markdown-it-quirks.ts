@@ -93,6 +93,8 @@ type RuleBlock = ReturnType<MarkdownIt['block']['ruler']['getRules']>[number];
 
 const CODE_INDENT = 4;
 const TAB_SIZE = 4;
+// The start of a line indented as code.
+const CODE_LINE_START_RE = /^(?: {4}| {0,3}\t)/u;
 // An item's empty first line and the blank line after it.
 const EMPTY_LINE_AND_BLANK = 2;
 const ORDERED_DIGITS_RE = /^\d*/u;
@@ -352,12 +354,13 @@ function checkObsidianList(state: StateBlock, startLine: number, endLine: number
 
 /*
  * A table as Obsidian reads it (see `ObsidianQuirkFlags.gfmTable`), with the tokens of markdown-it's own `table` rule.
- * It interrupts no paragraph, and its cells are inline content as written.
+ * It interrupts no paragraph, and its cells are inline content as written. A row past the header may be a lazy line of
+ * the quote or list item around it, as in Obsidian's reading view: `> | a |\n| - |` is a table in the quote.
  */
 // It interrupts nothing, so markdown-it never runs it silently.
 function checkObsidianTable(state: StateBlock, startLine: number, endLine: number): boolean {
   const delimiterLine = startLine + 1;
-  if (lineIndentOf(state, startLine) - state.blkIndent >= CODE_INDENT || delimiterLine >= endLine || lineIndentOf(state, delimiterLine) < state.blkIndent) {
+  if (lineIndentOf(state, startLine) - state.blkIndent >= CODE_INDENT || delimiterLine >= endLine || isLazyRowInterrupted(state, delimiterLine)) {
     return false;
   }
   const header = rowText(state, startLine);
@@ -368,7 +371,7 @@ function checkObsidianTable(state: StateBlock, startLine: number, endLine: numbe
     return false;
   }
   let nextLine = delimiterLine + 1;
-  while (nextLine < endLine && lineIndentOf(state, nextLine) >= state.blkIndent && isObsidianTableRowOf(rowText(state, nextLine), hasLeadingPipe)) {
+  while (nextLine < endLine && !isLazyRowInterrupted(state, nextLine) && isObsidianTableRowOf(rowText(state, nextLine), hasLeadingPipe)) {
     nextLine++;
   }
   state.push('table_open', 'table', 1).map = [startLine, nextLine];
@@ -439,6 +442,27 @@ function isEmptyLine(state: StateBlock, line: number): boolean {
 
 function isEmptyListItem(state: StateBlock, line: number): boolean {
   return lineIndentOf(state, line) - state.blkIndent < CODE_INDENT && EMPTY_LIST_ITEM_RE.test(lineContentOf(state, line));
+}
+
+/*
+ * Whether a line left of a list item's content, which continues the item only as a lazy line, opens a block that ends
+ * the item there instead, as it would end a paragraph: a new item, a heading. A lazy line of a quote has an indentation
+ * of -1, and the `blockquote` rule has already checked it for every block but indented code, which ends the quote's
+ * table as it does in Obsidian.
+ */
+function isLazyRowInterrupted(state: StateBlock, line: number): boolean {
+  const indent = lineIndentOf(state, line);
+  if (indent < 0) {
+    return CODE_LINE_START_RE.test(state.src.slice(state.bMarks[line], state.eMarks[line]));
+  }
+  if (indent >= state.blkIndent) {
+    return false;
+  }
+  const parentType = state.parentType;
+  state.parentType = 'paragraph';
+  const isInterrupted = state.md.block.ruler.getRules('paragraph').some((rule) => rule(state, line, state.lineMax, true));
+  state.parentType = parentType;
+  return isInterrupted;
 }
 
 // Whether a block another rule opens there ends the list.
