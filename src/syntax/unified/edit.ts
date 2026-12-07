@@ -28,15 +28,14 @@ import {
 } from 'mdast-util-to-markdown';
 
 import type {
+  LosslessRange,
+  LosslessTriviaField
+} from './lossless.ts';
+import type {
   BlockId,
   ParseMdastOptions
 } from './mdast.ts';
 import type { StringifyMdastOptions } from './to-markdown.ts';
-
-import type {
-  LosslessRange,
-  LosslessTriviaField
-} from './lossless.ts';
 
 import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 import { addLosslessTrivia } from './lossless.ts';

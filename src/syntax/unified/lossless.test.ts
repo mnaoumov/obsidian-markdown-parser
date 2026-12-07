@@ -49,19 +49,9 @@ const VERBATIM_LEAVES: ReadonlySet<string> = new Set([
 
 const TRAILING_SPACES_RE = /[\t ]+(?=\r\n|\n|\r|$)/gu;
 const SPACES_BEFORE_LINE_END_RE = /[\t ]+(?=\r\n|\n|\r)/gu;
-const LINE_RE = /(\r\n|\n|\r)/u;
+const LINE_RE = /(?<lineEnd>\r\n|\n|\r)/u;
 // A blank line, also inside a quote.
 const BLANK_LINE_RE = /^[\t >]*$/u;
-
-function corpus(): string[] {
-  const worker = readOracleFile(workerMetadataOracleFileName()) as WorkerMetadataOracleFile;
-  const spec = readOracleFile(specOracleFileName()) as SpecOracleFile;
-  return [
-    ...CONFORMANCE_CASES.map((testCase) => testCase.markdown),
-    ...worker.docs.map((document) => document.text),
-    ...spec.examples.map((example) => example.markdown)
-  ];
-}
 
 // The Linter rule consecutive-blank-lines: at most one blank line in a row, outside code, math and front matter.
 function consecutiveBlankLines(tree: Root): void {
@@ -72,6 +62,16 @@ function consecutiveBlankLines(tree: Root): void {
       trivia.close = keepOneBlankLine(trivia.close);
     }
   }
+}
+
+function corpus(): string[] {
+  const worker = readOracleFile(workerMetadataOracleFileName()) as WorkerMetadataOracleFile;
+  const spec = readOracleFile(specOracleFileName()) as SpecOracleFile;
+  return [
+    ...CONFORMANCE_CASES.map((testCase) => testCase.markdown),
+    ...worker.docs.map((document) => document.text),
+    ...spec.examples.map((example) => example.markdown)
+  ];
 }
 
 // Each line of the trivia but its last ends with a line ending; a blank line right after another blank line goes.
@@ -95,14 +95,6 @@ function keepOneBlankLine(trivia: string): string {
   return result;
 }
 
-function losslessOf(node: Nodes): LosslessTrivia {
-  const trivia = node.data?.lossless;
-  if (trivia === undefined) {
-    throw new Error(`No lossless trivia on ${node.type}.`);
-  }
-  return trivia;
-}
-
 // The nodes that carry trivia: a node kept as `raw` is written from it, so its children carry none.
 function losslessNodesOf(node: Nodes): Nodes[] {
   if (losslessOf(node).raw !== undefined) {
@@ -111,6 +103,14 @@ function losslessNodesOf(node: Nodes): Nodes[] {
   const title = node.type === 'callout' ? node.title : [];
   const children = 'children' in node ? node.children : [];
   return [node, ...[...title, ...children].flatMap((child) => losslessNodesOf(child))];
+}
+
+function losslessOf(node: Nodes): LosslessTrivia {
+  const trivia = node.data?.lossless;
+  if (trivia === undefined) {
+    throw new Error(`No lossless trivia on ${node.type}.`);
+  }
+  return trivia;
 }
 
 function nodesOf(node: Nodes): Nodes[] {
@@ -122,7 +122,7 @@ function nodesOf(node: Nodes): Nodes[] {
 function shapeOf(node: Nodes): unknown {
   const title = node.type === 'callout' ? node.title : [];
   const children = 'children' in node ? node.children : [];
-  return [node.type, [...title, ...children].map(shapeOf)];
+  return [node.type, [...title, ...children].map((child) => shapeOf(child))];
 }
 
 // Removes `data` from every node, to compare with a tree of parseMdast.
@@ -134,16 +134,16 @@ function stripData(node: Nodes): unknown {
 function trailingSpaces(tree: Root): void {
   for (const node of losslessNodesOf(tree)) {
     const trivia = losslessOf(node);
-    trivia.after = trivia.after.replace(TRAILING_SPACES_RE, '');
-    trivia.before = trivia.before.replace(SPACES_BEFORE_LINE_END_RE, '');
+    trivia.after = trivia.after.replaceAll(TRAILING_SPACES_RE, '');
+    trivia.before = trivia.before.replaceAll(SPACES_BEFORE_LINE_END_RE, '');
     if (trivia.open !== undefined) {
-      trivia.open = trivia.open.replace(SPACES_BEFORE_LINE_END_RE, '');
+      trivia.open = trivia.open.replaceAll(SPACES_BEFORE_LINE_END_RE, '');
     }
     if (trivia.close !== undefined) {
-      trivia.close = trivia.close.replace(SPACES_BEFORE_LINE_END_RE, '');
+      trivia.close = trivia.close.replaceAll(SPACES_BEFORE_LINE_END_RE, '');
     }
     if (trivia.raw !== undefined && node.type === 'text') {
-      trivia.raw = trivia.raw.replace(SPACES_BEFORE_LINE_END_RE, '');
+      trivia.raw = trivia.raw.replaceAll(SPACES_BEFORE_LINE_END_RE, '');
     }
   }
 }
@@ -156,7 +156,7 @@ describe('parseLossless', () => {
     expect(heading?.data?.lossless).toEqual({ after: '  \n', before: '\n', close: '', open: '# ' });
     expect(quote?.data?.lossless).toEqual({ after: '\n', before: '\n', close: '', open: '> ' });
     expect(code?.data?.lossless).toEqual({ after: '\n', before: '\n', raw: '```js\ncode  \n```' });
-    const headingText = heading?.type === 'heading' ? heading.children[0] : undefined;
+    const headingText = heading?.type === 'heading' ? heading.children.at(0) : undefined;
     expect(headingText?.data?.lossless).toEqual({ after: '', before: '', raw: 'Title' });
   });
 
@@ -180,7 +180,7 @@ describe('parseLossless', () => {
   it('keeps front matter that is not valid YAML', () => {
     const source = '---\ntitle: [unclosed\n  : : bad\n\tkey: "x\n---\n\nText  \n';
     const tree = parseLossless(source);
-    expect(tree.children[0]?.data?.lossless?.raw).toBe('---\ntitle: [unclosed\n  : : bad\n\tkey: "x\n---');
+    expect(tree.children.at(0)?.data?.lossless?.raw).toBe('---\ntitle: [unclosed\n  : : bad\n\tkey: "x\n---');
     expect(stringifyLossless(tree)).toBe(source);
     expect(editMarkdown(source, trailingSpaces, { lossless: true })).toBe('---\ntitle: [unclosed\n  : : bad\n\tkey: "x\n---\n\nText\n');
   });
@@ -194,7 +194,7 @@ describe('parseLossless', () => {
   it('keeps the source of a node whose children have no position', () => {
     const source = '<foo\\+@bar.example.com>';
     const tree = parseLossless(source);
-    expect(tree.children[0]?.data?.lossless?.raw).toBe(source);
+    expect(tree.children.at(0)?.data?.lossless?.raw).toBe(source);
     expect(stringifyLossless(tree)).toBe(source);
   });
 
@@ -252,7 +252,8 @@ describe('parseLossless on the corpora', { timeout: CORPUS_TEST_TIMEOUT_MS }, ()
   it('owns every byte exactly once', () => {
     const failing = documents.filter((document) => {
       const ranges: LosslessRange[] = [];
-      for (const fields of addLosslessTrivia(parseMdast(document), document).values()) {
+      const fieldsByNode = addLosslessTrivia(parseMdast(document), document);
+      for (const fields of fieldsByNode.values()) {
         ranges.push(...fields.values());
       }
       ranges.sort((left, right) => left.start - right.start || left.end - right.end);
@@ -284,10 +285,8 @@ describe('parseLossless on the corpora', { timeout: CORPUS_TEST_TIMEOUT_MS }, ()
       return edits.some((edit) => {
         const original = document.slice(edit.start, edit.end);
         // A blank line in a quote is its `>` mark and whitespace.
-        const isWhitespaceOnly = original.replace(/[\s>]/gu, '') === edit.text.replace(/[\s>]/gu, '');
-        const isInsideVerbatim = verbatim.some((node) =>
-          (node.position?.start.offset ?? 0) < edit.end && edit.start < (node.position?.end.offset ?? 0)
-        );
+        const isWhitespaceOnly = original.replaceAll(/[\s>]/gu, '') === edit.text.replaceAll(/[\s>]/gu, '');
+        const isInsideVerbatim = verbatim.some((node) => (node.position?.start.offset ?? 0) < edit.end && edit.start < (node.position?.end.offset ?? 0));
         return !isWhitespaceOnly || isInsideVerbatim;
       });
     });

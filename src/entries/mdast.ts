@@ -36,7 +36,8 @@ export type {
   LosslessRange,
   LosslessTrivia,
   LosslessTriviaField,
-  LosslessTriviaRanges
+  LosslessTriviaRanges,
+  ParseLosslessOptions
 } from '../syntax/unified/lossless.ts';
 
 export {

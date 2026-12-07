@@ -29,13 +29,13 @@ The bytes are kept in `node.data.lossless`, where unist puts data that is not pa
 | --- | --- | --- |
 | `before` | every node | Blank lines, indentation and the container prefixes of the node's first line, after the previous sibling's `after`. |
 | `after` | every node | The spaces and the line ending that end the node's last line. Empty when more of the line follows. |
-| `open` | a node with children | The source from the node's start to its first child: `## `, `> `, `- `, `[`, `**`. |
+| `open` | a node with children | The source from the node's start to its first child: `##`, `>` or `-` with the space after it, `[`, `**`. |
 | `close` | a node with children | The source after the last child's `after` up to the node's end: `**`, `](url)`, the blank lines at the end of the note. |
 | `raw` | a leaf | The node's whole source: text with its escapes and the container prefixes of its later lines, code, math, front matter, comments, HTML. |
 
 A node is written as `before`, then `raw` or `open`, its children and `close`, then `after`. A callout's title nodes come before its children.
 
-The split between two nodes follows Roslyn's trivia rule: what ends a line belongs to the node that ends it, and what starts the next line belongs to the node that starts it. So a whitespace rule finds every trailing space of a block in an `after`, and every blank line between blocks in a `before` or at the end of a container in its `close`. Spaces that end a container's last line, as in a quote's empty `> ` line, are in its `after` too.
+The split between two nodes follows Roslyn's trivia rule: what ends a line belongs to the node that ends it, and what starts the next line belongs to the node that starts it. So a whitespace rule finds every trailing space of a block in an `after`, and every blank line between blocks in a `before` or at the end of a container in its `close`. Spaces that end a container's last line, as in a quote's empty line of `>` and a space, are in its `after` too.
 
 Where the parser gives two siblings overlapping positions, the earlier one is cut where the later one starts, or the later one starts where the earlier one ends. Where a child has no position, as in an autolink with an escape, its parent keeps its whole source in `raw` and its children carry no trivia.
 
@@ -85,5 +85,5 @@ Outside the repository, all 43,223 notes of a real vault (112.8 MB) were written
 
 ## Limits
 
-1. The marks inside `open`, `close` and `raw` are kept as text, not as named fields: a list item's `open` is `- ` or `1. `, not a marker character and a number, and a heading's closing hashes are in its `close`. A rule that changes a marker edits that text.
+1. The marks inside `open`, `close` and `raw` are kept as text, not as named fields: a list item's `open` is `-` or `1.` with the space after it, not a marker character and a number, and a heading's closing hashes are in its `close`. A rule that changes a marker edits that text.
 2. Trailing spaces inside a paragraph are in the `raw` of its text, because a paragraph's lines are one text node; a rule edits them there, as the example above does.

@@ -99,7 +99,9 @@ export interface LosslessRange {
 }
 
 interface Span {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- childSpans cuts overlapping spans in place.
   end: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- childSpans cuts overlapping spans in place.
   start: number;
 }
 
@@ -110,6 +112,11 @@ const AFTER_RE = /^[\t ]*(?:\r\n|\n|\r)/u;
 const HORIZONTAL_SPACE_RE = /^[\t ]*$/u;
 const HORIZONTAL_SPACE_CHARACTERS: ReadonlySet<string> = new Set(['\t', ' ']);
 const LINE_END_START_RE = /^[\t ]*[\n\r]/u;
+
+/**
+ * The options of {@link parseLossless}: those of `parseMdast`.
+ */
+export type ParseLosslessOptions = ParseMdastOptions;
 
 /**
  * Gives each node of a tree its share of the source in `node.data.lossless`, so that {@link stringifyLossless} writes
@@ -124,7 +131,7 @@ const LINE_END_START_RE = /^[\t ]*[\n\r]/u;
  */
 export function addLosslessTrivia(tree: Root, source: string): LosslessTriviaRanges {
   const ranges = new Map<Nodes, Map<LosslessTriviaField, LosslessRange>>();
-  const set = (node: Nodes, field: LosslessTriviaField, start: number, end: number): void => {
+  function set(node: Nodes, field: LosslessTriviaField, start: number, end: number): void {
     const trivia = losslessOf(node);
     trivia[field] = source.slice(start, end);
     let fields = ranges.get(node);
@@ -133,7 +140,7 @@ export function addLosslessTrivia(tree: Root, source: string): LosslessTriviaRan
       ranges.set(node, fields);
     }
     fields.set(field, { end, start });
-  };
+  }
 
   const rootSpan = { end: source.length, start: 0 };
   tree.data = { ...tree.data, lossless: { after: '', before: '' } };
@@ -143,7 +150,7 @@ export function addLosslessTrivia(tree: Root, source: string): LosslessTriviaRan
 
   function fill(node: Nodes, span: Span): void {
     const children = partsOf(node);
-    if (children === undefined || children.some((child) => child.position?.start.offset === undefined || child.position.end.offset === undefined)) {
+    if (children === null || children.some((child) => child.position?.start.offset === undefined || child.position.end.offset === undefined)) {
       set(node, 'raw', span.start, span.end);
       return;
     }
@@ -191,7 +198,7 @@ export function addLosslessTrivia(tree: Root, source: string): LosslessTriviaRan
  * @param options - The options of `parseMdast`.
  * @returns The tree.
  */
-export function parseLossless(markdown: string, options?: ParseMdastOptions): Root {
+export function parseLossless(markdown: string, options?: ParseLosslessOptions): Root {
   // The parser's offsets do not count a byte order mark, so the root's `before` keeps it.
   const hasByteOrderMark = markdown.startsWith(BYTE_ORDER_MARK);
   const text = hasByteOrderMark ? markdown.slice(BYTE_ORDER_MARK.length) : markdown;
@@ -233,7 +240,7 @@ function bodyOf(node: Nodes, trivia: LosslessTrivia): string {
     return trivia.raw;
   }
   const children = partsOf(node) ?? [];
-  return (trivia.open ?? '') + children.map(stringifyLossless).join('') + (trivia.close ?? '');
+  return (trivia.open ?? '') + children.map((child) => stringifyLossless(child)).join('') + (trivia.close ?? '');
 }
 
 // The children's ranges inside the parent's, in order and without overlaps.
@@ -269,9 +276,9 @@ function losslessOf(node: Nodes): LosslessTrivia {
 }
 
 // The nodes a node's source is made of: a callout's title, then its children.
-function partsOf(node: Nodes): Nodes[] | undefined {
+function partsOf(node: Nodes): Nodes[] | null {
   if (!('children' in node)) {
-    return undefined;
+    return null;
   }
   const children: Nodes[] = node.children;
   return node.type === 'callout' ? [...node.title, ...children] : children;
@@ -283,7 +290,7 @@ function partsOf(node: Nodes): Nodes[] | undefined {
  */
 function trimTrailingSpaces(node: Nodes, span: Span, parent: Span, source: string): void {
   const parts = partsOf(node);
-  if (parts === undefined) {
+  if (parts === null) {
     return;
   }
   const lastPartEnd = Math.max(span.start, ...parts.map((part) => Math.min(part.position?.end.offset ?? span.start, span.end)));
