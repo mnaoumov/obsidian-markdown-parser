@@ -1194,9 +1194,10 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
       if (stream.pos === 2) {
         /*
          * Obsidian: an internal link the line closes opens at that `[`, whose token is the label's link mark and the
-         * link's opening mark at once. Its target and alias are read as in link text, without the label's classes.
+         * link's opening mark at once. Its target and alias are read as in link text, without the label's classes. A
+         * definition's label is read only where Obsidian's syntax is, at its line's start outside code and HTML.
          */
-        const linkMatch = state.extensionsAllowed ? matchRe(stream, /^\[\[(.*?)\]\]/u, false) : null;
+        const linkMatch = matchRe(stream, /^\[\[(.*?)\]\]/u, false);
         if (linkMatch) {
           stream.pos += 2;
           setFormatting(state, 'link');
