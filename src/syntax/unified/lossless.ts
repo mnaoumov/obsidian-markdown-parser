@@ -246,8 +246,9 @@ function bodyOf(node: Nodes, trivia: LosslessTrivia): string {
 // The children's ranges inside the parent's, in order and without overlaps.
 function childSpans(children: readonly Nodes[], parent: Span, source: string): Span[] {
   const spans = children.map((child) => {
-    const start = Math.min(Math.max(child.position?.start.offset ?? parent.start, parent.start), parent.end);
-    const end = Math.min(Math.max(child.position?.end.offset ?? start, start), parent.end);
+    // `fill` keeps a node whose children lack an offset as `raw`, so every child here has both.
+    const start = Math.min(Math.max(ensureNonNullable(child.position?.start.offset, 'the child start offset'), parent.start), parent.end);
+    const end = Math.min(Math.max(ensureNonNullable(child.position?.end.offset, 'the child end offset'), start), parent.end);
     return { end, start };
   });
   for (let index = 1; index < spans.length; index++) {

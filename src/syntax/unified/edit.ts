@@ -730,8 +730,12 @@ function editChangedTrivia(
   fields: ReadonlyMap<LosslessTriviaField, LosslessRange>
 ): void {
   const trivia = node.data?.lossless;
+  // A node whose trivia the transform dropped keeps its source; a dropped field is an emptied one.
+  if (trivia === undefined) {
+    return;
+  }
   for (const [field, range] of fields) {
-    const value = trivia?.[field] ?? '';
+    const value = trivia[field] ?? '';
     if (value !== text.slice(range.start, range.end)) {
       editor.replaceRange(range.start, range.end, value);
     }

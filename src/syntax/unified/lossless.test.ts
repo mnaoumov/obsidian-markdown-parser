@@ -22,6 +22,7 @@ import {
   specOracleFileName,
   workerMetadataOracleFileName
 } from '../../oracle/oracle-location.ts';
+import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
 import { CONFORMANCE_CASES } from '../conformance.ts';
 import {
   collectMarkdownEdits,
@@ -239,6 +240,31 @@ describe('editMarkdown with lossless trivia', () => {
       }
     }, { lossless: true });
     expect(edits).toEqual([{ end: 8, start: 6, text: '\n' }]);
+  });
+
+  it('keeps a node whose trivia was dropped and empties a dropped field', () => {
+    expect(editMarkdown('# Title\n', (tree) => {
+      const [heading] = tree.children;
+      delete ensureNonNullable(heading?.data, 'the heading data').lossless;
+    }, { lossless: true })).toBe('# Title\n');
+    expect(editMarkdown('# Title\n', (tree) => {
+      const [heading] = tree.children;
+      const text = heading?.type === 'heading' ? heading.children.at(0) : undefined;
+      delete ensureNonNullable(text?.data?.lossless, 'the text trivia').raw;
+    }, { lossless: true })).toBe('# \n');
+  });
+});
+
+describe('stringifyLossless', () => {
+  it('writes a node with no open, close or raw from its parts alone', () => {
+    const tree = parseLossless('# Title\n');
+    const [heading] = tree.children;
+    const headingTrivia = ensureNonNullable(heading?.data?.lossless, 'the heading trivia');
+    delete headingTrivia.open;
+    delete headingTrivia.close;
+    const text = heading?.type === 'heading' ? heading.children.at(0) : undefined;
+    delete ensureNonNullable(text?.data?.lossless, 'the text trivia').raw;
+    expect(stringifyLossless(tree)).toBe('\n');
   });
 });
 
