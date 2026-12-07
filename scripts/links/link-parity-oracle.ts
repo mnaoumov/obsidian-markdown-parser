@@ -190,7 +190,12 @@ interface Plugins {
 }
 
 interface ProbeGlobal {
+  readonly __obsidianMarkdownParser?: ProbeNamespace;
   readonly electron?: Electron;
+}
+
+// The repo's one global namespace (G253): the probe plugin hands the obsidian module over there.
+interface ProbeNamespace {
   readonly linkParityObsidian?: ObsidianModule;
 }
 
@@ -380,7 +385,7 @@ async function prepareApp(): Promise<string[]> {
 async function readCases(ids: readonly string[]): Promise<Record<string, LinkParityRead>> {
   return await conn.evalInObsidian({
     callback: async ({ app, folder, ids: caseIds }) => {
-      const obsidian = (globalThis as ProbeGlobal & typeof globalThis).linkParityObsidian;
+      const obsidian = (globalThis as ProbeGlobal & typeof globalThis).__obsidianMarkdownParser?.linkParityObsidian;
       if (obsidian === undefined) {
         throw new Error('The obsidian module was not handed over');
       }
@@ -448,7 +453,7 @@ async function readCollisions(collisions: readonly HeadingCollision[]): Promise<
   const paths = collisions.map((_collision, index) => linkParityCollisionPath(index));
   return await conn.evalInObsidian({
     callback: async ({ app, collisions: pairs, editorNote, paths: notePaths }) => {
-      const obsidian = (globalThis as ProbeGlobal & typeof globalThis).linkParityObsidian;
+      const obsidian = (globalThis as ProbeGlobal & typeof globalThis).__obsidianMarkdownParser?.linkParityObsidian;
       const view = app.workspace.getLeavesOfType('markdown').find((leaf) => leaf.view.file?.path === editorNote)?.view;
       if (obsidian === undefined || view === undefined || view.file === null) {
         throw new Error('The app was not prepared');
@@ -545,7 +550,7 @@ try {
     join(pluginDirectory, 'manifest.json'),
     JSON.stringify({ author: 'link parity oracle', description: 'Hands the obsidian module to the oracle.', id: PLUGIN_ID, minAppVersion: '1.0.0', name: 'Link parity probe', version: '1.0.0' })
   );
-  writeFileSync(join(pluginDirectory, 'main.js'), 'const obsidian = require(\'obsidian\');\nmodule.exports = class extends obsidian.Plugin { onload() { window.linkParityObsidian = obsidian; } };\n');
+  writeFileSync(join(pluginDirectory, 'main.js'), 'const obsidian = require(\'obsidian\');\nmodule.exports = class extends obsidian.Plugin { onload() { (window.__obsidianMarkdownParser ??= {}).linkParityObsidian = obsidian; } };\n');
   await writeOnDisk(basePath, files, files.keys());
   // A no-break space in a path is made a space in the vault, so that name's file is never indexed under its own path.
   const targetPaths: string[] = [];

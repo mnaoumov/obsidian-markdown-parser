@@ -337,8 +337,14 @@ interface Prepared {
 }
 
 interface ProbeGlobal {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Created on first use by the probe plugin or the switcher probe.
+  __obsidianMarkdownParser?: ProbeNamespace;
   readonly Capacitor?: CapacitorGlobal;
   readonly electron?: Electron;
+}
+
+// The repo's one global namespace (G253): the probe plugin hands the obsidian module over there, and the switcher probe keeps its modal there.
+interface ProbeNamespace {
   readonly specialNamesObsidian?: ObsidianModule;
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- A temporary modal is retained between serialized CDP calls and removed in finally.
   specialNamesSwitcher?: QuickSwitcherModal;
@@ -557,7 +563,7 @@ async function followInEditor(linkerPath: string, cursorCh: number): Promise<nul
 async function isEmbedShown(link: string, linkerPath: string, text: string): Promise<boolean> {
   return await conn.evalInObsidian({
     callback: async ({ app, embedMs, link: wikilink, linkerPath: sourcePath, text: noteText }) => {
-      const obsidian = (globalThis as ProbeGlobal & typeof globalThis).specialNamesObsidian;
+      const obsidian = (globalThis as ProbeGlobal & typeof globalThis).__obsidianMarkdownParser?.specialNamesObsidian;
       if (obsidian === undefined) {
         throw new Error('The obsidian module was not handed over');
       }
@@ -685,7 +691,7 @@ async function readBasic(indexed: null | string, linkerPath: string): Promise<Ba
   const explorer = await readExplorer(indexed);
   const read = await conn.evalInObsidian({
     callback: async ({ app, indexed: notePath, linkerPath: sourcePath }) => {
-      const obsidian = (globalThis as ProbeGlobal & typeof globalThis).specialNamesObsidian;
+      const obsidian = (globalThis as ProbeGlobal & typeof globalThis).__obsidianMarkdownParser?.specialNamesObsidian;
       if (obsidian === undefined) {
         throw new Error('The obsidian module was not handed over');
       }
@@ -964,8 +970,8 @@ async function readSwitcher(typed: string): Promise<string[]> {
     callback: ({ app, typed: query }) => {
       const QuickSwitcher = app.internalPlugins.getPluginById('switcher').instance.QuickSwitcherModal;
       const modal = new QuickSwitcher(app, false);
-      // eslint-disable-next-line unicorn/no-global-object-property-assignment -- Serialized callbacks cannot share a closure; retain only this probe's modal until finally.
-      (globalThis as ProbeGlobal & typeof globalThis).specialNamesSwitcher = modal;
+      const probe = globalThis as ProbeGlobal & typeof globalThis;
+      (probe.__obsidianMarkdownParser ??= {}).specialNamesSwitcher = modal;
       modal.open();
       modal.inputEl.value = query;
       modal.inputEl.dispatchEvent(new Event('input'));
@@ -977,7 +983,7 @@ async function readSwitcher(typed: string): Promise<string[]> {
     return await readSettledSnapshot(`quick switcher: ${typed}`, async () =>
       await conn.evalInObsidian({
         callback: ({ maxOffers }) => {
-          const modal = (globalThis as ProbeGlobal & typeof globalThis).specialNamesSwitcher;
+          const modal = (globalThis as ProbeGlobal & typeof globalThis).__obsidianMarkdownParser?.specialNamesSwitcher;
           if (modal === undefined) {
             throw new Error('No quick switcher probe');
           }
@@ -989,8 +995,8 @@ async function readSwitcher(typed: string): Promise<string[]> {
     await conn.evalInObsidian({
       callback: () => {
         const probe = globalThis as ProbeGlobal & typeof globalThis;
-        probe.specialNamesSwitcher?.close();
-        delete probe.specialNamesSwitcher;
+        probe.__obsidianMarkdownParser?.specialNamesSwitcher?.close();
+        delete probe.__obsidianMarkdownParser?.specialNamesSwitcher;
       }
     });
   }
@@ -1207,7 +1213,7 @@ try {
   ]);
   const pluginDirectory = `.obsidian/plugins/${PLUGIN_ID}`;
   const pluginFiles = new Map([
-    [`${pluginDirectory}/main.js`, 'const obsidian = require(\'obsidian\');\nmodule.exports = class extends obsidian.Plugin { onload() { window.specialNamesObsidian = obsidian; } };\n'],
+    [`${pluginDirectory}/main.js`, 'const obsidian = require(\'obsidian\');\nmodule.exports = class extends obsidian.Plugin { onload() { (window.__obsidianMarkdownParser ??= {}).specialNamesObsidian = obsidian; } };\n'],
     [
       `${pluginDirectory}/manifest.json`,
       JSON.stringify({ author: 'special names oracle', description: 'Hands the obsidian module to the oracle.', id: PLUGIN_ID, minAppVersion: '1.0.0', name: 'Special names probe', version: '1.0.0' })

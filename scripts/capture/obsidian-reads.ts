@@ -217,7 +217,12 @@ interface OitModule {
 }
 
 interface OracleGlobal {
-  readonly __oracleCmLanguage: CmLanguage;
+  readonly __obsidianMarkdownParser: OracleNamespace;
+}
+
+// The repo's one global namespace (G253): the capture plugin puts `@codemirror/language` there.
+interface OracleNamespace {
+  readonly oracleCmLanguage: CmLanguage;
 }
 
 interface Plugins {
@@ -459,7 +464,7 @@ export async function connectObsidianReader(obsidianVersion: string | undefined,
   async function readTree(text: null | string): Promise<string> {
     return conn.evalInObsidian({
       callback: ({ app, parseTimeout, text: newText }) => {
-        const language = (globalThis as OracleGlobal & typeof globalThis).__oracleCmLanguage;
+        const language = (globalThis as OracleGlobal & typeof globalThis).__obsidianMarkdownParser.oracleCmLanguage;
         const leaf = app.workspace.getMostRecentLeaf() ?? app.workspace.getLeaf(true);
         if (newText !== null) {
           leaf.view.editor.setValue(newText);
@@ -512,7 +517,7 @@ export async function connectObsidianReader(obsidianVersion: string | undefined,
         const pluginDirectory = '.obsidian/plugins/oracle-cm-language';
         await app.vault.adapter.mkdir(pluginDirectory);
         await app.vault.adapter.write(`${pluginDirectory}/manifest.json`, JSON.stringify({ author: 'oracle', description: 'oracle', id: 'oracle-cm-language', minAppVersion: '1.0.0', name: 'oracle', version: '0.0.1' }));
-        await app.vault.adapter.write(`${pluginDirectory}/main.js`, 'const { Plugin } = require(\'obsidian\');\nmodule.exports = class extends Plugin { onload() { window.__oracleCmLanguage = require(\'@codemirror/language\'); } };\n');
+        await app.vault.adapter.write(`${pluginDirectory}/main.js`, 'const { Plugin } = require(\'obsidian\');\nmodule.exports = class extends Plugin { onload() { (window.__obsidianMarkdownParser ??= {}).oracleCmLanguage = require(\'@codemirror/language\'); } };\n');
         await app.plugins.setEnable(true);
         await app.plugins.loadManifests();
         await app.plugins.enablePlugin('oracle-cm-language');
