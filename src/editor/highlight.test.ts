@@ -189,7 +189,14 @@ const MEASURED_DOCUMENTS: readonly (readonly [text: string, nodes: readonly Orac
   ['[^a[[b|c]: [[w]] x', [[0, 18, 1, 'HyperMD-footnote'], [0, 2, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link'], [2, 3, 2, 'hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link'], [3, 5, 2, 'formatting-link_formatting-link-start_hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link'], [5, 6, 2, 'hmd-internal-link_link-has-alias'], [6, 7, 2, 'hmd-internal-link_link-alias-pipe'], [7, 11, 2, 'hmd-internal-link_link-alias'], [11, 13, 2, 'formatting_formatting-link_hmd-internal-link_link_link-alias'], [13, 14, 2, 'hmd-internal-link_link-alias'], [14, 16, 2, 'formatting-link_formatting-link-end']]],
   ['[^a![[b]: [[w]] x', [[0, 17, 1, 'HyperMD-footnote'], [0, 2, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link'], [2, 3, 2, 'hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link'], [3, 6, 2, 'formatting-embed_formatting-link_formatting-link-start_hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link'], [6, 10, 2, 'hmd-embed_hmd-internal-link'], [10, 12, 2, 'formatting_formatting-link_hmd-embed_hmd-internal-link_link'], [12, 13, 2, 'hmd-embed_hmd-internal-link'], [13, 15, 2, 'formatting-link_formatting-link-end']]],
   ['[^a[[b]: x]]: y', [[0, 15, 1, 'HyperMD-footnote'], [0, 2, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link'], [2, 3, 2, 'hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link'], [3, 5, 2, 'formatting-link_formatting-link-start_hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link'], [5, 10, 2, 'hmd-internal-link'], [10, 12, 2, 'formatting-link_formatting-link-end']]],
-  ['[^a[[b]: [[w]] x\n[^c]: d', [[0, 16, 1, 'HyperMD-footnote'], [0, 2, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link'], [2, 3, 2, 'hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link'], [3, 5, 2, 'formatting-link_formatting-link-start_hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link'], [5, 9, 2, 'hmd-internal-link'], [9, 11, 2, 'formatting_formatting-link_hmd-internal-link_link'], [11, 12, 2, 'hmd-internal-link'], [12, 14, 2, 'formatting-link_formatting-link-end'], [17, 24, 1, 'HyperMD-footnote'], [17, 19, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link'], [19, 20, 2, 'hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link'], [20, 22, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link']]]
+  ['[^a[[b]: [[w]] x\n[^c]: d', [[0, 16, 1, 'HyperMD-footnote'], [0, 2, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link'], [2, 3, 2, 'hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link'], [3, 5, 2, 'formatting-link_formatting-link-start_hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link'], [5, 9, 2, 'hmd-internal-link'], [9, 11, 2, 'formatting_formatting-link_hmd-internal-link_link'], [11, 12, 2, 'hmd-internal-link'], [12, 14, 2, 'formatting-link_formatting-link-end'], [17, 24, 1, 'HyperMD-footnote'], [17, 19, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link'], [19, 20, 2, 'hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link'], [20, 22, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link']]],
+  ['[^[[b]: [[w]] x', [[0, 15, 1, 'HyperMD-footnote'], [0, 2, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link'], [2, 4, 2, 'formatting_formatting-link_formatting-link_formatting-link-start_hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link_link'], [4, 5, 2, 'hmd-internal-link_link'], [5, 6, 2, 'formatting_formatting-link_hmd-internal-link_link'], [6, 11, 2, 'hmd-internal-link_link'], [11, 13, 2, 'formatting-link_formatting-link-end_link'], [13, 15, 2, 'link']]],
+  ['[^[[b|c]: [[w]] x', [[0, 17, 1, 'HyperMD-footnote'], [0, 2, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link'], [2, 4, 2, 'formatting_formatting-link_formatting-link_formatting-link-start_hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link_link'], [4, 5, 2, 'hmd-internal-link_link_link-has-alias'], [5, 6, 2, 'hmd-internal-link_link_link-alias-pipe'], [6, 7, 2, 'hmd-internal-link_link_link-alias'], [7, 8, 2, 'formatting_formatting-link_hmd-internal-link_link_link-alias'], [8, 13, 2, 'hmd-internal-link_link_link-alias'], [13, 15, 2, 'formatting-link_formatting-link-end_link'], [15, 17, 2, 'link']]],
+  ['[^[[]: [[w]] x', [[0, 14, 1, 'HyperMD-footnote'], [0, 2, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link'], [2, 4, 2, 'formatting_formatting-link_formatting-link_formatting-link-start_hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link_link'], [4, 5, 2, 'formatting_formatting-link_hmd-internal-link_link'], [5, 10, 2, 'hmd-internal-link_link'], [10, 12, 2, 'formatting-link_formatting-link-end_link'], [12, 14, 2, 'link']]],
+  ['[^[[b]: [[w]] *x*', [[0, 17, 1, 'HyperMD-footnote'], [0, 2, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link'], [2, 4, 2, 'formatting_formatting-link_formatting-link_formatting-link-start_hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link_link'], [4, 5, 2, 'hmd-internal-link_link'], [5, 6, 2, 'formatting_formatting-link_hmd-internal-link_link'], [6, 11, 2, 'hmd-internal-link_link'], [11, 13, 2, 'formatting-link_formatting-link-end_link'], [13, 17, 2, 'link']]],
+  ['[^[[b]: [[w]] x\n    more', [[0, 15, 1, 'HyperMD-footnote'], [0, 2, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link'], [2, 4, 2, 'formatting_formatting-link_formatting-link_formatting-link-start_hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link_link'], [4, 5, 2, 'hmd-internal-link_link'], [5, 6, 2, 'formatting_formatting-link_hmd-internal-link_link'], [6, 11, 2, 'hmd-internal-link_link'], [11, 13, 2, 'formatting-link_formatting-link-end_link'], [13, 15, 2, 'link']]],
+  ['[^a[[b]: [w] x', [[0, 14, 1, 'HyperMD-footnote'], [0, 2, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link'], [2, 3, 2, 'hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link'], [3, 4, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link_link'], [4, 14, 2, 'link']]],
+  ['[^a[[b]: [w] ]x', [[0, 15, 1, 'HyperMD-footnote'], [0, 2, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link'], [2, 3, 2, 'hmd-barelink_hmd-barelink_hmd-footnote_hmd-footnote_link'], [3, 4, 2, 'formatting_formatting-link_hmd-barelink_hmd-footnote_link_link'], [4, 13, 2, 'link'], [13, 14, 2, 'formatting_formatting-link_link']]]
 ];
 
 // The measured documents the tokenizer still reads otherwise: none.
@@ -820,14 +827,52 @@ describe('highlight', () => {
       ['[', `formatting formatting-link hmd-barelink ${footnoteClasses} link`],
       [']', 'formatting formatting-link hmd-barelink link']
     ]);
-    // A `[` right after it is text up to the line's last `]` that is not the label's `]:`.
-    expect(spansOf('[^a[[b]: x').slice(3)).toEqual([['[b]: x', 'link']]);
-    expect(spansOf('[^a[[[b]: x').slice(3)).toEqual([['[[b]: x', 'link']]);
-    expect(spansOf('[^a[[b]: x ]').slice(3)).toEqual([['[b]: x ', 'link'], [']', 'formatting formatting-link link']]);
+    // A `[` right after it is text up to the next `]`, as a `[` in link text is, so a later `]` closes the link text.
+    expect(joinedSpansOf('[^a[[b]: x').slice(3)).toEqual([['[b]: x', 'link']]);
+    expect(joinedSpansOf('[^a[[[b]: x').slice(3)).toEqual([['[[b]: x', 'link']]);
+    expect(joinedSpansOf('[^a[[b]: x ]').slice(3)).toEqual([['[b]: x ', 'link'], [']', 'formatting formatting-link link']]);
+    expect(joinedSpansOf('[^a[[b]: [w] x').slice(3)).toEqual([['[b]: [w] x', 'link']]);
+    expect(joinedSpansOf('[^a[[b]: [w] ]x').slice(3)).toEqual([['[b]: [w] ', 'link'], [']', 'formatting formatting-link link']]);
     // The link text ends the definition, so the next indented line does not continue it.
     expect(highlight('[^a[b]: x\n    more')[1]?.classes).toEqual([]);
   });
+
+  // The classes the live editor of Obsidian 1.15.1 gave these documents.
+  it('should open an internal link the line closes at the `[` that opens a footnote label, leaving its link text open', () => {
+    const markClasses = 'formatting formatting-link formatting-link formatting-link-start hmd-barelink hmd-barelink hmd-footnote hmd-footnote link link';
+    expect(joinedSpansOf('[^[[b]: [[w]] x').slice(1)).toEqual([
+      ['[[', markClasses],
+      ['b', 'hmd-internal-link link'],
+      [']', 'formatting formatting-link hmd-internal-link link'],
+      [': [[w', 'hmd-internal-link link'],
+      [']]', 'formatting-link formatting-link-end link'],
+      [' x', 'link']
+    ]);
+    // The rest of the line is the label's link text, read as no markdown.
+    expect(joinedSpansOf('[^[[b]: [[w]] *x*').at(-1)).toEqual([' *x*', 'link']);
+    expect(spansOf('[^[[b|c]: [[w]] x').slice(2, 5)).toEqual([
+      ['b', 'hmd-internal-link link link-has-alias'],
+      ['|', 'hmd-internal-link link link-alias-pipe'],
+      ['c', 'hmd-internal-link link link-alias']
+    ]);
+    // Without a closing `]]` on the line, the `[` opens the label's link text as before.
+    expect(spansOf('[^[[b]: w x').slice(1, 2)).toEqual([['[', 'formatting formatting-link hmd-barelink hmd-barelink hmd-footnote hmd-footnote link link']]);
+  });
 });
+
+// The spans of the first line with each run of adjacent spans of the same classes joined, as the editor renders them.
+function joinedSpansOf(text: string): [string, string][] {
+  const joined: [string, string][] = [];
+  for (const [spanText, classes] of spansOf(text)) {
+    const last = joined.at(-1);
+    if (last?.[1] === classes) {
+      last[0] += spanText;
+    } else {
+      joined.push([spanText, classes]);
+    }
+  }
+  return joined;
+}
 
 // The text and the sorted classes of each span of the first line.
 function spansOf(text: string): [string, string][] {

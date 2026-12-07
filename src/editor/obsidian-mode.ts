@@ -657,11 +657,12 @@ export function createObsidianMode(): ObsidianMode {
         ans += ` ${LINK_STYLE.get(state.hmdLinkType) ?? ''}`;
         /*
          * Obsidian: one opened in a footnote definition's label after its text wears the label text's double style, and
-         * ends the label's link text, so a `]` inside the link is its text.
+         * ends the label's link text, so a `]` inside the link is its text. One opened at the label's own `[` leaves the
+         * link text open, so the link and the rest of the line wear the link style, and a `]` in the link is a link mark.
          */
         if (state.hmdLinkType === LinkType.Footnote && state.f === rawMode.internalLink) {
           ans += ` ${linkStyleOf(LinkType.Footnote)}`;
-          state.linkText = false;
+          state.linkText = Boolean(state.internalLink.isInFootnoteLabel);
         }
         state.hmdLinkType = LinkType.None;
       } else if (isBol && state.linkText && /^\s*$/u.test(stream.string.slice(0, stream.start)) && matchRe(stream, /^[^\]]+\]:/u, false)) {
