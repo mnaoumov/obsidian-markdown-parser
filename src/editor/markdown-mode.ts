@@ -1241,15 +1241,13 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
 
   /*
    * Obsidian: the link text a `[` after a footnote label's text opens. A `[` right after it is text up to the next `]`, as
-   * a `[` inside link text is, or to the end of the line, and the line reads on as inline markdown.
+   * a `[` inside link text is, and the line reads on as inline markdown. The label's `]:` is always such a `]`.
    */
   function footnoteLabelLink(stream: Stream, state: MarkdownState): null | string {
     state.f = inlineNormal;
     state.inline = inlineNormal;
     if (stream.peek() === '[') {
-      if (!matchRe(stream, /^\[.*?\]/u)) {
-        stream.skipToEnd();
-      }
+      matchRe(stream, /^\[.*?\]/u);
       return getType(state);
     }
     return inlineNormal(stream, state);
