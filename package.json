@@ -70,6 +70,7 @@
   "scripts": {
     "build": "jiti scripts/build.ts",
     "build:compile": "jiti scripts/build-compile.ts",
+    "check:dependencies": "jiti scripts/quality/check-dependencies.ts",
     "commit": "jiti scripts/git/commit.ts",
     "docs:build": "jiti scripts/docs/docs-build.ts",
     "docs:dev": "jiti scripts/docs/docs-development.ts",
@@ -98,6 +99,7 @@
     "version": "jiti scripts/version.ts"
   },
   "overrides": {
+    "eslint": "$eslint",
     "eslint-plugin-import": "npm:eslint-plugin-import-x@^4.19.0",
     "glob": "^15.0.0",
     "katex": "^0.19.1",
@@ -202,5 +204,10 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "allowScripts": {
+    "@parcel/watcher": false,
+    "dprint": false,
+    "esbuild": false
   }
 }

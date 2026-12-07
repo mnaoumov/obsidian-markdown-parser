@@ -4,7 +4,7 @@ How to build, check and measure the parser from a clone of this repository. What
 
 ## Checks
 
-`npm install`, then `npm run build:compile` (type check), `npm run lint`, `npm run format:check`, `npm run spellcheck`, `npm run lint:md` and `npm test`. CI runs the same steps on every push and pull request.
+`npm install`, then `npm run check:dependencies` (advisories and install warnings), `npm run build:compile` (type check), `npm run lint`, `npm run format:check`, `npm run spellcheck`, `npm run lint:md` and `npm test`. CI runs the same steps on every push and pull request.
 
 ## Building the packages
 
