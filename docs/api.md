@@ -40,6 +40,7 @@ Every entry point of the root package is a subpath of it, and the root (`@mnaoum
 - `micromarkQuirksHtml`: micromark's events rendered with Obsidian's quirks ([spec-suites.md](spec-suites.md)).
 - `stringifyMdast`: such a tree written back as markdown, so a note can be parsed, changed and written again; `mdastObsidianMarkdownToMarkdown` and `remarkObsidianStringify` are the same writer as `mdast-util-to-markdown` extensions and a `remark-stringify` plugin ([stringify.md](stringify.md)).
 - `editMarkdown`: changes a note through its tree and keeps every byte outside the changed nodes as written; `collectMarkdownEdits` gives the same changes as text edits, and `applyTextEdits` applies them ([edit.md](edit.md)).
+- `parseLossless`: the same tree with every byte of the note kept in `node.data.lossless` (trivia, the marks a node opens and closes with, the source of each leaf); `stringifyLossless` writes it back byte for byte, and `editMarkdown` with `lossless: true` writes a changed trivia field as an edit of its own range ([lossless.md](lossless.md)).
 
 ### `@mnaoumov/obsidian-markdown-parser/markdown-it`
 

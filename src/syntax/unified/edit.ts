@@ -33,7 +33,13 @@ import type {
 } from './mdast.ts';
 import type { StringifyMdastOptions } from './to-markdown.ts';
 
+import type {
+  LosslessRange,
+  LosslessTriviaField
+} from './lossless.ts';
+
 import { ensureNonNullable } from '../../shared/ensure-non-nullable.ts';
+import { addLosslessTrivia } from './lossless.ts';
 import { parseMdast } from './mdast.ts';
 import {
   DEFAULT_STRINGIFY_OPTIONS,
@@ -49,6 +55,13 @@ export type CollectMarkdownEditsOptions = EditMarkdownOptions;
  * The options of {@link editMarkdown}.
  */
 export interface EditMarkdownOptions {
+  /**
+   * Whether the tree carries `node.data.lossless`, as `parseLossless` gives it. A trivia field or `raw` the transform
+   * changes is written as an edit of exactly the range it was parsed from, such as a node's trailing spaces or the blank
+   * lines before it.
+   */
+  readonly lossless?: boolean;
+
   /**
    * The options of `parseMdast`.
    */
@@ -642,6 +655,7 @@ export function collectMarkdownEdits(source: string, transform: MarkdownTransfor
   const shift = source.startsWith(BYTE_ORDER_MARK) ? BYTE_ORDER_MARK.length : 0;
   const text = source.slice(shift);
   const tree = parseMdast(text, options.parse);
+  const losslessRanges = options.lossless === true ? addLosslessTrivia(tree, text) : undefined;
   const editor = new SourceEditor(text, tree, options.stringify ?? {});
   // The interface's members are function properties, so a caller may pass one on detached, as in `node.children.map(editor.sourceOf)`.
   transform(tree, {
@@ -666,6 +680,11 @@ export function collectMarkdownEdits(source: string, transform: MarkdownTransfor
     },
     sourceOf: (target) => editor.sourceOf(target)
   });
+  if (losslessRanges !== undefined) {
+    for (const [node, fields] of losslessRanges) {
+      editChangedTrivia(editor, text, node, fields);
+    }
+  }
   return editor.collect().map((edit) => ({ end: edit.end + shift, start: edit.start + shift, text: edit.text }));
 }
 
@@ -702,6 +721,22 @@ function createBlockHandlers(verbatim: ReadonlyMap<Nodes, string>): Record<strin
 // A node of the writer's own: the place to write at, or an inline node written as its source. Its handler tells them apart, and the writer sees the line breaks of its value.
 function createStandIn(source: string): BlockId {
   return { type: 'blockId', value: source };
+}
+
+// A trivia field or `raw` the transform changed becomes an edit of the range it was parsed from.
+function editChangedTrivia(
+  editor: SourceEditor,
+  text: string,
+  node: Nodes,
+  fields: ReadonlyMap<LosslessTriviaField, LosslessRange>
+): void {
+  const trivia = node.data?.lossless;
+  for (const [field, range] of fields) {
+    const value = trivia?.[field] ?? '';
+    if (value !== text.slice(range.start, range.end)) {
+      editor.replaceRange(range.start, range.end, value);
+    }
+  }
 }
 
 function isBlock(original: OriginalNode): boolean {
