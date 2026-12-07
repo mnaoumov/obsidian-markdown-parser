@@ -49,6 +49,7 @@ const GUIDE_ORDER = [
   'metadata',
   'stringify',
   'edit',
+  'lossless',
   'cm6-host',
   'demo-plugin',
   'phase-0',

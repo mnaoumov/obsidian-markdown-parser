@@ -11,6 +11,8 @@
  *   plugin.
  * - {@link editMarkdown} changes a note through its tree and keeps every byte outside the changed nodes,
  *   {@link collectMarkdownEdits} gives those changes as text edits, and {@link applyTextEdits} applies them.
+ * - {@link parseLossless} gives the same tree with every byte of the note kept in `node.data.lossless`, and
+ *   {@link stringifyLossless} writes it back byte for byte.
  * - {@link createMicromarkObsidianMarkdown} takes a preset with any of its flags overridden, and
  *   {@link micromarkQuirksHtml} renders micromark's events with Obsidian's quirks.
  */
@@ -29,6 +31,20 @@ export {
   collectMarkdownEdits,
   editMarkdown
 } from '../syntax/unified/edit.ts';
+
+export type {
+  LosslessRange,
+  LosslessTrivia,
+  LosslessTriviaField,
+  LosslessTriviaRanges,
+  ParseLosslessOptions
+} from '../syntax/unified/lossless.ts';
+
+export {
+  addLosslessTrivia,
+  parseLossless,
+  stringifyLossless
+} from '../syntax/unified/lossless.ts';
 
 export type {
   BlockId,

@@ -43,6 +43,8 @@ Two more functions give the steps on their own:
 1. `collectMarkdownEdits` gives the changes as `{ start, end, text }` edits, sorted and without overlaps. An editor plugin can send them to CodeMirror as one transaction, so the cursor and the undo history stay right.
 2. `applyTextEdits` applies such edits to a text.
 
+Whitespace has no node in mdast, so a rule that edits blank lines or trailing spaces passes `{ lossless: true }`. The tree then carries every byte of the note in `node.data.lossless`, as [lossless.md](lossless.md) describes, and a changed trivia field is written back as an edit of exactly its range.
+
 ## Finding nodes with `unist-util-visit`
 
 The tree is standard mdast, so [`unist-util-visit`](https://github.com/syntax-tree/unist-util-visit) walks it, Obsidian nodes included. A type test narrows the node: `visit(tree, 'internalLink', (node) => ...)` gives an `InternalLink`. A list of types, such as `['linkReference', 'imageReference']`, does not narrow it, so for several types check `node.type` in the visitor, as below. Install it beside this package (`npm install unist-util-visit`).
