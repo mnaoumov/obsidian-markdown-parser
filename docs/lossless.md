@@ -69,6 +69,41 @@ A hard break is a `break` node whose `raw` is its spaces and line ending, and co
 
 `stringifyLossless` writes a changed tree too, from the fields alone: a node's `raw` is written, not its `value`. A node added after the parse has no fields and makes it throw; to add or rewrite nodes, use `editMarkdown`.
 
+## Marks by name
+
+The marks stay as text in `open`, `close` and `raw`, and that text is the only place each byte is kept. `readLosslessMarks` reads a node's marks out of it by name, and `writeLosslessMarks` writes changed marks back into the same text, so `editMarkdown` with `lossless: true` writes each as an edit of its range.
+
+| Node | Marks | Kept in |
+| --- | --- | --- |
+| `listItem` | `{ type: 'bullet', bullet }`: `-`, `*` or `+`; or `{ type: 'ordered', number, delimiter }`: the digits as written, `01` included, and `.` or `)` | `open`; the spaces after the marker stay |
+| `heading`, ATX | `{ type: 'atxHeading', closingHashes }`, `''` when there are none | `close`; the spaces before the hashes stay, and an added run gets one |
+| `heading`, setext | `{ type: 'setextHeading', underline }`; a write may change its length, not its character, which sets the depth | `close`; the container prefixes before it stay |
+| `emphasis`, `strong` | `{ type: 'emphasis', marker }`: `*` or `_`, written once or twice | `open` and `close` |
+| `code`, fenced | `{ type: 'fence', character, length }`: a backtick or `~`, and the opening fence's length; the closing fence takes the same character and stays as much longer as it was | `raw`; the info string and the closing line's prefixes stay |
+
+```ts
+import {
+  editMarkdown,
+  readLosslessMarks,
+  writeLosslessMarks
+} from '@mnaoumov/obsidian-markdown-parser/mdast';
+import { visit } from 'unist-util-visit';
+
+// The Linter rule emphasis-style, with underscores.
+editMarkdown('*a* and **b**\n', (tree) => {
+  visit(tree, (node) => {
+    if (readLosslessMarks(node)?.type === 'emphasis') {
+      writeLosslessMarks(node, { marker: '_', type: 'emphasis' });
+    }
+  });
+}, { lossless: true });
+// '_a_ and __b__\n'
+```
+
+A node with no such marks reads as `null`: an indented code block, and an empty heading, whose closing hashes sit in its `open` with the opening ones. A write refuses marks of another kind than the node's, marks that are not valid, a fence that a line of the code would close, a backtick fence whose info string holds a backtick, and a bullet that makes the item's line a thematic break, as `- * * *` becomes with `*`. A change that the nodes around the node read differently is the caller's to avoid: a list's items share one marker, so a rule changes a whole list or none of it; a number of another width moves the column the item's content starts at; and an `_` between two letters is no emphasis.
+
+Named fields stored beside `open` and `close`, such as `lossless.marker`, were weighed and left out: they would keep each mark twice, and a rule that changed one copy would leave the tree saying two things.
+
 ## Checked by
 
 `src/syntax/unified/lossless.test.ts` runs on the conformance corpus, the worker oracle and the spec examples (4,575 documents):
@@ -81,9 +116,20 @@ A hard break is a `break` node whose `raw` is its spaces and line ending, and co
 | The Linter rules trailing-spaces and consecutive-blank-lines change only whitespace, never inside code, math, front matter, comments, HTML or a hard break | 0 |
 | The note after both rules parses to a tree of the same shape | 0 |
 
+`src/syntax/unified/lossless-marks.test.ts` runs on the same documents, each change applied to every node it fits and skipped where the write is refused:
+
+| Check | Failing documents |
+| --- | --- |
+| Every mark read and written back unchanged leaves every byte as it was | 0 |
+| Every bullet list moved on to the next bullet character keeps the tree shape and reads back as written | 0 |
+| Every ordered delimiter swapped, the same | 0 |
+| Closing hashes added where missing and removed where present, the same | 0 |
+| Every setext underline three characters long, the same | 0 |
+| Every fence one character longer, the same | 0 |
+
 Outside the repository, all 43,223 notes of a real vault (112.8 MB) were written back byte for byte on 2026-12-07.
 
 ## Limits
 
-1. The marks inside `open`, `close` and `raw` are kept as text, not as named fields: a list item's `open` is `-` or `1.` with the space after it, not a marker character and a number, and a heading's closing hashes are in its `close`. A rule that changes a marker edits that text.
+1. Only the marks [read by name](#marks-by-name) have names. The others are text only: task markers, thematic breaks, escapes, character references, the form of a hard break, table padding and alignment colons, link punctuation and title quotes. A rule that changes one edits that text.
 2. Trailing spaces inside a paragraph are in the `raw` of its text, because a paragraph's lines are one text node; a rule edits them there, as the example above does.
