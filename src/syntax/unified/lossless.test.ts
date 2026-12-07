@@ -126,8 +126,14 @@ function shapeOf(node: Nodes): unknown {
 }
 
 // Removes `data` from every node, to compare with a tree of parseMdast.
-function stripData(node: Nodes): unknown {
-  return JSON.parse(JSON.stringify(node, (key, value: unknown) => key === 'data' ? undefined : value));
+function stripData(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripData(item));
+  }
+  if (typeof value !== 'object' || value === null) {
+    return value;
+  }
+  return Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'data').map(([key, item]) => [key, stripData(item)]));
 }
 
 // The Linter rule trailing-spaces: no spaces at a line's end, outside code, math, front matter and hard breaks.
