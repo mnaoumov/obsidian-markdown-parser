@@ -12,7 +12,8 @@
  * - {@link editMarkdown} changes a note through its tree and keeps every byte outside the changed nodes,
  *   {@link collectMarkdownEdits} gives those changes as text edits, and {@link applyTextEdits} applies them.
  * - {@link parseLossless} gives the same tree with every byte of the note kept in `node.data.lossless`, and
- *   {@link stringifyLossless} writes it back byte for byte.
+ *   {@link stringifyLossless} writes it back byte for byte. {@link readLosslessMarks} and {@link writeLosslessMarks} read
+ *   and write the marks kept in that tree by name, such as a list item's bullet or a code block's fence.
  * - {@link createMicromarkObsidianMarkdown} takes a preset with any of its flags overridden, and
  *   {@link micromarkQuirksHtml} renders micromark's events with Obsidian's quirks.
  */
@@ -31,6 +32,25 @@ export {
   collectMarkdownEdits,
   editMarkdown
 } from '../syntax/unified/edit.ts';
+
+export type {
+  LosslessAtxHeadingMarks,
+  LosslessBullet,
+  LosslessBulletMarks,
+  LosslessEmphasisMarker,
+  LosslessEmphasisMarks,
+  LosslessFenceCharacter,
+  LosslessFenceMarks,
+  LosslessMarks,
+  LosslessOrderedDelimiter,
+  LosslessOrderedMarks,
+  LosslessSetextHeadingMarks
+} from '../syntax/unified/lossless-marks.ts';
+
+export {
+  readLosslessMarks,
+  writeLosslessMarks
+} from '../syntax/unified/lossless-marks.ts';
 
 export type {
   LosslessRange,
