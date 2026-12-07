@@ -236,6 +236,8 @@ type Formatting = false | string | string[];
 interface InternalLinkState {
   readonly embed: boolean;
   readonly hasAlias: boolean;
+  // Obsidian: the link opened at the `[` that opens a footnote label, which leaves the label's link text open after it.
+  readonly isInFootnoteLabel?: boolean;
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- The tokenizer switches from the link target to its alias at the separator.
   part: 'alias' | 'target';
 }
@@ -1038,12 +1040,14 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
     }
     if (!link || stream.match(']]')) {
       state.internalLink = null;
-      state.f = inlineNormal;
-      state.inline = inlineNormal;
+      // Obsidian: after a link opened at a footnote label's `[`, the rest of the line is the label's link text.
+      const next = link?.isInFootnoteLabel ? footnoteLabelLinkRest : inlineNormal;
+      state.f = next;
+      state.inline = next;
       // Obsidian: the closing mark is read as inline markdown, which takes no definition's title after it.
       state.linkTitle = false;
       // Obsidian: an internal link opened in link text ends the link text with its closing mark.
-      state.linkText = false;
+      state.linkText = Boolean(link?.isInFootnoteLabel);
       return `${getType(state) ?? ''} formatting-link formatting-link-end`;
     }
     const embed = link.embed ? ' hmd-embed' : '';
@@ -1188,6 +1192,25 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
      */
     if (isEditor && stream.string.startsWith('[^[') && stream.pos >= 2) {
       if (stream.pos === 2) {
+        /*
+         * Obsidian: an internal link the line closes opens at that `[`, whose token is the label's link mark and the
+         * link's opening mark at once. Its target and alias are read as in link text, without the label's classes.
+         */
+        const linkMatch = state.extensionsAllowed ? matchRe(stream, /^\[\[(.*?)\]\]/u, false) : null;
+        if (linkMatch) {
+          stream.pos += 2;
+          setFormatting(state, 'link');
+          const type = ensureNonNullable(getType(state), 'the classes of the link mark');
+          state.internalLink = {
+            embed: false,
+            hasAlias: ensureNonNullable(linkMatch[1], 'the internal link').includes('|'),
+            isInFootnoteLabel: true,
+            part: 'target'
+          };
+          state.f = internalLink;
+          state.inline = internalLink;
+          return `${type} ${TOKEN_TYPES.linkText} formatting-link formatting-link-start`;
+        }
         stream.next();
         setFormatting(state, 'link');
         return `${ensureNonNullable(getType(state), 'the classes of the link mark')} ${TOKEN_TYPES.linkText}`;
@@ -1217,19 +1240,28 @@ export function createMarkdownMode(config: MarkdownModeConfig): MarkdownMode {
   }
 
   /*
-   * Obsidian: the link text a `[` after a footnote label's text opens. A `[` right after it is text, up to the line's last
-   * `]` that is not the label's `]:`, which closes the link text, or to the end of the line.
+   * Obsidian: the link text a `[` after a footnote label's text opens. A `[` right after it is text up to the next `]`, as
+   * a `[` inside link text is, or to the end of the line, and the line reads on as inline markdown.
    */
   function footnoteLabelLink(stream: Stream, state: MarkdownState): null | string {
     state.f = inlineNormal;
     state.inline = inlineNormal;
     if (stream.peek() === '[') {
-      if (!matchRe(stream, /^\[.*(?=\](?!:))/u)) {
+      if (!matchRe(stream, /^\[.*?\]/u)) {
         stream.skipToEnd();
       }
       return getType(state);
     }
     return inlineNormal(stream, state);
+  }
+
+  /*
+   * Obsidian: the rest of the line after an internal link opened at a footnote label's `[` is link text, read as no
+   * markdown. A `]` there stops the editor's own tokenizer, which throws, so it is read as text here too.
+   */
+  function footnoteLabelLinkRest(stream: Stream, state: MarkdownState): null | string {
+    stream.skipToEnd();
+    return getType(state);
   }
 
   function linkDefinitionInside(stream: Stream, state: MarkdownState): null | string {
