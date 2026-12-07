@@ -38,7 +38,7 @@ const meta = await conn.evalInObsidian({
     const dir = '.obsidian/plugins/phase0-cm-language';
     await app.vault.adapter.mkdir(dir);
     await app.vault.adapter.write(`${dir}/manifest.json`, JSON.stringify({ author: 'phase0', description: 'phase0', id: 'phase0-cm-language', minAppVersion: '1.0.0', name: 'phase0', version: '0.0.1' }));
-    await app.vault.adapter.write(`${dir}/main.js`, 'const { Plugin } = require(\'obsidian\');\nmodule.exports = class extends Plugin { onload() { window.__phase0CmLanguage = require(\'@codemirror/language\'); } };\n');
+    await app.vault.adapter.write(`${dir}/main.js`, 'const { Plugin } = require(\'obsidian\');\nmodule.exports = class extends Plugin { onload() { (window.__obsidianMarkdownParser ??= {}).phase0CmLanguage = require(\'@codemirror/language\'); } };\n');
     await app.plugins.setEnable(true);
     await app.plugins.loadManifests();
     await app.plugins.enablePlugin('phase0-cm-language');
@@ -54,7 +54,7 @@ for (let start = 0; start < corpus.length; start += batchSize) {
   const out = await conn.evalInObsidian({
     input: { docs: batch.map((d) => d.text) },
     callback: async ({ app, docs }) => {
-      const L = window.__phase0CmLanguage;
+      const L = window.__obsidianMarkdownParser.phase0CmLanguage;
       const file = app.vault.getAbstractFileByPath('phase0.md');
       const leaf = app.workspace.getMostRecentLeaf() ?? app.workspace.getLeaf(true);
       const read = async (mode, text) => {
