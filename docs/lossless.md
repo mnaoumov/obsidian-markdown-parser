@@ -129,6 +129,17 @@ Named fields stored beside `open` and `close`, such as `lossless.marker`, were w
 
 Outside the repository, all 43,223 notes of a real vault (112.8 MB) were written back byte for byte on 2026-12-07.
 
+## Cost
+
+The lossless tree stays opt-in, because it is not cheap enough to be the default. `scripts/demo/lossless-bench.ts` measured it on the same 4,575 documents on 2026-12-08, with 7 runs of 6 passes, each run's arms in turns in one process:
+
+| Lossless overhead | Time, paired median | Time, fastest run | Retained heap | Peak RSS |
+| --- | --- | --- | --- | --- |
+| `parseLossless` over `parseMdast` | 11.0 % | 29.8 % | 55.9 % | 3.2 % |
+| `editMarkdown` with `lossless: true` over without | 10.7 % | 37.1 % | - | -0.2 % |
+
+The trees of the whole corpus keep 18.1 MB of heap with the trivia and 11.6 MB without it, the same in every run. The times come from a machine busy with other work, so their spread is wide: the paired overhead ranged from -12 to 54 percent. Run `jiti scripts/demo/lossless-bench.ts [--runs <n>] [--passes <n>]` to measure again.
+
 ## Limits
 
 1. Only the marks [read by name](#marks-by-name) have names. The others are text only: task markers, thematic breaks, escapes, character references, the form of a hard break, table padding and alignment colons, link punctuation and title quotes. A rule that changes one edits that text.
