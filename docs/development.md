@@ -12,7 +12,7 @@ How to build, check and measure the parser from a clone of this repository. What
 
 ## Releasing
 
-`npm run version -- <major|minor|patch|x.y.z>` bumps both packages to one version, settles `CHANGELOG.md`, commits, tags, pushes and creates the GitHub release. Publishing that release runs `.github/workflows/publish-npm.yml`, which builds and publishes both packages through npm trusted publishing.
+`npm run release -- <major|minor|patch|x.y.z>` bumps both packages to one version, settles `CHANGELOG.md`, commits, tags, pushes and creates the GitHub release. Publishing that release runs `.github/workflows/publish-npm.yml`, which builds and publishes both packages through npm trusted publishing.
 
 ## The documentation site
 

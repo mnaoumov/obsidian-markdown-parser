@@ -90,13 +90,13 @@
     "oracle:reference": "jiti scripts/capture/reference-oracle.ts",
     "oracle:refresh": "jiti scripts/oracles/oracle-refresh.ts",
     "prepare": "jiti scripts/git/prepare.ts",
+    "release": "jiti scripts/version.ts",
     "self-check": "jiti scripts/self-check.ts",
     "special-names": "jiti scripts/links/special-names.ts",
     "spellcheck": "jiti scripts/quality/spellcheck.ts",
     "test": "jiti scripts/testing/test.ts",
     "test:coverage": "jiti scripts/testing/test-coverage.ts",
-    "test:watch": "jiti scripts/testing/test-watch.ts",
-    "version": "jiti scripts/version.ts"
+    "test:watch": "jiti scripts/testing/test-watch.ts"
   },
   "overrides": {
     "eslint": "$eslint",
