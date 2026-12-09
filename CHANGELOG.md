@@ -1,5 +1,28 @@
 # CHANGELOG
 
+## 1.2.0
+
+This release has 2 new features, 7 fixes and 1 documentation change. 6 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### New
+
+- **mdast:** read and write the lossless marks by name
+- **mdast:** add a lossless tree that keeps every byte in node.data.lossless
+
+### Fixed
+
+- **mdast:** keep a node whose lossless trivia a transform dropped, and cover every branch
+- **editor:** drop the unreachable extensions check at a footnote label's [
+- **editor:** drop the unreachable fallback of a [ in footnote label link text
+- **editor:** read an internal link at a footnote label's [ and a [ in its link text like the editor
+- **syntax:** read lazy table rows of a quote or list item as Obsidian does
+- **editor:** read escaped label brackets and internal links in footnote labels as the editor does
+- **editor:** match the live editor on every spec example and measured document
+
+### Documentation
+
+- **lossless:** measure the lossless tree cost and keep it opt-in
+
 ## 1.1.0
 
 This release has 3 new features, 9 fixes, 2 improvements and 7 documentation changes. 18 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
