@@ -25,7 +25,10 @@ import type {
   Extension as FromMarkdownExtension,
   Handle
 } from 'mdast-util-from-markdown';
-import type { Math } from 'mdast-util-math';
+import type {
+  Math,
+  InlineMath as MdastInlineMath
+} from 'mdast-util-math';
 import type { Token } from 'micromark-util-types';
 
 import { fromMarkdown } from 'mdast-util-from-markdown';
@@ -47,11 +50,6 @@ import {
   micromarkObsidianMarkdown,
   ObsidianToken
 } from './micromark.ts';
-
-/**
- * Inline math, `$tex$` or `$$tex$$` inside a paragraph: the node of `mdast-util-math`.
- */
-export type { InlineMath } from 'mdast-util-math';
 
 /**
  * A block id, `^id` at the end of a block.
@@ -141,6 +139,11 @@ export interface InlineFootnote extends Parent {
    */
   readonly type: 'inlineFootnote';
 }
+
+/**
+ * Inline math, `$tex$` or `$$tex$$` inside a paragraph: the `InlineMath` node of `mdast-util-math`.
+ */
+export type InlineMath = MdastInlineMath;
 
 /**
  * An internal link, `[[target]]`.
