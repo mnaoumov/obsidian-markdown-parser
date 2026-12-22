@@ -47,24 +47,26 @@ import type {
   Tag
 } from './mdast.ts';
 
+/* eslint-disable typescript-dev-toolkit/readonly-interface-members -- Every package that declares a key of this map must give it the same modifiers, and the micromark and mdast packages use none. */
 declare module 'mdast-util-to-markdown' {
   interface ConstructNameMap {
     /**
      * A footnote definition, `[^label]: content`.
      */
-    readonly footnoteDefinition: 'footnoteDefinition';
+    footnoteDefinition: 'footnoteDefinition';
 
     /**
      * The content of a highlight, `==text==`.
      */
-    readonly highlight: 'highlight';
+    highlight: 'highlight';
 
     /**
      * The content of an inline footnote, `^[text]`.
      */
-    readonly inlineFootnote: 'inlineFootnote';
+    inlineFootnote: 'inlineFootnote';
   }
 }
+/* eslint-enable typescript-dev-toolkit/readonly-interface-members -- Only the augmentation above shares its keys with other packages. */
 
 /**
  * The processor `remark-stringify` reads its extensions from: the `data()` of a `unified` processor.
