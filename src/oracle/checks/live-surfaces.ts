@@ -624,7 +624,7 @@ function linkItemOf(source: LinkItemSource): LinkItem {
 }
 
 function linkItems(cache: CachedMetadata): LinkItem[] {
-  return [...(cache.links ?? []), ...(cache.embeds ?? []), ...(cache.frontmatterLinks ?? [])].map((item) => linkItemOf(item as LinkItemSource));
+  return [...(cache.links ?? []), ...(cache.embeds ?? []), ...(cache.frontmatterLinks ?? [])].map((item) => linkItemOf(item));
 }
 
 // The new text of a link to a target, which it resolves to: the name it wrote, with or without its extension, swapped

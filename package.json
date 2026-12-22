@@ -158,7 +158,7 @@
     "@eslint/js": "^10.0.1",
     "@mnaoumov/obsidian-dev-toolkit": "^16.5.0",
     "@mnaoumov/obsidian-lib": "^13.2.0",
-    "@mnaoumov/typescript-dev-toolkit": "^14.1.4",
+    "@mnaoumov/typescript-dev-toolkit": "^15.6.0",
     "@mnaoumov/typescript-lib": "^4.2.0",
     "@resvg/resvg-js": "^2.6.2",
     "@stylistic/eslint-plugin": "^6.1.0",
