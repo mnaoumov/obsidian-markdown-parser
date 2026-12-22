@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 1.2.1
+
+This release has 1 fix. 4 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### Fixed
+
+- **mdast:** make the type declarations compile beside mdast-util-math and mdast-util-gfm-footnote
+
 ## 1.2.0
 
 This release has 2 new features, 7 fixes and 1 documentation change. 6 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
