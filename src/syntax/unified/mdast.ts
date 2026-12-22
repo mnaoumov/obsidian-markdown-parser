@@ -25,6 +25,7 @@ import type {
   Extension as FromMarkdownExtension,
   Handle
 } from 'mdast-util-from-markdown';
+import type { Math } from 'mdast-util-math';
 import type { Token } from 'micromark-util-types';
 
 import { fromMarkdown } from 'mdast-util-from-markdown';
@@ -46,6 +47,11 @@ import {
   micromarkObsidianMarkdown,
   ObsidianToken
 } from './micromark.ts';
+
+/**
+ * Inline math, `$tex$` or `$$tex$$` inside a paragraph: the node of `mdast-util-math`.
+ */
+export type { InlineMath } from 'mdast-util-math';
 
 /**
  * A block id, `^id` at the end of a block.
@@ -137,16 +143,6 @@ export interface InlineFootnote extends Parent {
 }
 
 /**
- * Inline math, `$tex$` or `$$tex$$` inside a paragraph, as `mdast-util-math` names it.
- */
-export interface InlineMath extends Literal {
-  /**
-   * The node type.
-   */
-  readonly type: 'inlineMath';
-}
-
-/**
  * An internal link, `[[target]]`.
  */
 export interface InternalLink extends InternalLinkFields, Node {
@@ -180,14 +176,10 @@ export interface InternalLinkFields {
 }
 
 /**
- * A math block, `$$` lines, as `mdast-util-math` names it.
+ * A math block, `$$` lines: the `Math` node of `mdast-util-math`. {@link parseMdast} sets no `meta`, because Obsidian
+ * reads the rest of the opening line as math.
  */
-export interface MathBlock extends Literal {
-  /**
-   * The node type.
-   */
-  readonly type: 'math';
-}
+export type MathBlock = Math;
 
 /**
  * An inline comment, `%%text%%`.
@@ -225,46 +217,44 @@ export interface Tag extends Node {
   readonly type: 'tag';
 }
 
+// `math` and `inlineMath` are not declared here: the import of `mdast-util-math` brings its own declarations of them.
+/* eslint-disable typescript-dev-toolkit/readonly-interface-members -- Every package that declares a key of these maps must give it the same modifiers, and the mdast packages use none. */
 declare module 'mdast' {
   interface BlockContentMap {
-    readonly callout: Callout;
-    readonly math: MathBlock;
-    readonly obsidianCommentBlock: ObsidianCommentBlock;
+    callout: Callout;
+    obsidianCommentBlock: ObsidianCommentBlock;
   }
 
   interface ListItem {
     /**
      * The task marker's character, between `[` and `]`, or `null` for an item that is no task.
      */
-    // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- The mdast transform attaches the task marker after parsing the list item.
     task?: null | string | undefined;
   }
 
   interface PhrasingContentMap {
-    readonly blockId: BlockId;
-    readonly embed: Embed;
-    readonly highlight: Highlight;
-    readonly inlineFootnote: InlineFootnote;
-    readonly inlineMath: InlineMath;
-    readonly internalLink: InternalLink;
-    readonly obsidianComment: ObsidianComment;
-    readonly tag: Tag;
+    blockId: BlockId;
+    embed: Embed;
+    highlight: Highlight;
+    inlineFootnote: InlineFootnote;
+    internalLink: InternalLink;
+    obsidianComment: ObsidianComment;
+    tag: Tag;
   }
 
   interface RootContentMap {
-    readonly blockId: BlockId;
-    readonly callout: Callout;
-    readonly embed: Embed;
-    readonly highlight: Highlight;
-    readonly inlineFootnote: InlineFootnote;
-    readonly inlineMath: InlineMath;
-    readonly internalLink: InternalLink;
-    readonly math: MathBlock;
-    readonly obsidianComment: ObsidianComment;
-    readonly obsidianCommentBlock: ObsidianCommentBlock;
-    readonly tag: Tag;
+    blockId: BlockId;
+    callout: Callout;
+    embed: Embed;
+    highlight: Highlight;
+    inlineFootnote: InlineFootnote;
+    internalLink: InternalLink;
+    obsidianComment: ObsidianComment;
+    obsidianCommentBlock: ObsidianCommentBlock;
+    tag: Tag;
   }
 }
+/* eslint-enable typescript-dev-toolkit/readonly-interface-members -- Only the augmentation above shares its keys with other packages. */
 
 /**
  * Where each node of the Obsidian syntax goes in mdast: a node type, or a field of a node.

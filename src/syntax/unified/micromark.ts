@@ -114,51 +114,53 @@ export const ObsidianToken = {
   Peek: 'ObsidianPeek'
 } as const;
 
+/* eslint-disable typescript-dev-toolkit/readonly-interface-members -- Every package that declares a key of this map must give it the same modifiers, and the micromark and mdast packages use none. */
 declare module 'micromark-util-types' {
   interface TokenTypeMap {
-    readonly BlockId: 'BlockId';
-    readonly BlockIdMark: 'BlockIdMark';
-    readonly Callout: 'Callout';
-    readonly CalloutFold: 'CalloutFold';
-    readonly CalloutMark: 'CalloutMark';
-    readonly CalloutTitle: 'CalloutTitle';
-    readonly CalloutType: 'CalloutType';
-    readonly Embed: 'Embed';
-    readonly FootnoteDefinition: 'FootnoteDefinition';
-    readonly FootnoteLabel: 'FootnoteLabel';
-    readonly FootnoteMark: 'FootnoteMark';
-    readonly FootnoteReference: 'FootnoteReference';
-    readonly FrontMatter: 'FrontMatter';
-    readonly FrontMatterContent: 'FrontMatterContent';
-    readonly FrontMatterMark: 'FrontMatterMark';
-    readonly Highlight: 'Highlight';
-    readonly HighlightMark: 'HighlightMark';
-    readonly InlineFootnote: 'InlineFootnote';
-    readonly InlineMath: 'InlineMath';
-    readonly InternalLink: 'InternalLink';
-    readonly InternalLinkAlias: 'InternalLinkAlias';
-    readonly InternalLinkAliasMark: 'InternalLinkAliasMark';
-    readonly InternalLinkMark: 'InternalLinkMark';
-    readonly InternalLinkPath: 'InternalLinkPath';
-    readonly InternalLinkSubpath: 'InternalLinkSubpath';
-    readonly MathBlock: 'MathBlock';
-    readonly MathMark: 'MathMark';
-    readonly ObsidianComment: 'ObsidianComment';
-    readonly ObsidianCommentBlock: 'ObsidianCommentBlock';
-    readonly ObsidianCommentMark: 'ObsidianCommentMark';
-    readonly ObsidianContent: 'ObsidianContent';
-    readonly ObsidianFootnoteDefinitionIndent: 'ObsidianFootnoteDefinitionIndent';
-    readonly ObsidianHighlightSequence: 'ObsidianHighlightSequence';
-    readonly ObsidianLineEnding: 'ObsidianLineEnding';
-    readonly ObsidianPart: 'ObsidianPart';
-    readonly ObsidianPeek: 'ObsidianPeek';
-    readonly Tag: 'Tag';
-    readonly TagMark: 'TagMark';
-    readonly TagName: 'TagName';
-    readonly Task: 'Task';
-    readonly TaskMarker: 'TaskMarker';
+    BlockId: 'BlockId';
+    BlockIdMark: 'BlockIdMark';
+    Callout: 'Callout';
+    CalloutFold: 'CalloutFold';
+    CalloutMark: 'CalloutMark';
+    CalloutTitle: 'CalloutTitle';
+    CalloutType: 'CalloutType';
+    Embed: 'Embed';
+    FootnoteDefinition: 'FootnoteDefinition';
+    FootnoteLabel: 'FootnoteLabel';
+    FootnoteMark: 'FootnoteMark';
+    FootnoteReference: 'FootnoteReference';
+    FrontMatter: 'FrontMatter';
+    FrontMatterContent: 'FrontMatterContent';
+    FrontMatterMark: 'FrontMatterMark';
+    Highlight: 'Highlight';
+    HighlightMark: 'HighlightMark';
+    InlineFootnote: 'InlineFootnote';
+    InlineMath: 'InlineMath';
+    InternalLink: 'InternalLink';
+    InternalLinkAlias: 'InternalLinkAlias';
+    InternalLinkAliasMark: 'InternalLinkAliasMark';
+    InternalLinkMark: 'InternalLinkMark';
+    InternalLinkPath: 'InternalLinkPath';
+    InternalLinkSubpath: 'InternalLinkSubpath';
+    MathBlock: 'MathBlock';
+    MathMark: 'MathMark';
+    ObsidianComment: 'ObsidianComment';
+    ObsidianCommentBlock: 'ObsidianCommentBlock';
+    ObsidianCommentMark: 'ObsidianCommentMark';
+    ObsidianContent: 'ObsidianContent';
+    ObsidianFootnoteDefinitionIndent: 'ObsidianFootnoteDefinitionIndent';
+    ObsidianHighlightSequence: 'ObsidianHighlightSequence';
+    ObsidianLineEnding: 'ObsidianLineEnding';
+    ObsidianPart: 'ObsidianPart';
+    ObsidianPeek: 'ObsidianPeek';
+    Tag: 'Tag';
+    TagMark: 'TagMark';
+    TagName: 'TagName';
+    Task: 'Task';
+    TaskMarker: 'TaskMarker';
   }
 }
+/* eslint-enable typescript-dev-toolkit/readonly-interface-members -- Only the augmentation above shares its keys with other packages. */
 
 const Char = {
   Asterisk: codeOf('*'),
