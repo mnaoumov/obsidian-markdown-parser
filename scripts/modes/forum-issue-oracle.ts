@@ -8,7 +8,7 @@
  * reads Source mode's and Live Preview's `.cm-content` as the user sees it, and for the owner's report samples the
  * reading view's code blocks as Prism highlighted them.
  *
- * Usage: `jiti scripts/modes/forum-issue-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]`.
+ * Usage: `node scripts/modes/forum-issue-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]`.
  */
 
 import { format } from '@mnaoumov/typescript-dev-toolkit/formatters/dprint';

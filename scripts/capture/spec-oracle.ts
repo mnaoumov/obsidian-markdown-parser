@@ -16,7 +16,7 @@
  * (`src/oracle/obsidian-markdown/cases.ts`), into `oracle/obsidian-markdown-obsidian-<version>.json`, which
  * `src/oracle/obsidian-markdown/obsidian-markdown.ts` compares with that spec.
  *
- * Usage: `jiti scripts/capture/spec-oracle.ts [--examples obsidian-markdown] [--obsidian-version <version>] [--out-dir <directory>]`.
+ * Usage: `node scripts/capture/spec-oracle.ts [--examples obsidian-markdown] [--obsidian-version <version>] [--out-dir <directory>]`.
  */
 
 /// <reference lib="dom.iterable" />

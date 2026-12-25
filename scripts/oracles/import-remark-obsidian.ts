@@ -11,7 +11,7 @@
  * Anything else is counted as skipped. A case keeps the test it came from and whether the test passed options, since
  * Obsidian has none and such a case may assert a behaviour Obsidian does not have.
  *
- * Usage: `jiti scripts/oracles/import-remark-obsidian.ts --source <remark-obsidian checkout> [--files a.test.ts,b.test.ts]`.
+ * Usage: `node scripts/oracles/import-remark-obsidian.ts --source <remark-obsidian checkout> [--files a.test.ts,b.test.ts]`.
  */
 
 import type {

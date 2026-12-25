@@ -5,7 +5,7 @@
  * hand-written forms of each format that work and how the links Obsidian writes fare, then the heading collisions
  * (`src/oracle/links/link-parity.ts`, `docs/link-parity.md`).
  *
- * Usage: `jiti scripts/links/link-parity.ts [--obsidian-version <version>]`. The oracle is read from `ORACLE_DIRECTORY`, by
+ * Usage: `node scripts/links/link-parity.ts [--obsidian-version <version>]`. The oracle is read from `ORACLE_DIRECTORY`, by
  * default `oracle/`.
  */
 

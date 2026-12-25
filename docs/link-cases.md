@@ -12,7 +12,7 @@ The owner's forum reports name link behaviour that shows only in a live vault, i
 ## How it is measured
 
 ```sh
-npx jiti scripts/links/link-cases-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]
+node scripts/links/link-cases-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]
 npm run link-cases
 ```
 

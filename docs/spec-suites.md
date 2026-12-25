@@ -9,7 +9,7 @@ Every parser adapter is checked against the CommonMark spec suite, and against t
 - `spec/commonmark-0.31.2.json` is the [CommonMark spec 0.31.2](https://spec.commonmark.org/0.31.2/) suite, 652 examples. It is the published `spec.json` of that release, with a final line break.
 - `spec/gfm-0.29.0.gfm.13.json` is the [GFM spec](https://github.github.com/gfm/) of `cmark-gfm` 0.29.0.gfm.13 (`test/spec.txt`), 670 examples. Each example of an extension lists it in `extensions`: 8 `table`, 2 `strikethrough`, 11 `autolink` and 1 `tagfilter`. The two task list examples are marked `disabled` in the spec, and `cmark-gfm` does not run them either, so they are left out.
 
-`scripts/capture/spec-json.ts` turns a spec's `spec.txt` into that JSON the way the spec's own `spec_tests.py` reads it: `jiti scripts/capture/spec-json.ts <spec.txt> <out.json>`. On the CommonMark spec it gives the published `spec.json` byte for byte.
+`scripts/capture/spec-json.ts` turns a spec's `spec.txt` into that JSON the way the spec's own `spec_tests.py` reads it: `node scripts/capture/spec-json.ts <spec.txt> <out.json>`. On the CommonMark spec it gives the published `spec.json` byte for byte.
 
 Both specs are under CC-BY-SA 4.0, attributed in [`THIRD-PARTY-NOTICES.md`](../THIRD-PARTY-NOTICES.md).
 

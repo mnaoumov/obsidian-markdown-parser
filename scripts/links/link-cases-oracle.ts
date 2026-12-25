@@ -9,7 +9,7 @@
  *
  * Every wait is done from Node between short calls into the app, since one call is capped at 30 s.
  *
- * Usage: `jiti scripts/links/link-cases-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]`.
+ * Usage: `node scripts/links/link-cases-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]`.
  */
 
 import { disposeAsync } from '@mnaoumov/typescript-lib/disposable';

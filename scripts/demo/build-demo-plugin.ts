@@ -10,7 +10,7 @@
  * mode files, and every mode's `require` of the library resolves to `runmode.node.js`, which is what the require cache
  * trick does in Node.
  *
- * Usage: `jiti scripts/demo/build-demo-plugin.ts [--watch]`.
+ * Usage: `node scripts/demo/build-demo-plugin.ts [--watch]`.
  */
 
 import type { Plugin } from 'esbuild';

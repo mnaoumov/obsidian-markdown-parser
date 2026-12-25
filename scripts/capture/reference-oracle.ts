@@ -7,7 +7,7 @@
  * takes it for. It runs `cmark-gfm` through the Python `cmarkgfm` binding, which bundles it, with `uv`; there is no
  * JavaScript build of that release.
  *
- * Usage: `jiti scripts/capture/reference-oracle.ts`. It writes `oracle/reference-cmark-gfm-0.29.0.gfm.13.json`, and needs to
+ * Usage: `node scripts/capture/reference-oracle.ts`. It writes `oracle/reference-cmark-gfm-0.29.0.gfm.13.json`, and needs to
  * run again when a GFM quirk probe is added or changed.
  */
 

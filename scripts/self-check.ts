@@ -11,7 +11,7 @@
  *
  * The oracles are the pinned version's, or those `ORACLE_OBSIDIAN_VERSION` and `ORACLE_DIRECTORY` name.
  *
- * Usage: `jiti scripts/self-check.ts [--count <n>] [--seed <n>] [--per-key <n>] [--oracles] [--engines] [--live-surfaces] [--out <file>]`.
+ * Usage: `node scripts/self-check.ts [--count <n>] [--seed <n>] [--per-key <n>] [--oracles] [--engines] [--live-surfaces] [--out <file>]`.
  */
 
 import {

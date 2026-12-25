@@ -53,15 +53,17 @@ const NORMAL_TABLE_RE = /^\|(?:[^|]+\|)+?\s*$/u;
 const NORMAL_TABLE_ROW_RE = /^\|/u;
 const TABLE_DELIMITER_CELL_RE = /^\s*(?::\s*)?-+(?:\s*:)?\s*$/u;
 
-const enum LinkType {
-  None = 0,
-  Barelink = 1,
-  Footref = 2,
-  Normal = 3,
-  Footnote = 4,
-  Barelink2 = 5,
-  Footref2 = 6
-}
+const LinkType = {
+  Barelink: 1,
+  Barelink2: 5,
+  Footnote: 4,
+  Footref: 2,
+  Footref2: 6,
+  None: 0,
+  Normal: 3
+} as const;
+
+type LinkType = (typeof LinkType)[keyof typeof LinkType];
 
 const LINK_STYLE = new Map<LinkType, string>([
   [LinkType.Barelink, 'hmd-barelink'],
@@ -71,17 +73,19 @@ const LINK_STYLE = new Map<LinkType, string>([
   [LinkType.Footref2, 'hmd-footref2']
 ]);
 
-const enum NextMaybe {
-  None = 0,
-  FrontMatter = 1,
-  FrontMatterEnd = 2
-}
+const NextMaybe = {
+  FrontMatter: 1,
+  FrontMatterEnd: 2,
+  None: 0
+} as const;
 
-const enum TableType {
-  None = 0,
-  Simple = 1,
-  Normal = 2
-}
+type NextMaybe = (typeof NextMaybe)[keyof typeof NextMaybe];
+
+const TableType = {
+  None: 0,
+  Normal: 2,
+  Simple: 1
+} as const;
 
 /**
  * The editor mode.
@@ -141,6 +145,8 @@ interface ExitInfo {
   readonly endPos: number;
   readonly style?: string;
 }
+
+type TableType = (typeof TableType)[keyof typeof TableType];
 
 const TAG_RE = /^[^\u{2000}-\u{206F}\u{2E00}-\u{2E7F}'!"#$%&()*+,.:;<=>?@^`{|}~[\]\\\s]+/u;
 

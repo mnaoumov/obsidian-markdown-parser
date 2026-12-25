@@ -114,8 +114,11 @@ const SetextHeadingParserClass = ensureNonNullable(findSetextHeadingParserClass(
  */
 class ObsidianLinkReferenceParser implements LeafBlockParser {
   private isFailed = false;
+  private readonly isSingleLineSetext: boolean;
 
-  public constructor(private readonly isSingleLineSetext: boolean) {}
+  public constructor(isSingleLineSetext: boolean) {
+    this.isSingleLineSetext = isSingleLineSetext;
+  }
 
   public finish(cx: BlockContext, leaf: LeafBlock): boolean {
     const definition = this.isFailed ? null : parseObsidianDefinition(leaf.content, true);
@@ -154,9 +157,11 @@ class ObsidianLinkReferenceParser implements LeafBlockParser {
  */
 class ObsidianTableParser implements LeafBlockParser {
   private readonly hasLeadingPipe: boolean;
+  private readonly header: HeaderLine;
   private rows: Element[] | false | null = null;
 
-  public constructor(private readonly header: HeaderLine) {
+  public constructor(header: HeaderLine) {
+    this.header = header;
     this.hasLeadingPipe = hasObsidianTableLeadingPipe(header.text);
   }
 

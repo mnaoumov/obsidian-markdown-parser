@@ -14,7 +14,7 @@
  * call to `render`, when that argument is a string, a template without substitutions, or a `for ... of` variable over an
  * array of those. Anything else is counted as skipped.
  *
- * Usage: `jiti scripts/oracles/import-obsidian-markdown.ts --source <obsidian-markdown checkout>`.
+ * Usage: `node scripts/oracles/import-obsidian-markdown.ts --source <obsidian-markdown checkout>`.
  */
 
 import type {

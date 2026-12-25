@@ -11,7 +11,7 @@
  * The editor loads some sub-modes lazily (sTeX for math among them), so the script first opens a warm-up document
  * that uses every one of them, and it re-reads each document's tree until two reads agree.
  *
- * Usage: `jiti scripts/capture/oracle.ts [--per-set 300] [--seed 12345] [--obsidian-version <version>] [--out-dir <directory>]`.
+ * Usage: `node scripts/capture/oracle.ts [--per-set 300] [--seed 12345] [--obsidian-version <version>] [--out-dir <directory>]`.
  */
 
 import { format } from '@mnaoumov/typescript-dev-toolkit/formatters/dprint';

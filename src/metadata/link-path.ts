@@ -15,14 +15,20 @@ export type WorkerFailureTrigger = 'blankLinkDestination' | 'hasOwnPropertyKey';
  */
 export class WorkerFailure extends Error {
   /**
+   * What makes the worker throw.
+   */
+  public readonly trigger: WorkerFailureTrigger;
+
+  /**
    * Creates the failure.
    *
    * @param trigger - What makes the worker throw.
    * @param message - Where the worker throws.
    */
-  public constructor(public readonly trigger: WorkerFailureTrigger, message: string) {
+  public constructor(trigger: WorkerFailureTrigger, message: string) {
     super(message);
     this.name = 'WorkerFailure';
+    this.trigger = trigger;
   }
 }
 
