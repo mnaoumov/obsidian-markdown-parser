@@ -71,6 +71,20 @@
       "check": "node -e \"const fs=require('node:fs');for(const p of ['svgo'])console.log(JSON.parse(fs.readFileSync('node_modules/'+p+'/package.json','utf8')).dependencies['css-what'])\"",
       "expect": "^7.0.0",
       "manualCheck": "Remove the override when svgo declares css-what ^8.1.0 or later. Re-run npm audit, docs:build and the integration suites."
+    },
+    "css-select": {
+      "section": "overrides",
+      "why": "Clears the six domutils advisories of 2026-12-22 (GHSA-42h4-gpjh-8xhf, GHSA-5pwf-qwq7-cwxj, GHSA-67qx-9g9r-35qr, GHSA-f3vc-4w2g-4762, GHSA-pvqx-4ghw-x6gp, GHSA-qx47-vpjg-465w; domutils <=4.0.2, patched in 4.1.0). Reached only through the docs site: astro -> svgo -> css-select 6, which declares domutils ^3.2.2; css-select 7 declares domutils ^4. css-select 7 is an ES module only, which svgo 4 loads, and svgo passes its own adapter, so nothing calls the isTag that domutils 4 removed. A repository that holds cheerio (webdriverio) must not copy this as a domutils override: cheerio-select breaks on domutils 4.",
+      "check": "npm view svgo@latest dependencies.css-select",
+      "expect": "^6.0.0",
+      "manualCheck": "When the newest svgo declares css-select ^7 and astro takes that svgo, drop the override and this entry, and re-run `npm audit` and `npm run docs:build`."
+    },
+    "satteri": {
+      "section": "devDependencies",
+      "why": "Held on 0.11 (tilde) so the sweep does not float it to 0.12.0 (published 2026-12-21), which npm cannot resolve: @mnaoumov/typescript-dev-toolkit 15.5.0 declares the optional peer satteri ^0.10.5 || ^0.11.6, and @astrojs/markdown-satteri 0.5.0 depends on satteri ^0.11.7.",
+      "check": "node -e \"const fs=require('node:fs');process.stdout.write(JSON.parse(fs.readFileSync('node_modules/@mnaoumov/typescript-dev-toolkit/package.json','utf8')).peerDependencies.satteri)\"",
+      "expect": "^0.10.5 || ^0.11.6",
+      "manualCheck": "Go back to a caret range once typescript-dev-toolkit peer-accepts satteri ^0.12.0 (and @astrojs/markdown-satteri depends on it). Re-run the sweep and the docs build."
     }
   }
 }
