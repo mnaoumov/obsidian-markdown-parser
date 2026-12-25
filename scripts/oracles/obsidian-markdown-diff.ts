@@ -5,7 +5,7 @@
  * differ from Obsidian, on the examples and test inputs of `oracle/obsidian-markdown-obsidian-<version>.json`
  * (`src/oracle/obsidian-markdown/obsidian-markdown.ts`), with the markdown and both sides of each difference.
  *
- * Usage: `jiti scripts/oracles/obsidian-markdown-diff.ts [--quiet]`.
+ * Usage: `node scripts/oracles/obsidian-markdown-diff.ts [--quiet]`.
  */
 
 import { parseArgs } from 'node:util';

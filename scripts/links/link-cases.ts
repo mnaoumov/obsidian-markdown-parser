@@ -4,7 +4,7 @@
  * Prints the link case oracle's judgement as a markdown table: per case, every link of its note, where it leads and how
  * it fared, and the links `generateMarkdownLink` wrote (`src/oracle/links/link-cases.ts`, `docs/link-cases.md`).
  *
- * Usage: `jiti scripts/links/link-cases.ts [--obsidian-version <version>]`. The oracle is read from `ORACLE_DIRECTORY`, by
+ * Usage: `node scripts/links/link-cases.ts [--obsidian-version <version>]`. The oracle is read from `ORACLE_DIRECTORY`, by
  * default `oracle/`.
  */
 

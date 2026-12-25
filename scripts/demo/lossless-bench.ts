@@ -12,7 +12,7 @@
  * after a full collection, so it is only measured for the parse arms, whose results are trees. Peak resident set is
  * measured apart, in a process of its own per arm and run, which does one pass.
  *
- * Usage: `jiti scripts/demo/lossless-bench.ts [--runs <n>] [--passes <n>]`.
+ * Usage: `node scripts/demo/lossless-bench.ts [--runs <n>] [--passes <n>]`.
  */
 
 import { spawnSync } from 'node:child_process';

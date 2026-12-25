@@ -4,9 +4,9 @@
  * Scores the tokenizer against an oracle file, giving the classes of the Obsidian version the file was read from.
  *
  * Usage:
- * - `jiti scripts/oracles/oracle-diff.ts [--oracle <file>]`: the number of exact documents, and the classes that disagree most.
- * - `jiti scripts/oracles/oracle-diff.ts --show <id>...`: line by line, where chosen documents disagree.
- * - `jiti scripts/oracles/oracle-diff.ts --failing <n>`: the ids of the first `n` documents that disagree.
+ * - `node scripts/oracles/oracle-diff.ts [--oracle <file>]`: the number of exact documents, and the classes that disagree most.
+ * - `node scripts/oracles/oracle-diff.ts --show <id>...`: line by line, where chosen documents disagree.
+ * - `node scripts/oracles/oracle-diff.ts --failing <n>`: the ids of the first `n` documents that disagree.
  */
 
 import { readFileSync } from 'node:fs';

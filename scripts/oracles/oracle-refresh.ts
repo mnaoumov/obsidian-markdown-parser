@@ -19,7 +19,7 @@
  * The output directory is `oracle/`, so a newer version's files land beside the pinned ones. A re-read of the pinned
  * version itself goes to a temporary directory instead, so it never overwrites the files the suites check against.
  *
- * Usage: `jiti scripts/oracles/oracle-refresh.ts [--obsidian-version <version>] [--out-dir <directory>] [--only <oracle>,...]
+ * Usage: `node scripts/oracles/oracle-refresh.ts [--obsidian-version <version>] [--out-dir <directory>] [--only <oracle>,...]
  * [--skip-drift] [--skip-differential]`, where an oracle is `classes`, `spec`, `quirk-probes`, `forum-issues`, `editing-modes`, `live-surfaces`, `link-parity`,
  * `special-names`, `link-cases` or `worker`.
  */
@@ -98,7 +98,6 @@ type OracleName = typeof ORACLES[number];
 
 const here = join(dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = join(here, '..');
-const jitiCli = join(repoRoot, 'node_modules', 'jiti', 'lib', 'jiti-cli.mjs');
 
 const { values } = parseArgs({
   options: {
@@ -141,8 +140,8 @@ async function readInstance(): Promise<InstanceRead> {
 }
 
 function run(script: string, arguments_: readonly string[]): void {
-  console.log(`\n> jiti scripts/${script} ${arguments_.join(' ')}`);
-  const result = spawnSync(process.execPath, [jitiCli, join(here, script), ...arguments_], { cwd: repoRoot, stdio: 'inherit' });
+  console.log(`\n> node scripts/${script} ${arguments_.join(' ')}`);
+  const result = spawnSync(process.execPath, [join(here, script), ...arguments_], { cwd: repoRoot, stdio: 'inherit' });
   if (result.status !== 0) {
     throw new Error(`scripts/${script} failed with exit code ${String(result.status)}`);
   }
@@ -209,12 +208,12 @@ try {
 
 if (!values['skip-drift']) {
   console.log('');
-  const result = spawnSync(process.execPath, [jitiCli, join(here, 'oracles/oracle-drift.ts'), '--to-version', version, '--to-dir', outDirectory], { cwd: repoRoot, stdio: 'inherit' });
+  const result = spawnSync(process.execPath, [join(here, 'oracles/oracle-drift.ts'), '--to-version', version, '--to-dir', outDirectory], { cwd: repoRoot, stdio: 'inherit' });
   process.exitCode = result.status ?? 1;
 }
 if (!values['skip-differential']) {
   console.log('');
-  const result = spawnSync(process.execPath, [jitiCli, join(here, 'oracles/release-differential.ts'), '--to-version', version, '--to-dir', outDirectory], { cwd: repoRoot, stdio: 'inherit' });
+  const result = spawnSync(process.execPath, [join(here, 'oracles/release-differential.ts'), '--to-version', version, '--to-dir', outDirectory], { cwd: repoRoot, stdio: 'inherit' });
   if (result.status !== 0) {
     process.exitCode = result.status ?? 1;
   }

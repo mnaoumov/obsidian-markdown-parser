@@ -27,7 +27,7 @@
  * `oracle/special-names-normalization-obsidian-<version>.json`, or with `--android` as well on Android, to
  * `oracle/special-names-normalization-android-obsidian-<version>.json`.
  *
- * Usage: `jiti scripts/links/special-names-oracle.ts [--obsidian-version <version>] [--android [--serial <serial>]] [--normalization] [--out-dir <directory>]`.
+ * Usage: `node scripts/links/special-names-oracle.ts [--obsidian-version <version>] [--android [--serial <serial>]] [--normalization] [--out-dir <directory>]`.
  */
 
 /// <reference lib="dom.iterable" />

@@ -138,7 +138,7 @@ The lossless tree stays opt-in, because it is not cheap enough to be the default
 | `parseLossless` over `parseMdast` | 11.0 % | 29.8 % | 55.9 % | 3.2 % |
 | `editMarkdown` with `lossless: true` over without | 10.7 % | 37.1 % | - | -0.2 % |
 
-The trees of the whole corpus keep 18.1 MB of heap with the trivia and 11.6 MB without it, the same in every run. The times come from a machine busy with other work, so their spread is wide: the paired overhead ranged from -12 to 54 percent. Run `jiti scripts/demo/lossless-bench.ts [--runs <n>] [--passes <n>]` to measure again.
+The trees of the whole corpus keep 18.1 MB of heap with the trivia and 11.6 MB without it, the same in every run. The times come from a machine busy with other work, so their spread is wide: the paired overhead ranged from -12 to 54 percent. Run `node scripts/demo/lossless-bench.ts [--runs <n>] [--passes <n>]` to measure again.
 
 ## Limits
 

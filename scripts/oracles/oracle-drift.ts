@@ -15,7 +15,7 @@
  *
  * It exits 1 when the parser does not match the newer version where it matches the older one, or a suite fails.
  *
- * Usage: `jiti scripts/oracles/oracle-drift.ts --to-version <version> [--to-dir <directory>] [--from-version <version>]
+ * Usage: `node scripts/oracles/oracle-drift.ts --to-version <version> [--to-dir <directory>] [--from-version <version>]
  * [--from-dir <directory>] [--examples <n>] [--skip-tests]`. Both directories default to `oracle/`, and the older
  * version to the pinned one.
  */

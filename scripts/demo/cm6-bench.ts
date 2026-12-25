@@ -7,7 +7,7 @@
  *
  * The documents are the oracle corpora's texts, repeated to the requested line counts.
  *
- * Usage: `jiti scripts/demo/cm6-bench.ts [--lines <n>]... [--runs <n>]`.
+ * Usage: `node scripts/demo/cm6-bench.ts [--lines <n>]... [--runs <n>]`.
  */
 
 import type {

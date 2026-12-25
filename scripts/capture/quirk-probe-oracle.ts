@@ -6,7 +6,7 @@
  * DOM, with `strictLineBreaks: true`, and its metadata worker's sections to `oracle/quirk-probes-obsidian-<version>.json`.
  * The DOM is normalized as `scripts/capture/spec-oracle.ts` normalizes it.
  *
- * Usage: `jiti scripts/capture/quirk-probe-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]`.
+ * Usage: `node scripts/capture/quirk-probe-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]`.
  */
 
 /// <reference lib="dom.iterable" />

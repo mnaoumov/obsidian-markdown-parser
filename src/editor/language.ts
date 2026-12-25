@@ -185,6 +185,8 @@ class EditorClassParse implements PartialParse {
   private readonly chunks: Tree[] = [];
   private chunkStart: number;
   private readonly from: number;
+  private readonly host: EditorClassHost;
+  private readonly input: Input;
   private lineIndex: number;
   private readonly lineTexts = new Map<number, string>();
   private readonly reusableFragments: ReusableFragment[] = [];
@@ -192,11 +194,13 @@ class EditorClassParse implements PartialParse {
   private readonly to: number;
 
   public constructor(
-    private readonly host: EditorClassHost,
-    private readonly input: Input,
+    host: EditorClassHost,
+    input: Input,
     fragments: readonly TreeFragment[],
     ranges: readonly ParseRange[]
   ) {
+    this.host = host;
+    this.input = input;
     const [first, ...rest] = ranges;
     if (!first || rest.length > 0) {
       throw new Error('The editor-class language parses exactly one range');
@@ -426,8 +430,11 @@ class EditorClassParse implements PartialParse {
 /* eslint-enable unicorn/consistent-class-member-order -- The rule is off for EditorClassParse only. */
 
 class EditorClassParser extends Parser {
-  public constructor(private readonly host: EditorClassHost) {
+  private readonly host: EditorClassHost;
+
+  public constructor(host: EditorClassHost) {
     super();
+    this.host = host;
   }
 
   public override createParse(input: Input, fragments: readonly TreeFragment[], ranges: readonly ParseRange[]): PartialParse {

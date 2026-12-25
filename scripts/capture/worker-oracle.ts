@@ -14,7 +14,7 @@
  * `obsidian-versions` checkout beside this repository, whose `obsidian.asar/package.json` gives the version.
  * `scripts/oracles/oracle-refresh.ts` instead hands it the worker of the instance it reads the other oracles from.
  *
- * Usage: `jiti scripts/capture/worker-oracle.ts [--worker <path to worker.js>] [--obsidian-version <version>] [--per-set <n>]
+ * Usage: `node scripts/capture/worker-oracle.ts [--worker <path to worker.js>] [--obsidian-version <version>] [--per-set <n>]
  * [--seed <n>] [--out-dir <directory>]`.
  */
 

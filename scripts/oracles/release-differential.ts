@@ -13,7 +13,7 @@
  *
  * It is a report, not a gate: it exits 0 unless a judge run fails.
  *
- * Usage: `jiti scripts/oracles/release-differential.ts --to-version <version> [--to-dir <directory>] [--from-version <version>]
+ * Usage: `node scripts/oracles/release-differential.ts --to-version <version> [--to-dir <directory>] [--from-version <version>]
  * [--from-dir <directory>] [--out-dir <directory>]`. Both directories default to `oracle/`, the older version to the
  * pinned one, and the output directory to `dist/release-differential/<from>-to-<to>`.
  */
@@ -75,7 +75,6 @@ interface SideTable {
 
 const here = join(dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = join(here, '..');
-const jitiCli = join(repoRoot, 'node_modules', 'jiti', 'lib', 'jiti-cli.mjs');
 
 const { values } = parseArgs({
   options: {
@@ -117,8 +116,8 @@ function reportPath(side: Side, name: string): string {
 }
 
 function run(side: Side, script: string, arguments_: readonly string[]): void {
-  console.log(`\n> ${side.version}: jiti scripts/${script} ${arguments_.join(' ')}`);
-  const result = spawnSync(process.execPath, [jitiCli, join(here, script), ...arguments_], {
+  console.log(`\n> ${side.version}: node scripts/${script} ${arguments_.join(' ')}`);
+  const result = spawnSync(process.execPath, [join(here, script), ...arguments_], {
     cwd: repoRoot,
     env: { ...process.env, [ORACLE_DIRECTORY_VARIABLE]: side.directory, [ORACLE_VERSION_VARIABLE]: side.version },
     stdio: 'inherit'

@@ -12,7 +12,7 @@
  * `parseLinktext`, `resolveSubpath`, `MarkdownRenderer` and `Component` come from the `obsidian` module, which only a
  * plugin can import, so the oracle writes a one-line plugin into the vault that hands it over.
  *
- * Usage: `jiti scripts/links/link-parity-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]`.
+ * Usage: `node scripts/links/link-parity-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]`.
  */
 
 /// <reference lib="dom.iterable" />

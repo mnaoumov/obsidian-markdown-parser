@@ -24,7 +24,7 @@ So `# ^ [ ] |` are a **warning**, not a refusal: the rename shows it while you t
 ## How it is measured
 
 ```sh
-npx jiti scripts/links/special-names-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]
+node scripts/links/special-names-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]
 npm run special-names [-- --details]
 ```
 
@@ -83,7 +83,7 @@ No finding is a corpus case for the parser: the parser reads a note's text, and 
 emulator -avd obsidian_test -read-only -no-window -no-snapshot-load -no-snapshot-save
 adb install -r Obsidian-1.14.4.apk
 adb shell monkey -p md.obsidian 1
-npx jiti scripts/links/special-names-oracle.ts --android [--serial <serial>]
+node scripts/links/special-names-oracle.ts --android [--serial <serial>]
 npm run special-names -- --android [--details]
 ```
 
@@ -119,7 +119,7 @@ What was found on Android, beyond the desktop's findings above, which all hold t
 ## Names in neither normal form
 
 ```sh
-npx jiti scripts/links/special-names-oracle.ts --normalization [--obsidian-version <version>] [--out-dir <directory>]
+node scripts/links/special-names-oracle.ts --normalization [--obsidian-version <version>] [--out-dir <directory>]
 npm run special-names -- --normalization [--details]
 ```
 
@@ -170,7 +170,7 @@ What was found:
 ### The normalization sweep on Android
 
 ```sh
-npx jiti scripts/links/special-names-oracle.ts --android --normalization [--serial <serial>] [--out-dir <directory>]
+node scripts/links/special-names-oracle.ts --android --normalization [--serial <serial>] [--out-dir <directory>]
 npm run special-names -- --android --normalization [--details]
 ```
 

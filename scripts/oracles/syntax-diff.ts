@@ -4,8 +4,8 @@
  * Scores the Obsidian syntax tree against the live editor's classes in oracle files, construct by construct.
  *
  * Usage:
- * - `jiti scripts/oracles/syntax-diff.ts [--oracle <file>]...`: per construct, the documents that use it and those that agree.
- * - `jiti scripts/oracles/syntax-diff.ts --construct <name> --examples <n>`: the first `n` disagreements of one construct.
+ * - `node scripts/oracles/syntax-diff.ts [--oracle <file>]...`: per construct, the documents that use it and those that agree.
+ * - `node scripts/oracles/syntax-diff.ts --construct <name> --examples <n>`: the first `n` disagreements of one construct.
  */
 
 import { readFileSync } from 'node:fs';

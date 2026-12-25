@@ -424,7 +424,16 @@ class TokenizeFrame {
   // The point last made at this frame's place, shared by the next position there when the tree is read-only.
   public point: RemarkPoint | undefined;
 
-  public constructor(public value: string, location: RemarkPoint, public readonly tokens: RemarkNode[], public readonly scope: TokenizeScope) {
+  public readonly scope: TokenizeScope;
+
+  public readonly tokens: RemarkNode[];
+
+  public value: string;
+
+  public constructor(value: string, location: RemarkPoint, tokens: RemarkNode[], scope: TokenizeScope) {
+    this.value = value;
+    this.tokens = tokens;
+    this.scope = scope;
     this.column = location.column;
     this.line = location.line;
   }
@@ -542,6 +551,11 @@ export class RemarkParser {
    */
   public scope: TokenizeScope | undefined;
 
+  /**
+   * The tokenizers.
+   */
+  public readonly tokenizers: RemarkTokenizers;
+
   private blockTokenizeBuilt: BlockTokenizeBuilt | undefined;
 
   // How many `tokenize` calls are running, and the scope each depth reuses.
@@ -561,9 +575,13 @@ export class RemarkParser {
 
   private inlineTokenizeMethodsFor: Partial<Record<InlineTokenizerName, InlineTokenizer>> | undefined;
 
+  private readonly isReadOnly: boolean;
+
   private readonly lineStarts: number[];
 
   private readonly scopes: TokenizeScope[] = [];
+
+  private readonly text: string;
 
   /**
    * Creates a parser over a document.
@@ -572,7 +590,10 @@ export class RemarkParser {
    * @param tokenizers - The tokenizers.
    * @param isReadOnly - Whether the tree is only read, so its positions may share points and empty indents.
    */
-  public constructor(private readonly text: string, public readonly tokenizers: RemarkTokenizers, private readonly isReadOnly = false) {
+  public constructor(text: string, tokenizers: RemarkTokenizers, isReadOnly = false) {
+    this.text = text;
+    this.tokenizers = tokenizers;
+    this.isReadOnly = isReadOnly;
     // The set itself, never changed: a copy would be a new key, and build its list and dispatch again for every parser.
     this.inlineTokenizers = tokenizers.inline;
     this.lineStarts = [];

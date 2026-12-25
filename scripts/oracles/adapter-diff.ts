@@ -6,9 +6,9 @@
  * where the parsers' block structure reads a document differently.
  *
  * Usage:
- * - `jiti scripts/oracles/adapter-diff.ts [--adapter micromark|markdown-it] [--oracle <file>]...`: per construct, the documents
+ * - `node scripts/oracles/adapter-diff.ts [--adapter micromark|markdown-it] [--oracle <file>]...`: per construct, the documents
  *   that use it and those that agree. The adapter defaults to micromark.
- * - `jiti scripts/oracles/adapter-diff.ts --construct <name> --examples <n>`: the first `n` disagreements of one construct.
+ * - `node scripts/oracles/adapter-diff.ts --construct <name> --examples <n>`: the first `n` disagreements of one construct.
  */
 
 import type { Token } from 'markdown-it';

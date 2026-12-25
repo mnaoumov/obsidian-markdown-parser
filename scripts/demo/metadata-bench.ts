@@ -13,7 +13,7 @@
  * Each `--worker` names one Obsidian release's `worker.js`, so one run compares releases too. The version is read from
  * the `package.json` beside it. Nothing of the worker is kept here.
  *
- * Usage: `jiti scripts/demo/metadata-bench.ts --worker <path to worker.js>... [--vault <dir>] [--lines <n>]... [--depth <n>]...
+ * Usage: `node scripts/demo/metadata-bench.ts --worker <path to worker.js>... [--vault <dir>] [--lines <n>]... [--depth <n>]...
  * [--size <n>]... [--runs <n>]`.
  */
 

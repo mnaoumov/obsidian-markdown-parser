@@ -14,7 +14,7 @@
  * It refuses to when the folder holds anything an export does not write: a subfolder, or a file other than `*.json`
  * and `README.md`.
  *
- * Usage: `jiti scripts/oracles/export-test-cases.ts [--out <directory>]`. The folder defaults to `dist/test-cases`.
+ * Usage: `node scripts/oracles/export-test-cases.ts [--out <directory>]`. The folder defaults to `dist/test-cases`.
  */
 
 import {

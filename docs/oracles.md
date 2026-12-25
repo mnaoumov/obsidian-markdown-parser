@@ -39,8 +39,8 @@ A class-span re-read follows the corpus as it is now. Every pinned file holds th
 The editing-mode capture can also run by itself in bounded batches:
 
 ```sh
-npx jiti scripts/modes/editing-modes-oracle.ts --obsidian-version 1.15.1 --checkpoint <file> --max-documents 100
-npx jiti scripts/modes/editing-modes-oracle.ts --obsidian-version 1.15.1 --resume <file> --max-documents 100
+node scripts/modes/editing-modes-oracle.ts --obsidian-version 1.15.1 --checkpoint <file> --max-documents 100
+node scripts/modes/editing-modes-oracle.ts --obsidian-version 1.15.1 --resume <file> --max-documents 100
 ```
 
 The limit counts new documents in that invocation. Each completed read replaces the checkpoint atomically. Resuming requires the same app version, browser user agent and exact corpus prefix; the saved readings are kept unchanged. The reader replays the prefix's syntax-tree reads to restore sub-mode initialization order, without repeating its DOM measurements. An incomplete batch writes only its checkpoint; the final oracle is written only after every document has been read. Omit the limit to finish the remainder in one invocation. When an editing-mode capture was completed separately, omit `editing-modes` from a subsequent refresh's `--only` list.

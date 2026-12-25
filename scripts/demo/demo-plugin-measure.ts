@@ -5,14 +5,14 @@
  * installed globally) and prints its reports as JSON.
  *
  * It copies the notes of a real vault into the instance's temporary vault, adds a note of the requested length built
- * from those notes, installs `dist/demo-plugin/` (build it first with `jiti scripts/demo/build-demo-plugin.ts`), and runs
+ * from those notes, installs `dist/demo-plugin/` (build it first with `node scripts/demo/build-demo-plugin.ts`), and runs
  * the plugin's commands: the class comparison and the metadata comparison over every note, then the measurement on the
  * long note and on the longest copied note, in source mode and in live preview.
  *
  * It runs the Obsidian version the oracles are pinned to unless `--obsidian-version` names another, so its numbers are
  * the pinned version's whichever Obsidian is installed; the report's `appVersion` says which version ran.
  *
- * Usage: `jiti scripts/demo/demo-plugin-measure.ts [--vault <dir>] [--lines 100000] [--obsidian-version <version>]`.
+ * Usage: `node scripts/demo/demo-plugin-measure.ts [--vault <dir>] [--lines 100000] [--obsidian-version <version>]`.
  */
 
 import { disposeAsync } from '@mnaoumov/typescript-lib/disposable';

@@ -4,7 +4,7 @@
  * Prints the special note name oracle's judgement as markdown tables: per name, how each vault surface fared, then what
  * the file explorer's rename does with each checked name (`src/oracle/links/special-names.ts`, `docs/special-names.md`).
  *
- * Usage: `jiti scripts/links/special-names.ts [--obsidian-version <version>] [--android] [--normalization] [--details]`. `--details`
+ * Usage: `node scripts/links/special-names.ts [--obsidian-version <version>] [--android] [--normalization] [--details]`. `--details`
  * adds what every surface did, not only the ones that failed, `--android` judges the Android oracle and `--normalization`
  * the normalization sweep's, both together the normalization sweep read on Android. The oracle is read from
  * `ORACLE_DIRECTORY`, by default `oracle/`.

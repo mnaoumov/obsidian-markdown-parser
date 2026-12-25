@@ -14,7 +14,7 @@
 1. `scripts/capture/worker-oracle.ts` runs Obsidian 1.15.1's metadata worker on all 103 inputs, as the set `obsidian-markdown` of `oracle/worker-metadata-obsidian-1.15.1.json`.
 2. `scripts/capture/spec-oracle.ts --examples obsidian-markdown` reads each one in a live Obsidian 1.15.1 over CDP, as it reads the CommonMark and GFM examples: the editor's tree, the metadata cache, and the reading view's HTML with `strictLineBreaks` off and on, into `oracle/obsidian-markdown-obsidian-1.15.1.json`. The examples' HTML goes through the same DOM. Before the first read the capture puts every example's text in the editor once and waits, because a fenced language such as `js` loads lazily and a fresh instance otherwise reads the first `js` block before it arrives.
 
-`src/oracle/obsidian-markdown/obsidian-markdown.ts` compares them, `src/oracle/obsidian-markdown/obsidian-markdown.test.ts` pins every difference to a family, and `jiti scripts/oracles/obsidian-markdown-diff.ts` prints each difference with both sides.
+`src/oracle/obsidian-markdown/obsidian-markdown.ts` compares them, `src/oracle/obsidian-markdown/obsidian-markdown.test.ts` pins every difference to a family, and `node scripts/oracles/obsidian-markdown-diff.ts` prints each difference with both sides.
 
 ## Where the spec differs from Obsidian
 

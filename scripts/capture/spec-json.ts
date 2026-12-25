@@ -7,7 +7,7 @@
  * byte for byte. The GFM spec marks the examples of its extensions, and each entry lists them in `extensions`; the
  * examples it marks `disabled` keep their number and are left out, as in `cmark-gfm`'s runner.
  *
- * Usage: `jiti scripts/capture/spec-json.ts <spec.txt> <out.json>`.
+ * Usage: `node scripts/capture/spec-json.ts <spec.txt> <out.json>`.
  */
 
 import {
@@ -43,7 +43,7 @@ function main(): void {
   const { positionals } = parseArgs({ allowPositionals: true });
   const [input, output] = positionals;
   if (input === undefined || output === undefined) {
-    throw new Error('Usage: jiti scripts/capture/spec-json.ts <spec.txt> <out.json>');
+    throw new Error('Usage: node scripts/capture/spec-json.ts <spec.txt> <out.json>');
   }
   const examples = readExamples(readFileSync(input, 'utf-8'));
   writeFileSync(output, `${JSON.stringify(examples, null, JSON_INDENT)}\n`);

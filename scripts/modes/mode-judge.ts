@@ -7,7 +7,7 @@
  * put into a family (`src/oracle/modes/mode-families.ts`). Prints a table of the families and writes them, with their reduced
  * notes, to `dist/mode-judge/report.json`: the `--examples` most common of each family, 10 by default.
  *
- * Usage: `jiti scripts/modes/mode-judge.ts [--per-key <n>] [--examples <n>] [--out <file>]`.
+ * Usage: `node scripts/modes/mode-judge.ts [--per-key <n>] [--examples <n>] [--out <file>]`.
  */
 
 import {

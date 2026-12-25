@@ -22,7 +22,7 @@ So a note name or heading holding one of those is a documented limitation, not a
 ## How it is measured
 
 ```sh
-npx jiti scripts/links/link-parity-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]
+node scripts/links/link-parity-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]
 npm run link-parity
 ```
 

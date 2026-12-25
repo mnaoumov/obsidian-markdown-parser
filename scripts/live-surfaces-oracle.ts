@@ -8,7 +8,7 @@
  * `fileManager.renameFile` of every linked file and after renaming them back, and its text after a `processFrontMatter`.
  * Writes them to `oracle/live-surfaces-obsidian-<version>.json`.
  *
- * Usage: `jiti scripts/live-surfaces-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]`.
+ * Usage: `node scripts/live-surfaces-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]`.
  */
 
 /// <reference lib="dom.iterable" />

@@ -6,7 +6,7 @@
  * Live Preview's and the reading view's DOM and its metadata worker's `CachedMetadata` to
  * `oracle/editing-modes-obsidian-<version>.json`.
  *
- * Usage: `jiti scripts/modes/editing-modes-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]`.
+ * Usage: `node scripts/modes/editing-modes-oracle.ts [--obsidian-version <version>] [--out-dir <directory>]`.
  * Add `--checkpoint <file>` to save each completed read, `--resume <file>` to continue one, and
  * `--max-documents <count>` to capture a bounded batch without writing an incomplete final oracle.
  */
