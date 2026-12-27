@@ -22,7 +22,7 @@ A tree plus a stateless mapping cannot reach exact compatibility. The largest re
   - `state`: adds a prototype one-pass inline state machine of about 70 lines.
 - **Plain subset.** 807 of the 2,128 documents use no extension token and no sub-language token. They isolate mapping and line-state effects from syntax that plain Lezer does not parse at all. Documents with task markers fall outside this subset, because `meta` and `property` also come from YAML.
 
-Reproduce it with `node phase0/oracle.mjs 300`, then `node phase0/gap.mjs 6 tree|lines|state`. To see one document's disagreements line by line, run `STAGE=state node phase0/gap.mjs show <docId>`.
+Reproduce it with `node phase0/oracle.mjs 300`, then `node phase0/gap.mjs 6 tree|lines|state`. To see one document's disagreements line by line, run `node phase0/gap.mjs show <docId> --stage state`.
 
 ## Results
 

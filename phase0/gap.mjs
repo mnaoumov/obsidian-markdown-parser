@@ -17,6 +17,7 @@ import {
   join
 } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 
 import {
   GFM,
@@ -548,12 +549,12 @@ export function predict(text, starts, { inlineState = false, lineRules = false }
 
 export const categoryOf = (t) => (EXTENSION_TOKENS.test(t) ? 'extension' : SUBLANGUAGE_TOKENS.test(t) ? 'sublanguage' : 'markdown');
 /** Prints each line of a document with the classes the oracle and the prediction disagree on. */
-function show(oracle, ids) {
+function show(oracle, ids, stage) {
   for (const id of ids) {
     const d = oracle.docs.find((x) => x.id === id);
     const starts = lineStartsOf(d.text);
     const o = oracleSets(d.text, d.source, starts);
-    const p = predict(d.text, starts, { inlineState: process.env.STAGE === 'state', lineRules: process.env.STAGE === 'lines' || process.env.STAGE === 'state' });
+    const p = predict(d.text, starts, { inlineState: stage === 'state', lineRules: stage === 'lines' || stage === 'state' });
     console.log(`=== ${id} ${JSON.stringify(d.text)}`);
     starts.forEach((s, l) => {
       const e = l + 1 < starts.length ? starts[l + 1] - 1 : d.text.length;
@@ -577,7 +578,8 @@ function show(oracle, ids) {
 function main() {
   const oracle = JSON.parse(readFileSync(join(here, 'out', 'oracle.json'), 'utf8'));
   if (process.argv[2] === 'show') {
-    show(oracle, process.argv.slice(3));
+    const { positionals, values } = parseArgs({ allowPositionals: true, args: process.argv.slice(3), options: { stage: { default: 'tree', type: 'string' } } });
+    show(oracle, positionals, values.stage);
     return;
   }
   const samplesPerToken = Number(process.argv[2] ?? 6);
