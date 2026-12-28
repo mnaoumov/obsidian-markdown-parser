@@ -825,7 +825,7 @@ export function createObsidianMode(): ObsidianMode {
        * declaration such as `<!DOCTYPE` is the one left to read.
        */
       if (isInMarkdownInline && wasInMarkdownInline && current === '<' && matchRe(stream, /^![A-Z]+/u)) {
-        return enterMode(stream, state, createDummyMode('>'), {
+        return enterMode(stream, state, createPlaceholderMode('>'), {
           exitChecker: createSimpleInnerModeExitChecker('>'),
           style: `${ans} comment hmd-cdata-html`.trim()
         });
@@ -897,7 +897,7 @@ export function createObsidianMode(): ObsidianMode {
   };
 }
 
-function createDummyMode(endTag: string): AnyMode {
+function createPlaceholderMode(endTag: string): AnyMode {
   return {
     token(stream): null {
       const endTagSince = stream.string.indexOf(endTag, stream.start);

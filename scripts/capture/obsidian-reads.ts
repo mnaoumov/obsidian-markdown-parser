@@ -265,7 +265,7 @@ const MAX_CAPPED_ATTEMPTS = 3;
 
 /**
  * Connects to an owned Obsidian and sets it up for the reads: a plugin that hands out `@codemirror/language`, the note
- * the reads use, open in Source mode, and the lazily loaded sub-modes and MathJax warmed up.
+ * the reads use, open in Source mode, and the sub-modes loaded on demand and MathJax warmed up.
  *
  * @param obsidianVersion - The Obsidian version to launch, or the installed one.
  * @param notePath - The vault path of the note the reads use.
@@ -494,7 +494,7 @@ export async function connectObsidianReader(obsidianVersion: string | undefined,
     });
   }
 
-  // Re-reads until the tree stops changing, as `scripts/capture/oracle.ts` does: a lazily loaded sub-mode re-highlights later.
+  // Re-reads until the tree stops changing, as `scripts/capture/oracle.ts` does: a sub-mode loaded on demand re-highlights later.
   async function readUntilStable(text: string): Promise<TreeRead> {
     let last = await readTree(text);
     for (let reads = 1; reads < MAX_READS; reads++) {
@@ -536,7 +536,7 @@ export async function connectObsidianReader(obsidianVersion: string | undefined,
 
   try {
     const meta = await setUp();
-    // As `scripts/capture/oracle.ts` warms up the lazily loaded sub-modes.
+    // As `scripts/capture/oracle.ts` warms up the sub-modes loaded on demand.
     await readUntilStable('$x$ and $$y$$\n$$\n\\frac{a}{b}\n$$\n');
     // Math is typeset by MathJax, which loads on first use.
     await readEditingModes('$x$\n');

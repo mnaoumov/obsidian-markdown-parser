@@ -290,7 +290,7 @@ try {
   });
 
   /*
-   * Fenced languages load lazily, and the settle loop below stops as soon as two reads agree, which a fresh instance can
+   * Fenced languages load on demand, and the settle loop below stops as soon as two reads agree, which a fresh instance can
    * reach before the language arrives. So every example's text is put in the editor once first, and given time to load.
    */
   await conn.evalInObsidian({
@@ -350,7 +350,7 @@ try {
         async function readEditor(text: string): Promise<EditorRead> {
           leaf.view.editor.setValue(text);
           let last = JSON.stringify(readOnce());
-          // Re-read until the tree stops changing: a lazily loaded sub-mode re-highlights after the first read.
+          // Re-read until the tree stops changing: a sub-mode loaded on demand re-highlights after the first read.
           for (let reads = 1; reads < MAX_READS; reads++) {
             await settle();
             const next = JSON.stringify(readOnce());
