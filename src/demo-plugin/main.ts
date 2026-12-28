@@ -39,11 +39,11 @@ import {
   EditorView,
   ViewPlugin
 } from '@codemirror/view';
+import { showAutoHideNotice } from '@mnaoumov/obsidian-lib/auto-hide-notice';
 import {
   apiVersion,
   MarkdownView,
   Modal,
-  Notice,
   Plugin
 } from 'obsidian';
 
@@ -360,7 +360,7 @@ export default class MarkdownParserDemoPlugin extends Plugin {
     const markdownView = this.app.workspace.getActiveViewOfType(MarkdownView);
     const view = markdownView ? this.findLiveView(markdownView) : null;
     if (!view || !markdownView?.file) {
-      new Notice('Open a note in the editor first.');
+      showAutoHideNotice('Open a note in the editor first.');
       return null;
     }
     const wasParserOn = this.isParserOn;

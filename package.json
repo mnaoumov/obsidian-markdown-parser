@@ -158,7 +158,7 @@
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@eslint/js": "^10.0.1",
     "@mnaoumov/obsidian-dev-toolkit": "^19.3.0",
-    "@mnaoumov/obsidian-lib": "^13.2.0",
+    "@mnaoumov/obsidian-lib": "^15.3.0",
     "@mnaoumov/typescript-dev-toolkit": "^16.1.1",
     "@mnaoumov/typescript-lib": "^4.2.0",
     "@resvg/resvg-js": "^2.6.2",
