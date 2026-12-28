@@ -8,7 +8,7 @@
  * Node names in the editor's tree are its CSS class tokens joined by `_`: a node that spans a whole line carries the
  * line classes (rendered on `.cm-line`), its children the token classes (rendered as `cm-<token>`).
  *
- * The editor loads some sub-modes lazily (sTeX for math among them), so the script first opens a warm-up document
+ * The editor loads some sub-modes on demand (sTeX for math among them), so the script first opens a warm-up document
  * that uses every one of them, and it re-reads each document's tree until two reads agree.
  *
  * Usage: `node scripts/capture/oracle.ts [--per-set 300] [--seed 12345] [--obsidian-version <version>] [--out-dir <directory>]`.
@@ -291,7 +291,7 @@ try {
   }
 
   /*
-   * Re-reads until the tree stops changing: a lazily loaded sub-mode re-highlights after the first read. The wait between
+   * Re-reads until the tree stops changing: a sub-mode loaded on demand re-highlights after the first read. The wait between
    * reads is Node's: a renderer whose window is not in front throttles its own timers to a second or more, which once
    * held a batch of reads past the 30-second cap of an eval.
    */
