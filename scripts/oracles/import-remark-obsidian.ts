@@ -259,7 +259,7 @@ function isMarkdownParameter(parameter: ParameterDeclaration | undefined): boole
 
 // The values of a variable: a `const` with a constant initializer, or a `for (const x of [...])` over constants.
 function resolveIdentifier(identifier: Identifier): null | string[] {
-  let scope: Node = identifier.parent;
+  let scope = identifier.parent;
   while (!isSourceFile(scope)) {
     if (isForOfStatement(scope) && isVariableDeclarationList(scope.initializer)) {
       const declaration = scope.initializer.declarations[0];

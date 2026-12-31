@@ -79,6 +79,8 @@ function getCustomPluginConfigs(): Linter.Config[] {
         [IN_HOUSE_ESLINT_PLUGIN_NAME]: inHouseEslintPlugin
       },
       rules: {
+        // CommonMark's own term for a line that continues a paragraph without its container's marker is a lazy continuation line.
+        'typescript-dev-toolkit/no-judging-words': ['error', { ignore: ['lazily', 'laziness', 'lazy'] }],
         'typescript-dev-toolkit/no-keyword-identifiers': 'error',
         'typescript-dev-toolkit/no-top-level-global': 'error',
         'typescript-dev-toolkit/no-undefined-return-type': 'error',

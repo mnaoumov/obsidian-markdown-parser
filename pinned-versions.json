@@ -11,6 +11,13 @@
     "vulnerabilities; this is historical context, not a surviving audit finding or a reason for an override."
   ],
   "pins": {
+    "@mnaoumov/typescript-dev-toolkit": {
+      "section": "devDependencies",
+      "why": "Held on 18.1 (tilde) so the sweep does not float it to 19.0.0 (published 2026-12-31), which npm cannot resolve: @mnaoumov/obsidian-dev-toolkit 19.6.1, its newest release, peers ^15.4.0 || ^16.0.0 || ^17.0.0 || ^18.0.0.",
+      "check": "node -e \"const fs=require('node:fs');process.stdout.write(JSON.parse(fs.readFileSync('node_modules/@mnaoumov/obsidian-dev-toolkit/package.json','utf8')).peerDependencies['@mnaoumov/typescript-dev-toolkit'])\"",
+      "expect": "^15.4.0 || ^16.0.0 || ^17.0.0 || ^18.0.0",
+      "manualCheck": "Go back to a caret range once obsidian-dev-toolkit peer-accepts typescript-dev-toolkit ^19.0.0. Re-run the sweep and the gate."
+    },
     "codemirror": {
       "section": "dependencies",
       "why": "The class tokenizer runs CodeMirror 5's own sub-modes from this package, and their classes differ between CM5 releases. 5.64.0 is the release Obsidian 1.14.4 and 1.14.5 bundle, which is what the oracle corpora were measured against (AGENTS.md L4).",

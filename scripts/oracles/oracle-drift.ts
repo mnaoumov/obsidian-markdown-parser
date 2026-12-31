@@ -135,7 +135,7 @@ const toVersionArgument = values['to-version'];
 if (toVersionArgument === undefined) {
   throw new Error('--to-version is required');
 }
-const toVersion: string = toVersionArgument;
+const toVersion = toVersionArgument;
 const fromVersion = values['from-version'];
 const fromDirectory = values['from-dir'];
 const toDirectory = values['to-dir'];

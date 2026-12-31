@@ -155,7 +155,7 @@ export function readTreeNodes(tree: Tree): OracleNode[] {
  */
 export function shortenReport(report: object, maxListed: number): object {
   return Object.fromEntries(
-    Object.entries(report).map(([key, value]: [string, unknown]) => [
+    Object.entries(report).map(([key, value]) => [
       key,
       Array.isArray(value) && value.length > maxListed
         ? [...value.slice(0, maxListed), `... ${String(value.length - maxListed)} more`]

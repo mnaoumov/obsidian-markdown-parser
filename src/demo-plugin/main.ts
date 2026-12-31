@@ -15,10 +15,7 @@
  */
 
 import type { Language } from '@codemirror/language';
-import type {
-  Extension,
-  Text
-} from '@codemirror/state';
+import type { Extension } from '@codemirror/state';
 import type { PluginValue } from '@codemirror/view';
 import type {
   NodeProp,
@@ -521,7 +518,7 @@ function time(action: () => unknown): number {
  * parse to the end of the viewport after it, a frame apart, then removes them.
  */
 async function typeKeystrokes(view: EditorView): Promise<number[]> {
-  const initial: Text = view.state.doc;
+  const initial = view.state.doc;
   const at = initial.line(Math.ceil(initial.lines * HALF)).from;
   view.dispatch({ effects: EditorView.scrollIntoView(at, { y: 'center' }), selection: { anchor: at } });
   ensureSyntaxTree(view.state, view.state.doc.length, PARSE_TIMEOUT_MS);

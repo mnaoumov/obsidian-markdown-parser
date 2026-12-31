@@ -294,7 +294,7 @@ const fenceAhead: Construct = { partial: true, tokenize: tokenizeFenceAhead };
 /**
  * The Obsidian syntax as a micromark syntax extension.
  */
-export const micromarkObsidianSyntax: Extension = createMicromarkObsidianSyntax(OBSIDIAN_SYNTAX_PRESETS.obsidian);
+export const micromarkObsidianSyntax = createMicromarkObsidianSyntax(OBSIDIAN_SYNTAX_PRESETS.obsidian);
 
 /**
  * The Obsidian syntax with the GFM extensions Obsidian supports: tables, strikethrough and bare URLs. Obsidian's task
@@ -452,7 +452,7 @@ function createStrikethrough(isPairedTogether: boolean): Extension {
  * the closing delimiter, or to the end of its container. The rest of the closing line is not read.
  */
 function delimitedBlockTokenizer(spec: DelimitedBlockSpec): Construct['tokenize'] {
-  return withContext((context: TokenizeContext, effects: Effects, ok: State, nok: State): State => {
+  return withContext((context, effects, ok, nok): State => {
     let isContentOpen = false;
     return start;
 
