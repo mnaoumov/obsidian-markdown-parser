@@ -781,7 +781,7 @@ function rangeOf(node: RemarkNode): null | Range {
 }
 function shiftValue(value: unknown, by: number, field: string): unknown {
   if (Array.isArray(value)) {
-    return value.map((item: unknown) => shiftValue(item, by, field));
+    return value.map((item) => shiftValue(item, by, field));
   }
   if (value === null || typeof value !== 'object') {
     return value;

@@ -4,7 +4,6 @@ import {
   it
 } from 'vitest';
 
-import type { CachedMetadata } from '../../metadata/types.ts';
 import type {
   LiveSurfaceFile,
   LiveSurfaceRead
@@ -92,7 +91,7 @@ describe('the live surface oracle', () => {
 describe('the live surface judges', () => {
   it('simulate a rename by the cache positions, keeping subpaths, aliases and extensions as written', () => {
     const note = '[[target#Heading|a]] ![[image.png]] [t](page.md) [[elsewhere]]\n';
-    const metadata: CachedMetadata | null = parseMetadata(note);
+    const metadata = parseMetadata(note);
     if (metadata === null) {
       throw new Error('The note has no metadata');
     }

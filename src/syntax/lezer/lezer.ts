@@ -281,7 +281,7 @@ export const obsidianMarkdown: readonly MarkdownConfig[] = [commonMarkFixes, Tab
 /**
  * The `@lezer/markdown` parser configured with {@link obsidianMarkdown}.
  */
-export const obsidianParser: MarkdownParser = parser.configure([...obsidianMarkdown]);
+export const obsidianParser = parser.configure([...obsidianMarkdown]);
 
 /**
  * The options of {@link createObsidianMarkdown}: the syntax to read.

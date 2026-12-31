@@ -278,7 +278,7 @@ function readTestInputs(text: string): TestInput[] {
 
 // The values of a `for (const x of [...])` variable over constants.
 function resolveForOf(identifier: Identifier): null | string[] {
-  for (let scope: Node = identifier.parent; !isSourceFile(scope); scope = scope.parent) {
+  for (let scope = identifier.parent; !isSourceFile(scope); scope = scope.parent) {
     if (!isForOfStatement(scope) || !isVariableDeclarationList(scope.initializer)) {
       continue;
     }

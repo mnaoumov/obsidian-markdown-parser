@@ -777,6 +777,7 @@ export function createObsidianMode(): ObsidianMode {
               tableType === TableType.Normal
               && ((state.hmdTableCol === 0 && /^\s*\|$/u.test(stream.string.slice(0, stream.pos))) || matchRe(stream, /^\s*$/u, false))
             ) {
+              // eslint-disable-next-line typescript-dev-toolkit/no-judging-words -- HyperMD and Obsidian name this class, and themes select it.
               ans += ' hmd-table-sep hmd-table-sep-dummy';
             } else if (state.hmdTableCol < colUbound) {
               const col = state.hmdTableCol++;
