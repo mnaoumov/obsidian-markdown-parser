@@ -31,13 +31,6 @@
       "expect": "0.31.2",
       "manualCheck": "When the spec suite is moved to a newer CommonMark spec, move this pin to the commonmark.js release that implements it, update COMMONMARK_REFERENCE_IMPLEMENTATION and re-run the export."
     },
-    "eslint-plugin-unicorn": {
-      "section": "devDependencies",
-      "why": "The ESLint config follows @mnaoumov/typescript-dev-toolkit, which declares eslint-plugin-unicorn ^80.0.0. A newer major adds recommended rules that report findings here, so it stays exact and a sweep cannot lift it ahead of @mnaoumov/typescript-dev-toolkit.",
-      "check": "npm view @mnaoumov/typescript-dev-toolkit dependencies.eslint-plugin-unicorn",
-      "expect": "^80.0.0",
-      "manualCheck": "When @mnaoumov/typescript-dev-toolkit moves to a newer major, move this to its range, copy any config change it made to scripts/quality/eslint-config.ts, run `npx eslint --fix` for the new rules, fix what remains by hand, and update this entry."
-    },
     "glob": {
       "section": "overrides",
       "why": "Clears GHSA-3g3m-2fjr-6pw4 (glob >=9.0.0 <=14.0.1). linkinator 8 declares glob ^13.0.0 and calls only the named glob exports, which later majors keep. Replace glob itself rather than the minimatch under it: glob 10 and 13 read Minimatch.set, which minimatch 11 changes. Caret because it is an advisory floor.",
@@ -54,7 +47,7 @@
     },
     "minimatch": {
       "section": "overrides",
-      "why": "Clears GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 (minimatch <11.0.8). typedoc declares ^10.2.5, and older lint and test packages (eslint-plugin-tsdoc's typescript-estree 8.56 among them) stay on 10 too. Those call only minimatch() and new Minimatch().match(), which minimatch 11 keeps. typedoc 0.28 itself does not run on minimatch 11 (it calls Minimatch#set with matchOne, which 11 removed), but nothing here runs it: it is installed only as the peer of typedoc-plugin-mdn-links, whose data/web-api.json the docs site reads by path. A repository that runs typedoc must not copy this override. Caret because it is an advisory floor.",
+      "why": "Clears GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 (minimatch <11.0.8). typedoc declares ^10.2.5, and older lint packages stay on 10 or lower too. Those call only minimatch() and new Minimatch().match(), which minimatch 11 keeps. typedoc 0.28 itself does not run on minimatch 11 (it calls Minimatch#set with matchOne, which 11 removed), but nothing here runs it: it is installed only as the peer of typedoc-plugin-mdn-links, whose data/web-api.json the docs site reads by path. A repository that runs typedoc must not copy this override. Caret because it is an advisory floor.",
       "check": "node -e \"process.stdout.write(JSON.parse(require('node:fs').readFileSync('node_modules/typedoc/package.json','utf8')).dependencies['minimatch'])\"",
       "expect": "^10.2.5",
       "manualCheck": "Remove the override once typedoc takes minimatch 11 (TypeStrong/typedoc#3150) and npm audit stays clean without it; then rerun the gate and npm run docs:build."

@@ -14,6 +14,11 @@
 
 import type { SpecOracleMeta } from '../spec/spec-oracle-file.ts';
 
+import {
+  NO_BREAK_SPACE,
+  NULL_CHARACTER
+} from '../../shared/characters.ts';
+
 /**
  * The vault folder every file of the oracle is written to.
  */
@@ -365,7 +370,7 @@ export const LINK_PARITY_NAMES: readonly string[] = [
   'x&#35;y',
   'x%23y',
   'é',
-  'x\u{A0}y'
+  `x${NO_BREAK_SPACE}y`
 ];
 
 /**
@@ -446,7 +451,7 @@ export const HEADING_COLLISIONS: readonly HeadingCollision[] = [
   ...ASCII_PUNCTUATION.map((character) => ({ first: 'a b', second: `a${character}b` })),
   { first: 'ab', second: 'AB' },
   { first: 'a b', second: 'a  b' },
-  { first: 'a b', second: 'a\u{A0}b' },
+  { first: 'a b', second: `a${NO_BREAK_SPACE}b` },
   { first: 'ab', second: 'ab ' },
   { first: 'a b', second: 'a b' }
 ];
@@ -720,7 +725,7 @@ export function judgeLinkParity(file: LinkParityFile): LinkParitySubject[] {
   // Each subject's cases, kept with its first case, so no group is ever empty.
   const subjects = new Map<string, SubjectCases>();
   for (const linkCase of cases) {
-    const key = `${linkCase.kind}\u{0}${linkCase.subject}`;
+    const key = `${linkCase.kind}${NULL_CHARACTER}${linkCase.subject}`;
     const subject = subjects.get(key);
     if (subject === undefined) {
       subjects.set(key, { first: linkCase, group: [linkCase] });

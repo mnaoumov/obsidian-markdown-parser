@@ -87,11 +87,13 @@ export const PADDING_LENGTHS: readonly number[] = [1100, 4200];
  */
 export const RENAMED_LINK = '[[renamed]]';
 
+const GRINNING_FACE = '\u{1F600}';
+
 /**
  * What the shape judge's column relation inserts: one grapheme and a space each, the grapheme an astral character of
  * two UTF-16 code units, or a letter with a combining mark.
  */
-export const COLUMN_PROBES: Readonly<Record<'astral' | 'combining', string>> = { astral: '\u{1F600} ', combining: 'é ' };
+export const COLUMN_PROBES: Readonly<Record<'astral' | 'combining', string>> = { astral: `${GRINNING_FACE} `, combining: 'é ' };
 
 interface Delimiters {
   readonly closer: string;

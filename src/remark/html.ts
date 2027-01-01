@@ -22,6 +22,7 @@ import type {
   RemarkTable
 } from './types.ts';
 
+import { NO_BREAK_SPACE } from '../shared/characters.ts';
 import { ensureNonNullable } from '../shared/ensure-non-nullable.ts';
 
 interface EmbedSize {
@@ -158,7 +159,6 @@ function element(tagName: string, attributes: HastAttributes = {}, children: Has
 
 // An embed shows its alias as its alternative text, but a size `200` or `200x100`, alone or after a last `|`.
 function embed(node: RemarkEmbed): HastElement {
-  // eslint-disable-next-line unicorn/name-replacements -- The HTML attribute.
   const attributes: HastAttributes = { alt: node.displayText, class: 'internal-embed', src: node.target };
   const text = node.displayText;
 
@@ -214,11 +214,11 @@ function encodeUrl(value: string): string {
 }
 
 function escapeAttribute(value: string): string {
-  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('\u{A0}', '&nbsp;');
+  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll(NO_BREAK_SPACE, '&nbsp;');
 }
 
 function escapeText(value: string): string {
-  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\u{A0}', '&nbsp;');
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll(NO_BREAK_SPACE, '&nbsp;');
 }
 
 function footnoteReference(context: RenderContext, node: RemarkNode, identifier: string | undefined): HastNode | null {
@@ -262,7 +262,6 @@ function footnoteSection(context: RenderContext): HastElement {
 }
 
 function image(alt: null | string, url: string, title: null | string): HastElement {
-  // eslint-disable-next-line unicorn/name-replacements -- The HTML attribute.
   return element('img', { alt: alt ?? undefined, src: encodeUrl(url), title: title ?? undefined });
 }
 

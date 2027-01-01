@@ -79,7 +79,7 @@ interface ElectronGlobal {
 }
 
 interface EvalInObsidianParams<Input extends object, Result> {
-  readonly callback: (input: Input & ObsidianGlobals) => Promise<Result>;
+  readonly callback: (input: Input & ObsidianGlobals) => Promise<Result> | Result;
   readonly input?: Input;
 }
 
@@ -197,10 +197,7 @@ try {
       await sleep(POLL_MS);
     }
     cached = await conn.evalInObsidian({
-      callback: async ({ app }) => {
-        await Promise.resolve();
-        return app.vault.getMarkdownFiles().filter((file) => app.metadataCache.getFileCache(file) !== null).length;
-      }
+      callback: ({ app }) => app.vault.getMarkdownFiles().filter((file) => app.metadataCache.getFileCache(file) !== null).length
     });
   }
   if (cached < notes.length + 1) {
@@ -219,8 +216,7 @@ try {
     }
   }
   const appVersion = await conn.evalInObsidian({
-    callback: async () => {
-      await Promise.resolve();
+    callback: () => {
       const { electron } = globalThis as ElectronGlobal & typeof globalThis;
       return electron?.ipcRenderer?.sendSync?.('version') ?? null;
     }

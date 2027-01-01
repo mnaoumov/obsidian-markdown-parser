@@ -6,6 +6,8 @@ How to build, check and measure the parser from a clone of this repository. What
 
 `npm install`, then `npm run check:dependencies` (advisories and install warnings), `npm run build:compile` (type check), `npm run lint`, `npm run format:check`, `npm run spellcheck`, `npm run lint:md` and `npm test`. CI runs the same steps on every push and pull request.
 
+ESLint runs the shared configuration of `@mnaoumov/typescript-dev-toolkit`. `scripts/quality/eslint-config.ts` calls it and holds only what is specific to this repository, each setting with its reason, so a new shared rule arrives with a toolkit update.
+
 ## Building the packages
 
 `npm run build` compiles both packages: `@mnaoumov/obsidian-markdown-parser` into `dist/lib/`, with an entry point per part (`./editor`, `./lezer`, `./mdast`, `./markdown-it`, `./syntax`, `./remark`, `./metadata`), and `@mnaoumov/obsidian-markdown-parser-metadata` (`packages/metadata/`), the metadata projection and its remark engine without the editor or CodeMirror dependencies. `npm pack` and `npm pack --workspace packages/metadata` make the tarballs.

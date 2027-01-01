@@ -9,7 +9,7 @@
  * the same value, so `&amp; &foo` in a link destination decodes to `& &`.
  */
 
-/* eslint-disable complexity, no-magic-numbers, unicorn/consistent-boolean-name, unicorn/no-break-in-nested-loop, unicorn/prefer-code-point, unicorn/prefer-continue, unicorn/prefer-early-return -- A line-for-line port: its control flow, names and UTF-16 code units stay as upstream wrote them. */
+/* eslint-disable complexity, no-magic-numbers, unicorn/consistent-boolean-name, unicorn/prefer-code-point, unicorn/prefer-continue, unicorn/prefer-early-return -- A line-for-line port: its control flow, names and UTF-16 code units stay as upstream wrote them. */
 
 import { characterEntitiesLegacy } from 'character-entities-legacy';
 import { characterReferenceInvalid } from 'character-reference-invalid';
@@ -277,4 +277,4 @@ function isProhibited(code: number): boolean {
   return (code >= 0xD8_00 && code <= 0xDF_FF) || code > 0x10_FF_FF;
 }
 
-/* eslint-enable complexity, no-magic-numbers, unicorn/consistent-boolean-name, unicorn/no-break-in-nested-loop, unicorn/prefer-code-point, unicorn/prefer-continue, unicorn/prefer-early-return -- The port ends here. */
+/* eslint-enable complexity, no-magic-numbers, unicorn/consistent-boolean-name, unicorn/prefer-code-point, unicorn/prefer-continue, unicorn/prefer-early-return -- The port ends here. */

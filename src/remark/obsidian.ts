@@ -27,6 +27,7 @@ import type {
   RemarkRoot
 } from './types.ts';
 
+import { NO_BREAK_SPACE } from '../shared/characters.ts';
 import { ensureNonNullable } from '../shared/ensure-non-nullable.ts';
 import {
   BLOCK_STARTS,
@@ -109,7 +110,6 @@ const NUMBER_TAG_RE = /^#\d+$/u;
 const INLINE_BLOCK_ID_RE = /^\^(?<id>[a-zA-Z0-9-]+)$/u;
 const BLOCK_ID_RE = /^\^(?<id>[a-zA-Z0-9-]+)(?=$|\n$|\n\n)/u;
 const INLINE_COMMENT_RE = /^%%(?<content>.*?)%%/u;
-const NO_BREAK_SPACE = '\u{A0}';
 const NON_ASCII_RE = /[\u{80}-\u{10FFFF}]/u;
 
 // The colored squares and circles that open a highlight to give it a color.

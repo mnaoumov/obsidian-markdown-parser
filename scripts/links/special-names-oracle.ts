@@ -33,6 +33,7 @@
 /// <reference lib="dom.iterable" />
 
 import { disposeAsync } from '@mnaoumov/typescript-lib/disposable';
+import { noopAsync } from '@mnaoumov/typescript-lib/function';
 import { execSync } from 'node:child_process';
 import {
   mkdirSync,
@@ -180,7 +181,6 @@ interface ConnectToCdpOptions {
 }
 
 interface ContainerView {
-  // eslint-disable-next-line unicorn/name-replacements -- Obsidian's view names its element containerEl.
   readonly containerEl: HTMLElement;
 }
 
@@ -204,7 +204,6 @@ interface EvalInObsidianParams<Input extends object, Result> {
 }
 
 interface ExplorerItem {
-  // eslint-disable-next-line unicorn/name-replacements -- Obsidian's file explorer item names its title element innerEl.
   readonly innerEl: HTMLElement;
 }
 
@@ -357,7 +356,6 @@ interface ProtocolHandler {
 interface QuickSwitcherModal {
   readonly chooser: Chooser;
   readonly close: () => void;
-  // eslint-disable-next-line unicorn/name-replacements -- Obsidian's SuggestModal names its input element inputEl.
   readonly inputEl: HTMLInputElement;
   readonly open: () => void;
 }
@@ -626,10 +624,10 @@ async function openDesktopVault(obsidianVersion: string | undefined): Promise<Or
       for (const path of paths) {
         mkdirSync(join(basePath, path), { recursive: true });
       }
-      await Promise.resolve();
+      await noopAsync();
     },
     readText: async (path): Promise<string> => {
-      await Promise.resolve();
+      await noopAsync();
       return readFileSync(join(basePath, path), 'utf-8');
     },
     [Symbol.asyncDispose]: async (): Promise<void> => {

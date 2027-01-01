@@ -6,7 +6,7 @@
  * syntax as measured against the live editor.
  */
 
-/* eslint-disable complexity, no-magic-numbers, prefer-named-capture-group, unicorn/consistent-function-scoping, unicorn/prefer-simple-condition-first -- A line-for-line port of an upstream tokenizer: its regular expressions, nested helpers, declaration order and condition order stay as upstream wrote them. */
+/* eslint-disable complexity, no-magic-numbers, prefer-named-capture-group, unicorn/consistent-function-scoping -- A line-for-line port of an upstream tokenizer: its regular expressions, nested helpers, declaration order and condition order stay as upstream wrote them. */
 
 import type {
   MarkdownState,
@@ -997,4 +997,4 @@ function tagClass(name: string): string {
   return `tag-${name.replaceAll(/[^\w-]/gu, '')}`;
 }
 
-/* eslint-enable complexity, no-magic-numbers, prefer-named-capture-group, unicorn/consistent-function-scoping, unicorn/prefer-simple-condition-first -- The port ends here. */
+/* eslint-enable complexity, no-magic-numbers, prefer-named-capture-group, unicorn/consistent-function-scoping -- The port ends here. */

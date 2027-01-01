@@ -168,14 +168,12 @@ class EditorClassHost {
     this.lineClassNodeProperty = options.lineClassNodeProperty;
     this.classOptions = options;
     this.tokenClassNodeProperty = options.tokenClassNodeProperty;
-    // eslint-disable-next-line unicorn/name-replacements -- Lezer's option name.
     this.topNode = NodeType.define({ id: typeArray.length, name: 'Document', props: [[languageDataProp, data]], top: true });
     this.typeKeyPrefix = this.lineClassNodeProperty || this.tokenClassNodeProperty ? `${String(this.topNode.id)}:` : '';
     typeArray.push(this.topNode);
   }
 }
 
-/* eslint-disable unicorn/consistent-class-member-order -- perfectionist/sort-classes orders public members first, and the two rules disagree. */
 class EditorClassParse implements PartialParse {
   public parsedPos: number;
   public stoppedAt: null | number = null;
@@ -427,7 +425,6 @@ class EditorClassParse implements PartialParse {
     this.lineTexts.clear();
   }
 }
-/* eslint-enable unicorn/consistent-class-member-order -- The rule is off for EditorClassParse only. */
 
 class EditorClassParser extends Parser {
   private readonly host: EditorClassHost;
@@ -567,7 +564,6 @@ function typeId(host: EditorClassHost, property: NodeProp<readonly string[]>, cl
     if (classProperty) {
       properties.push([classProperty, internalize(sorted.join(' '))]);
     }
-    // eslint-disable-next-line unicorn/name-replacements -- Lezer's option name.
     typeArray.push(NodeType.define({ id, name: sorted.join('_'), props: properties }));
     typeIds.set(key, id);
   }

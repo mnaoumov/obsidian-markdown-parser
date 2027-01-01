@@ -61,7 +61,6 @@ interface BacklinkDom {
 }
 
 interface BacklinkPane {
-  // eslint-disable-next-line unicorn/name-replacements -- Obsidian's Backlinks view names its count element backlinkCountEl.
   readonly backlinkCountEl: HTMLElement;
   readonly backlinkDom: BacklinkDom;
 }
@@ -158,7 +157,6 @@ interface OitModule {
 }
 
 interface OutlineView {
-  // eslint-disable-next-line unicorn/name-replacements -- Obsidian's View names its element containerEl.
   readonly containerEl: HTMLElement;
   readonly file: null | TFile;
 }

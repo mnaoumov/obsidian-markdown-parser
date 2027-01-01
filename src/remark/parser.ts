@@ -8,7 +8,7 @@
  * gone. The tokenizers are in `block.ts` and `inline.ts`.
  */
 
-/* eslint-disable no-magic-numbers, unicorn/consistent-boolean-name, unicorn/consistent-class-member-order, unicorn/no-break-in-nested-loop, unicorn/prefer-ternary -- A line-for-line port: its control flow and names stay as upstream wrote them, and perfectionist/sort-classes orders public members first. */
+/* eslint-disable no-magic-numbers, unicorn/consistent-boolean-name, unicorn/prefer-ternary -- A line-for-line port: its control flow and names stay as upstream wrote them. */
 
 import type {
   RemarkNode,
@@ -1439,4 +1439,4 @@ function resetLocated(entry: LocatedIndex): void {
   }
 }
 
-/* eslint-enable no-magic-numbers, unicorn/consistent-boolean-name, unicorn/consistent-class-member-order, unicorn/no-break-in-nested-loop, unicorn/prefer-ternary -- The port ends here. */
+/* eslint-enable no-magic-numbers, unicorn/consistent-boolean-name, unicorn/prefer-ternary -- The port ends here. */

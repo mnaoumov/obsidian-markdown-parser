@@ -105,7 +105,6 @@ interface EditorRead {
 }
 
 interface EditorState {
-  // eslint-disable-next-line unicorn/name-replacements -- CodeMirror's `EditorState` names its text `doc`.
   readonly doc: EditorText;
 }
 

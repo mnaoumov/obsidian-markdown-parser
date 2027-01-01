@@ -32,7 +32,6 @@ export interface CachedMetadata {
   /**
    * The footnote references to a definition, and inline footnotes with no content.
    */
-  // eslint-disable-next-line unicorn/name-replacements -- Obsidian's own name.
   readonly footnoteRefs?: readonly FootnoteReferenceCache[];
 
   /**
