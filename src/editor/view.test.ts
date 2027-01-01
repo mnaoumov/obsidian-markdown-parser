@@ -33,7 +33,6 @@ function listDecorations(set: DecorationSet): [number, number, string][] {
 }
 
 function parsedState(document: string): EditorState {
-  // eslint-disable-next-line unicorn/name-replacements -- CodeMirror's option name.
   const state = EditorState.create({ doc: document, extensions: editorClassLanguage });
   ensureSyntaxTree(state, state.doc.length, PARSE_TIMEOUT_MS);
   return state;
@@ -65,7 +64,6 @@ describe('EditorClassesView', () => {
   const THIRD_HEADING_TEXT = [{ from: 14, to: 19 }];
 
   function update(changes: Partial<EditorClassesViewUpdate> & Pick<EditorClassesViewUpdate, 'state'>): EditorClassesViewUpdate {
-    // eslint-disable-next-line unicorn/name-replacements -- CodeMirror's property name.
     return { docChanged: false, startState: changes.state, view: { visibleRanges: SECOND_HEADING_TEXT }, viewportChanged: false, ...changes };
   }
 
@@ -98,14 +96,12 @@ describe('EditorClassesView', () => {
     const view = new EditorClassesView({ state: parsedState(ONE_TO_THREE), visibleRanges: SECOND_HEADING_TEXT });
     const state = parsedState('# One\n*Two*\n# Three');
     // The update's two states share the new tree, so only the document change says the decorations are stale.
-    // eslint-disable-next-line unicorn/name-replacements -- CodeMirror's property name.
     view.update(update({ docChanged: true, startState: state, state }));
     // The visible range 8-11 now holds `wo*`: the end of the emphasis and its closing mark.
     expect(listDecorations(view.decorations)).toEqual([[8, 10, 'cm-em'], [10, 11, 'cm-em cm-formatting cm-formatting-em']]);
   });
 
   it('should decorate the new tree when the tree changes with the document unchanged, as when the language is switched on', () => {
-    // eslint-disable-next-line unicorn/name-replacements -- CodeMirror's option name.
     const startState = EditorState.create({ doc: ONE_TO_THREE });
     const view = new EditorClassesView({ state: startState, visibleRanges: SECOND_HEADING_TEXT });
     expect(listDecorations(view.decorations)).toEqual([]);

@@ -262,7 +262,6 @@ class ReportModal extends Modal {
   }
 }
 
-/* eslint-disable unicorn/consistent-class-member-order -- perfectionist/sort-classes orders public members first, and the two rules disagree. */
 /**
  * The demo plugin.
  */
@@ -495,10 +494,8 @@ export default class MarkdownParserDemoPlugin extends Plugin {
     };
   }
 }
-/* eslint-enable unicorn/consistent-class-member-order -- The rule is off for MarkdownParserDemoPlugin only. */
 
 function fullParse(parser: Language, text: string): Tree {
-  // eslint-disable-next-line unicorn/name-replacements -- CodeMirror's option name.
   const state = EditorState.create({ doc: text, extensions: parser });
   const tree = ensureSyntaxTree(state, state.doc.length, PARSE_TIMEOUT_MS);
   if (!tree) {

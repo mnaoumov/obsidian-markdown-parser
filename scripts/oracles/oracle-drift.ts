@@ -66,6 +66,7 @@ import {
   workerMetadataOracleFileName
 } from '../../src/oracle/oracle-location.ts';
 import { exampleKey } from '../../src/oracle/spec/spec-quirks.ts';
+import { NULL_CHARACTER } from '../../src/shared/characters.ts';
 
 // A suite that checks the parser against Obsidian, and the oracle files it reads.
 interface ConformanceSuite {
@@ -147,7 +148,7 @@ function classFileNames(version: string): string[] {
 
 // A class-span document is keyed by its id and the text it was built as, so a corpus that changed under an id is new.
 function classKey(document: OracleDocument): string {
-  return `${document.id}\u{0}${document.original ?? document.text}`;
+  return `${document.id}${NULL_CHARACTER}${document.original ?? document.text}`;
 }
 
 function classReadings(docs: readonly OracleDocument[]): Readings {
@@ -247,7 +248,7 @@ function hasBoth(fileNameOf: (version: string) => string): boolean {
 }
 
 function keyLabel(key: string): string {
-  return JSON.stringify(key.split('\u{0}', 1)[0] ?? key);
+  return JSON.stringify(key.split(NULL_CHARACTER, 1)[0] ?? key);
 }
 
 function listKeys(keys: readonly string[]): string {
@@ -331,10 +332,10 @@ function specRows(): DriftRow[] {
   const from = readOracleFile(specOracleFileName(fromVersion), fromDirectory) as SpecOracleFile;
   const to = readOracleFile(specOracleFileName(toVersion), toDirectory) as SpecOracleFile;
   function readings(file: SpecOracleFile, field: (read: SpecOracleRead) => unknown): Readings {
-    return new Map(file.examples.map((read) => [`${exampleKey(read)}\u{0}${read.markdown}`, JSON.stringify([field(read)])]));
+    return new Map(file.examples.map((read) => [`${exampleKey(read)}${NULL_CHARACTER}${read.markdown}`, JSON.stringify([field(read)])]));
   }
   function metadataItems(file: SpecOracleFile): MetadataItem[] {
-    return file.examples.map((read) => ({ key: `${exampleKey(read)}\u{0}${read.markdown}`, markdown: read.markdown, metadata: read.metadata }));
+    return file.examples.map((read) => ({ key: `${exampleKey(read)}${NULL_CHARACTER}${read.markdown}`, markdown: read.markdown, metadata: read.metadata }));
   }
   return [
     {

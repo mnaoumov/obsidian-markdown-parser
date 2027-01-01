@@ -1,7 +1,5 @@
-/* eslint-disable import-x/no-nodejs-modules -- The installed commonmark.js names its version in its package.json. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-/* eslint-enable import-x/no-nodejs-modules -- Only the imports above need Node. */
 import {
   describe,
   expect,

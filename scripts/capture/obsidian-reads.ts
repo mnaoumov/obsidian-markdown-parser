@@ -148,7 +148,6 @@ interface EditorPosition {
 }
 
 interface EditorState {
-  // eslint-disable-next-line unicorn/name-replacements -- CodeMirror's `EditorState` names its text `doc`.
   readonly doc: EditorText;
 }
 
@@ -184,7 +183,6 @@ interface MarkdownRenderer {
 }
 
 interface MarkdownView {
-  // eslint-disable-next-line unicorn/name-replacements -- Obsidian's View names its element containerEl.
   readonly containerEl: HTMLElement;
   readonly editor: Editor;
 }

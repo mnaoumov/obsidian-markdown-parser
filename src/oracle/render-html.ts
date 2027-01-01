@@ -15,6 +15,7 @@ import type {
   ObsidianSyntaxOptions
 } from '../syntax/options.ts';
 
+import { NO_BREAK_SPACE } from '../shared/characters.ts';
 import { ensureNonNullable } from '../shared/ensure-non-nullable.ts';
 import { parseWithLinkReferences } from '../syntax/lezer/lezer-commonmark.ts';
 import { renderLezerHtml } from '../syntax/lezer/lezer-html.ts';
@@ -128,7 +129,7 @@ export function normalizeHtml(html: string): string {
     .replaceAll(CODE_BLOCK_RE, (pre) => openingWithout(pre, 'class'))
     .replaceAll(TAG_RE, (tag) => normalizeTag(tag))
     .replaceAll('&quot;', '"')
-    .replaceAll('&nbsp;', '\u{A0}')
+    .replaceAll('&nbsp;', () => NO_BREAK_SPACE)
     .replaceAll(BETWEEN_TAGS_RE, '><')
     .trim();
 }

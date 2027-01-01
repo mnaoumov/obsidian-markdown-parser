@@ -22,6 +22,7 @@ import {
   linkParityOracleFileName,
   readOracleFile
 } from '../../src/oracle/oracle-location.ts';
+import { NO_BREAK_SPACE } from '../../src/shared/characters.ts';
 
 const { values } = parseArgs({ options: { 'obsidian-version': { type: 'string' } } });
 const file = readOracleFile(linkParityOracleFileName(values['obsidian-version'])) as LinkParityFile;
@@ -35,7 +36,7 @@ function code(text: null | string): string {
   }
   // A space at either end of a code span is invisible, and markdownlint refuses it, so it is shown as `␣`. A `|` is
   // shown as `¦`, since an escaped one after a backslash, as in `a\|b`, still splits a table cell.
-  const shown = text.replaceAll('|', '¦').replaceAll('\n', '⏎').replaceAll('\u{A0}', '⍽')
+  const shown = text.replaceAll('|', '¦').replaceAll('\n', '⏎').replaceAll(NO_BREAK_SPACE, '⍽')
     .replaceAll(/^ +| +$/g, (spaces) => '␣'.repeat(spaces.length));
   return shown.includes('`') ? `\`\` ${shown} \`\`` : `\`${shown}\``;
 }

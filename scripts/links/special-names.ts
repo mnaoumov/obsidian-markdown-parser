@@ -28,6 +28,7 @@ import {
   specialNamesNormalizationOracleFileName,
   specialNamesOracleFileName
 } from '../../src/oracle/oracle-location.ts';
+import { NO_BREAK_SPACE } from '../../src/shared/characters.ts';
 
 const { values } = parseArgs({ options: { 'android': { type: 'boolean' }, 'details': { type: 'boolean' }, 'normalization': { type: 'boolean' }, 'obsidian-version': { type: 'string' } } });
 const isAndroid = values.android === true;
@@ -47,7 +48,7 @@ function code(text: null | string): string {
   }
   // A space at either end of a code span is invisible, so it is shown as `␣`, a no-break space as `⍽` and a combining
   // mark after a dotted circle. A `|` is shown as `¦`, since an escaped one still splits a table cell.
-  const shown = text.replaceAll('|', '¦').replaceAll('\u{A0}', '⍽').replaceAll(/\p{M}/gu, (mark) => `◌${mark}`)
+  const shown = text.replaceAll('|', '¦').replaceAll(NO_BREAK_SPACE, '⍽').replaceAll(/\p{M}/gu, (mark) => `◌${mark}`)
     .replaceAll(/^ +| +$/g, (spaces) => '␣'.repeat(spaces.length));
   return shown.includes('`') ? `\`\` ${shown} \`\`` : `\`${shown}\``;
 }

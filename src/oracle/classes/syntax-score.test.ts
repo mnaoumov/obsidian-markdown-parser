@@ -1,7 +1,5 @@
-/* eslint-disable import-x/no-nodejs-modules -- The suite runs in Node and reads the oracle fixtures from disk. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-/* eslint-enable import-x/no-nodejs-modules -- Only the fixture imports above need Node. */
 import {
   describe,
   expect,

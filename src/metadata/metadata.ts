@@ -96,7 +96,6 @@ interface MutableListItemCache {
 interface MutableMetadata {
   readonly blocks: Record<string, BlockCache>;
   readonly embeds: EmbedCache[];
-  // eslint-disable-next-line unicorn/name-replacements -- The worker's own name, which the JSON comparison sees.
   readonly footnoteRefs: FootnoteReferenceCache[];
   readonly footnotes: FootnoteCache[];
   // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- The metadata walk fills front matter fields after parsing the YAML node.
@@ -390,7 +389,6 @@ function metadataOf(text: string, root: RemarkRoot, hasFootnoteOrBlockId: boolea
     tags: [],
     headings: [],
     footnotes: [],
-    // eslint-disable-next-line unicorn/name-replacements -- The worker's own name, which the JSON comparison sees.
     footnoteRefs: [],
     referenceLinks: [],
     sections: [],

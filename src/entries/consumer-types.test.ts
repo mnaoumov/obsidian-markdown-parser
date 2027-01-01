@@ -4,7 +4,6 @@ import type {
   Diagnostic
 } from 'typescript';
 
-// eslint-disable-next-line import-x/no-nodejs-modules -- The compiler host answers for the folders of its files.
 import { dirname } from 'node:path/posix';
 import {
   createCompilerHost,

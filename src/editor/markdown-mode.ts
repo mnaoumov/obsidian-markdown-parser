@@ -11,7 +11,7 @@
  * structure is what makes them reproducible.
  */
 
-/* eslint-disable complexity, no-magic-numbers, prefer-named-capture-group, unicorn/consistent-function-scoping, unicorn/name-replacements, unicorn/prefer-simple-condition-first -- A line-for-line port of an upstream tokenizer: its names, regular expressions, nested helpers and condition order stay as upstream wrote them. */
+/* eslint-disable complexity, no-magic-numbers, prefer-named-capture-group, unicorn/consistent-function-scoping, unicorn/name-replacements -- A line-for-line port of an upstream tokenizer: its names, regular expressions, nested helpers and condition order stay as upstream wrote them. */
 
 import type { StringStream as CodeMirrorStringStream } from '@codemirror/streamparser';
 
@@ -1487,4 +1487,4 @@ function isLineEmpty(line: null | Stream): boolean {
   return !line || !/\S/u.test(line.string);
 }
 
-/* eslint-enable complexity, no-magic-numbers, prefer-named-capture-group, unicorn/consistent-function-scoping, unicorn/name-replacements, unicorn/prefer-simple-condition-first -- The port ends here. */
+/* eslint-enable complexity, no-magic-numbers, prefer-named-capture-group, unicorn/consistent-function-scoping, unicorn/name-replacements -- The port ends here. */

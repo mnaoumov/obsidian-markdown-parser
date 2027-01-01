@@ -9,7 +9,7 @@
  * reads it at the earliest position any of them could start, with no delimiter stack and no flanking rules.
  */
 
-/* eslint-disable complexity, no-magic-numbers, no-useless-assignment, no-useless-return, unicorn/consistent-boolean-name, unicorn/no-declarations-before-early-exit, unicorn/prefer-code-point, unicorn/prefer-combined-guards, unicorn/prefer-else-if, unicorn/prefer-includes-over-repeated-comparisons, unicorn/prefer-simple-condition-first, unicorn/prefer-switch -- A line-for-line port of upstream tokenizers: their control flow, counters, names and UTF-16 code units stay as upstream wrote them. */
+/* eslint-disable complexity, no-magic-numbers, no-useless-assignment, no-useless-return, unicorn/consistent-boolean-name, unicorn/prefer-code-point, unicorn/prefer-combined-guards, unicorn/prefer-else-if, unicorn/prefer-includes-over-repeated-comparisons, unicorn/prefer-switch -- A line-for-line port of upstream tokenizers: their control flow, counters, names and UTF-16 code units stay as upstream wrote them. */
 
 import type {
   Eat,
@@ -1498,4 +1498,4 @@ function withTextOnly(parser: RemarkParser, read: () => RemarkNode[]): RemarkNod
   }
 }
 
-/* eslint-enable complexity, no-magic-numbers, no-useless-assignment, no-useless-return, unicorn/consistent-boolean-name, unicorn/no-declarations-before-early-exit, unicorn/prefer-code-point, unicorn/prefer-combined-guards, unicorn/prefer-else-if, unicorn/prefer-includes-over-repeated-comparisons, unicorn/prefer-simple-condition-first, unicorn/prefer-switch -- The port ends here. */
+/* eslint-enable complexity, no-magic-numbers, no-useless-assignment, no-useless-return, unicorn/consistent-boolean-name, unicorn/prefer-code-point, unicorn/prefer-combined-guards, unicorn/prefer-else-if, unicorn/prefer-includes-over-repeated-comparisons, unicorn/prefer-switch -- The port ends here. */

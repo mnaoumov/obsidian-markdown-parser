@@ -1,4 +1,3 @@
-/* eslint-disable import-x/no-nodejs-modules -- The package manifests and the sources are files read from disk in Node. */
 import {
   readFileSync,
   statSync
@@ -10,7 +9,6 @@ import {
   resolve
 } from 'node:path';
 import { fileURLToPath } from 'node:url';
-/* eslint-enable import-x/no-nodejs-modules -- Only the imports above need Node. */
 import {
   describe,
   expect,

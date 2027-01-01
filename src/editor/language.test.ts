@@ -383,7 +383,6 @@ describe('editorClassLanguage', () => {
     const text = `\`\`\`\n${'filler line\n'.repeat(FAR_LINES)}*a* b\n${'line\n'.repeat(VIEWPORT_LINES)}`;
     const viewportLine = text.indexOf('*a* b');
     const viewport = { from: viewportLine + 1, to: viewportLine + VIEWPORT_LINES };
-    // eslint-disable-next-line unicorn/name-replacements -- CodeMirror's option name.
     const state = EditorState.create({ doc: text });
     const context = new (editorParseContext as EditorParseContextConstructor)(language.parser, state, [], Tree.empty, 0, viewport, [], null);
     expect(context.work(PARSE_TIMEOUT_MS)).toBe(true);
@@ -461,7 +460,6 @@ describe('editorClassLanguage', () => {
     const newText = `${text.slice(0, at)}x${text.slice(at)}`;
     const fragments = TreeFragment.applyChanges(TreeFragment.addTree(tree), [{ fromA: at, fromB: at, toA: at, toB: at + 1 }]);
     const viewport = { from: 0, to: newText.indexOf('line 30') };
-    // eslint-disable-next-line unicorn/name-replacements -- CodeMirror's option name.
     const state = EditorState.create({ doc: newText });
     const context = new (editorParseContext as EditorParseContextConstructor)(language.parser, state, fragments, Tree.empty, 0, viewport, [], null);
     expect(context.work(PARSE_TIMEOUT_MS)).toBe(true);
@@ -572,7 +570,6 @@ describe('editorClassLanguage', () => {
 
   it('should run as an editor state\'s language', () => {
     const text = '# Title\n\nSome *text*\n\n| a | b |\n| - | - |\n| c | d |\n';
-    // eslint-disable-next-line unicorn/name-replacements -- CodeMirror's option name.
     let state = EditorState.create({ doc: text, extensions: editorClassLanguage });
     expect(editorClassLanguage.isActiveAt(state, 0)).toBe(true);
     expect(ensureSyntaxTree(state, state.doc.length, PARSE_TIMEOUT_MS)).not.toBeNull();

@@ -54,6 +54,7 @@ import {
   linkParityTargetFiles
 } from '../../src/oracle/links/link-parity.ts';
 import { linkParityOracleFileName } from '../../src/oracle/oracle-location.ts';
+import { NO_BREAK_SPACE } from '../../src/shared/characters.ts';
 
 interface App {
   readonly fileManager: FileManager;
@@ -555,7 +556,7 @@ try {
   // A no-break space in a path is made a space in the vault, so that name's file is never indexed under its own path.
   const targetPaths: string[] = [];
   for (const path of files.keys()) {
-    if (!path.includes('\u{A0}')) {
+    if (!path.includes(NO_BREAK_SPACE)) {
       targetPaths.push(path);
     }
   }

@@ -1,3 +1,4 @@
+import { noopAsync } from '@mnaoumov/typescript-lib/function';
 import {
   afterEach,
   describe,
@@ -20,14 +21,14 @@ describe('Reading-view capture settling', () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
     const open = vi.fn(async () => {
-      await Promise.resolve();
+      await noopAsync();
     });
     const click = vi.fn(async () => {
-      await Promise.resolve();
+      await noopAsync();
       return Date.now() < 1200 ? null : { cached: 'plain', href: 'plain' };
     });
     const readOpened = vi.fn(async () => {
-      await Promise.resolve();
+      await noopAsync();
       return Date.now() < 2400 ? null : 'plain.md';
     });
     const result = readReadingViewLink('linker.md', { clickAnchor: click, open, readOpened });
@@ -44,11 +45,11 @@ describe('Reading-view capture settling', () => {
     const readOpened = vi.fn();
     const result = readReadingViewLink('plain-control.md', {
       clickAnchor: async () => {
-        await Promise.resolve();
+        await noopAsync();
         return null;
       },
       open: async () => {
-        await Promise.resolve();
+        await noopAsync();
       },
       readOpened
     });
@@ -62,16 +63,16 @@ describe('Reading-view capture settling', () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
     const clickAnchor = vi.fn(async () => {
-      await Promise.resolve();
+      await noopAsync();
       return { cached: 'missing', href: 'missing' };
     });
     const result = readReadingViewLink('linker.md', {
       clickAnchor,
       open: async () => {
-        await Promise.resolve();
+        await noopAsync();
       },
       readOpened: async () => {
-        await Promise.resolve();
+        await noopAsync();
         return null;
       }
     });
@@ -84,14 +85,14 @@ describe('Reading-view capture settling', () => {
     vi.useFakeTimers();
     const result = readReadingViewLink('broken.md', {
       clickAnchor: async () => {
-        await Promise.resolve();
+        await noopAsync();
         return { cached: 'plain', href: null };
       },
       open: async () => {
-        await Promise.resolve();
+        await noopAsync();
       },
       readOpened: async () => {
-        await Promise.resolve();
+        await noopAsync();
         return null;
       }
     });
@@ -106,7 +107,7 @@ describe('rename and switcher settling', () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
     const result = readSettledSnapshot('rename', async () => {
-      await Promise.resolve();
+      await noopAsync();
       return { resolved: Date.now() < 1600 };
     });
     await vi.runAllTimersAsync();
@@ -118,7 +119,7 @@ describe('rename and switcher settling', () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
     const result = readSettledSnapshot('switcher', async () => {
-      await Promise.resolve();
+      await noopAsync();
       return Date.now() < 1600 ? ['first', 'second'] : offers;
     });
     await vi.runAllTimersAsync();
@@ -128,7 +129,7 @@ describe('rename and switcher settling', () => {
   it('refuses a snapshot still changing at the bound', async () => {
     vi.useFakeTimers();
     const result = readSettledSnapshot('switcher', async () => {
-      await Promise.resolve();
+      await noopAsync();
       return Date.now();
     });
     const rejected = expect(result).rejects.toThrow('Capture did not settle: switcher');

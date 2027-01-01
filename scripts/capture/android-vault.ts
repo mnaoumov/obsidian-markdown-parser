@@ -14,6 +14,7 @@
  * connector opens the vault itself, by selecting it the way the app's vault switcher does and reloading.
  */
 
+import { noopAsync } from '@mnaoumov/typescript-lib/function';
 import { execFileSync } from 'node:child_process';
 import {
   existsSync,
@@ -212,16 +213,16 @@ export async function openAndroidVault<Globals extends object>(params: OpenAndro
     evalInObsidian,
     mkdir: async (paths): Promise<void> => {
       writeOnDevice(paths.map((path) => `mkdir -p ${quote(`${basePath}/${path}`)}\n`).join(''));
-      await Promise.resolve();
+      await noopAsync();
     },
     readText: async (path): Promise<string> => {
-      await Promise.resolve();
+      await noopAsync();
       return adb('exec-out', `cat ${quote(`${basePath}/${path}`)}`).toString('utf-8');
     },
     [Symbol.asyncDispose]: async (): Promise<void> => {
       adb('forward', '--remove', `tcp:${port}`);
       rmSync(hostDirectory, { force: true, recursive: true });
-      await Promise.resolve();
+      await noopAsync();
     },
     writeFiles: async (files, paths): Promise<void> => {
       let script = '';
@@ -231,7 +232,7 @@ export async function openAndroidVault<Globals extends object>(params: OpenAndro
         script += `mkdir -p ${quote(posix.dirname(full))}\nprintf '%s' '${content}' | base64 -d > ${quote(full)}\nsleep ${String(WRITE_PAUSE_S)}\n`;
       }
       writeOnDevice(script);
-      await Promise.resolve();
+      await noopAsync();
     }
   };
 }

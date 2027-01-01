@@ -231,7 +231,6 @@ const PHRASING: ReadonlySet<string> = new Set([
 // The nodes that stand both between blocks and in text.
 const FLOW_OR_PHRASING: ReadonlySet<string> = new Set(['html', 'obsidianCommentBlock']);
 
-/* eslint-disable unicorn/consistent-class-member-order -- perfectionist/sort-classes orders public members first, and the two rules disagree. */
 class SourceEditor implements MarkdownEditor {
   private readonly edits: TextEdit[] = [];
   private readonly eol: string;
@@ -619,8 +618,6 @@ class SourceEditor implements MarkdownEditor {
     });
   }
 }
-
-/* eslint-enable unicorn/consistent-class-member-order -- The rule is off for SourceEditor only. */
 
 /**
  * Applies text edits to a text.

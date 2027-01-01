@@ -1,4 +1,3 @@
-/* eslint-disable import-x/no-nodejs-modules -- The suite runs in Node and reads the vendored spec suites from disk. */
 import type { Token } from 'markdown-it';
 import type { Extension } from 'micromark-util-types';
 
@@ -18,7 +17,6 @@ import {
   join
 } from 'node:path';
 import { fileURLToPath } from 'node:url';
-/* eslint-enable import-x/no-nodejs-modules -- Only the fixture imports above need Node. */
 import {
   describe,
   expect,
