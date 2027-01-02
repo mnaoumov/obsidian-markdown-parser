@@ -8,6 +8,8 @@ How to build, check and measure the parser from a clone of this repository. What
 
 ESLint runs the shared configuration of `@mnaoumov/typescript-dev-toolkit`. `scripts/quality/eslint-config.ts` calls it and holds only what is specific to this repository, each setting with its reason, so a new shared rule arrives with a toolkit update.
 
+The type check and both package builds run on TypeScript 7, which `@mnaoumov/typescript-dev-toolkit` installs as `@typescript/native`. The `typescript` package stays on 6 for ESLint and for the code here that reads the compiler API. Both packages declare a `tsc` command, so a script runs the compiler with `resolveNativeTscCommand()` from `@mnaoumov/typescript-dev-toolkit/native-typescript`, as `scripts/build.ts` does.
+
 ## Building the packages
 
 `npm run build` compiles both packages: `@mnaoumov/obsidian-markdown-parser` into `dist/lib/`, with an entry point per part (`./editor`, `./lezer`, `./mdast`, `./markdown-it`, `./syntax`, `./remark`, `./metadata`), and `@mnaoumov/obsidian-markdown-parser-metadata` (`packages/metadata/`), the metadata projection and its remark engine without the editor or CodeMirror dependencies. `npm pack` and `npm pack --workspace packages/metadata` make the tarballs.

@@ -11,13 +11,6 @@
     "vulnerabilities; this is historical context, not a surviving audit finding or a reason for an override."
   ],
   "pins": {
-    "@mnaoumov/typescript-dev-toolkit": {
-      "section": "devDependencies",
-      "why": "Held on 18.1 (tilde) so the sweep does not float it to 19.0.0 (published 2026-12-31), which npm cannot resolve: @mnaoumov/obsidian-dev-toolkit 19.6.1, its newest release, peers ^15.4.0 || ^16.0.0 || ^17.0.0 || ^18.0.0.",
-      "check": "node -e \"const fs=require('node:fs');process.stdout.write(JSON.parse(fs.readFileSync('node_modules/@mnaoumov/obsidian-dev-toolkit/package.json','utf8')).peerDependencies['@mnaoumov/typescript-dev-toolkit'])\"",
-      "expect": "^15.4.0 || ^16.0.0 || ^17.0.0 || ^18.0.0",
-      "manualCheck": "Go back to a caret range once obsidian-dev-toolkit peer-accepts typescript-dev-toolkit ^19.0.0. Re-run the sweep and the gate."
-    },
     "codemirror": {
       "section": "dependencies",
       "why": "The class tokenizer runs CodeMirror 5's own sub-modes from this package, and their classes differ between CM5 releases. 5.64.0 is the release Obsidian 1.14.4 and 1.14.5 bundle, which is what the oracle corpora were measured against (AGENTS.md L4).",
@@ -61,7 +54,7 @@
     },
     "typescript": {
       "section": "devDependencies",
-      "why": "typescript-eslint peer-requires >=4.8.4 <6.1.0, and its parser cannot run on the TypeScript 7 native API, so type-aware ESLint would stop working on 7. Exact so a sweep cannot drift it to 7.",
+      "why": "TypeScript 6 stays installed for what reads its compiler API: ESLint (typescript-eslint peer-requires the range below, so 6.x is the last usable major for it) and the code here that imports it (git grep \"from 'typescript'\"). Type checking and the packages' declarations already run on TypeScript 7, which @mnaoumov/typescript-dev-toolkit installs as @typescript/native. Exact so a sweep cannot drift it to 7.",
       "check": "node -e \"const fs=require('node:fs');process.stdout.write(JSON.parse(fs.readFileSync('node_modules/typescript-eslint/package.json','utf8')).peerDependencies.typescript)\"",
       "expect": ">=4.8.4 <6.1.0"
     },

@@ -10,7 +10,7 @@
  */
 
 import { wrapCliTask } from '@mnaoumov/typescript-dev-toolkit/cli-utils';
-import { resolveToolCommand } from '@mnaoumov/typescript-dev-toolkit/package-manager';
+import { resolveNativeTscCommand } from '@mnaoumov/typescript-dev-toolkit/native-typescript';
 import {
   execFromRoot,
   getRootFolder
@@ -34,8 +34,8 @@ async function main(): Promise<void> {
   rmSync(join(root, 'dist', 'lib'), { force: true, recursive: true });
   rmSync(join(metadataPackageFolder, 'dist'), { force: true, recursive: true });
 
-  await execFromRoot([...resolveToolCommand({ tool: 'tsc' }), '--project', 'tsconfig.build.json']);
-  await execFromRoot([...resolveToolCommand({ tool: 'tsc' }), '--project', 'packages/metadata/tsconfig.build.json']);
+  await execFromRoot([...resolveNativeTscCommand(), '--project', 'tsconfig.build.json']);
+  await execFromRoot([...resolveNativeTscCommand(), '--project', 'packages/metadata/tsconfig.build.json']);
   for (const fileName of ['LICENSE', 'THIRD-PARTY-NOTICES.md']) {
     copyFileSync(join(root, fileName), join(metadataPackageFolder, fileName));
   }
