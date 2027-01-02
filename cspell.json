@@ -15,7 +15,8 @@
     "dist",
     "oracle",
     "phase0/out",
-    "spec"
+    "spec",
+    "tsconfig.tsbuildinfo"
   ],
   "words": [
     "APFS",

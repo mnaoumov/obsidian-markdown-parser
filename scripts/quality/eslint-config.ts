@@ -172,6 +172,20 @@ function getLocalConfigs(context: EslintConfigContext): Linter.Config[] {
       }
     },
     {
+      /*
+       * These files are in neither package, because no entry point reaches them, so they may import a development dependency.
+       * They are named one by one: an entry point does reach other files of `src/oracle/`, such as `classes/score.ts`.
+       */
+      files: [
+        'src/demo-plugin/**/*.ts',
+        'src/oracle/checks/engine-differential.ts',
+        'src/oracle/spec/reference-html.ts'
+      ],
+      rules: {
+        'import-x/no-extraneous-dependencies': ['error', { devDependencies: true }]
+      }
+    },
+    {
       // Every script here is a CLI entry point, so its output is its interface.
       files: context.scriptFiles,
       rules: {
